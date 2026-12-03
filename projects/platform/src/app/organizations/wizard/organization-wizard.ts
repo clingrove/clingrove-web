@@ -1,0 +1,254 @@
+import { CdkStep } from '@angular/cdk/stepper';
+import { NgTemplateOutlet } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  HostListener,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router, RouterLink } from '@angular/router';
+import {
+  ClgButton,
+  ClgStepper,
+  FormErrorsService,
+  NETWORK_ERROR_KEY,
+  SERVER_ERROR_KEY,
+  ToastService,
+  errorKey,
+  problemMessage,
+} from '@clingrove/ui';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { finalize } from 'rxjs';
+
+import { OrganizationsApi } from '../organizations-api';
+import { OrganizationWizardStore } from './organization-wizard.store';
+import { wizardError } from './server-errors';
+import { StepCenters } from './step-centers';
+import { StepOrgAdmin } from './step-org-admin';
+import { StepOrganization } from './step-organization';
+import { StepReview } from './step-review';
+import { StepSpecialties } from './step-specialties';
+
+interface WizardStep {
+  validate(): boolean;
+}
+
+/**
+ * New organization wizard (LLD-TA-01 §14.1): 1 Organization · 2 Specialties · 3 Centers ·
+ * 4 Org Admin · Review → Create. One POST creates everything; server errors are taken back to
+ * the step and field they belong to.
+ */
+@Component({
+  selector: 'app-organization-wizard',
+  imports: [
+    CdkStep,
+    ClgButton,
+    NgTemplateOutlet,
+    ClgStepper,
+    RouterLink,
+    StepCenters,
+    StepOrgAdmin,
+    StepOrganization,
+    StepReview,
+    StepSpecialties,
+    TranslocoPipe,
+  ],
+  providers: [OrganizationWizardStore],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <section class="mx-auto flex max-w-5xl flex-col gap-6">
+      <header class="flex items-center gap-4">
+        <h2 class="flex-1 text-2xl font-semibold text-slate-800">
+          {{ 'organizations.wizard.title' | transloco }}
+        </h2>
+        <a routerLink="/organizations" class="text-sm text-teal-800 hover:underline">
+          {{ 'organizations.wizard.cancel' | transloco }}
+        </a>
+      </header>
+
+      <clg-stepper [linear]="true">
+        <cdk-step
+          [label]="'organizations.wizard.steps.organization' | transloco"
+          [stepControl]="store.organization"
+        >
+          <app-step-organization #organization />
+          <ng-container *ngTemplateOutlet="actions; context: { step: organization }" />
+        </cdk-step>
+        <cdk-step
+          [label]="'organizations.wizard.steps.specialties' | transloco"
+          [stepControl]="store.specialties"
+        >
+          <app-step-specialties #specialties />
+          <ng-container *ngTemplateOutlet="actions; context: { step: specialties }" />
+        </cdk-step>
+        <cdk-step
+          [label]="'organizations.wizard.steps.centers' | transloco"
+          [stepControl]="store.centers"
+        >
+          <app-step-centers #centers />
+          <ng-container *ngTemplateOutlet="actions; context: { step: centers }" />
+        </cdk-step>
+        <cdk-step
+          [label]="'organizations.wizard.steps.orgAdmin' | transloco"
+          [stepControl]="store.orgAdmin"
+        >
+          <app-step-org-admin #orgAdmin />
+          <ng-container *ngTemplateOutlet="actions; context: { step: orgAdmin }" />
+        </cdk-step>
+        <cdk-step [label]="'organizations.wizard.steps.review' | transloco">
+          <app-step-review />
+          <div class="mt-6 flex gap-2">
+            <button type="button" clgButton (click)="stepper().previous()">
+              {{ 'organizations.wizard.back' | transloco }}
+            </button>
+            <button
+              type="button"
+              clgButton
+              class="bg-teal-700 text-white hover:bg-teal-800"
+              data-testid="create"
+              [disabled]="submitting()"
+              (click)="create()"
+            >
+              {{
+                (submitting() ? 'organizations.wizard.creating' : 'organizations.wizard.create')
+                  | transloco
+              }}
+            </button>
+          </div>
+        </cdk-step>
+      </clg-stepper>
+    </section>
+
+    <ng-template #actions let-step="step">
+      <div class="mt-6 flex gap-2">
+        @if (stepper().selectedIndex > 0) {
+          <button type="button" clgButton (click)="stepper().previous()">
+            {{ 'organizations.wizard.back' | transloco }}
+          </button>
+        }
+        <button type="button" clgButton data-testid="next" (click)="next(step)">
+          {{ 'organizations.wizard.next' | transloco }}
+        </button>
+      </div>
+    </ng-template>
+  `,
+})
+export class OrganizationWizard {
+  protected readonly store = inject(OrganizationWizardStore);
+  private readonly api = inject(OrganizationsApi);
+  private readonly router = inject(Router);
+  private readonly toasts = inject(ToastService);
+  private readonly formErrors = inject(FormErrorsService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly stepper = viewChild.required(ClgStepper);
+  protected readonly submitting = signal(false);
+
+  constructor() {
+    this.formErrors.clear();
+    this.api
+      .specialtyCatalog()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((items) => this.store.catalog.set(items));
+    this.api
+      .governorates()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((items) => this.store.governorates.set(items));
+  }
+
+  /** Asks before the tab is closed or reloaded with unsaved data. */
+  @HostListener('window:beforeunload', ['$event'])
+  protected onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.store.hasUnsavedChanges()) {
+      event.preventDefault();
+    }
+  }
+
+  /** For the leave guard. */
+  hasUnsavedChanges(): boolean {
+    return this.store.hasUnsavedChanges();
+  }
+
+  protected next(step: WizardStep): void {
+    if (step.validate()) {
+      this.stepper().next();
+    }
+  }
+
+  protected create(): void {
+    if (this.submitting()) {
+      return;
+    }
+    this.submitting.set(true);
+    this.api
+      .create(this.store.toRequest(), this.store.idempotencyKey())
+      .pipe(
+        finalize(() => this.submitting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: ({ orgId }) => {
+          this.store.createdOrgId.set(orgId);
+          this.toasts.show({ kind: 'success', messageKey: 'organizations.wizard.created' });
+          void this.router.navigate(['/organizations', orgId]);
+        },
+        error: (error: unknown) => {
+          if (error instanceof HttpErrorResponse) {
+            this.showError(error);
+          }
+        },
+      });
+  }
+
+  /** Field errors go back to their step and field; the rest becomes a toast. */
+  private showError(error: HttpErrorResponse): void {
+    const mapped = wizardError(error);
+    const { problem } = mapped;
+    if (error.status === 0) {
+      this.toasts.error({ messageKey: NETWORK_ERROR_KEY });
+      return;
+    }
+    if (error.status >= 500) {
+      this.toasts.error({ messageKey: SERVER_ERROR_KEY, correlationId: problem.correlationId });
+      return;
+    }
+    if (!mapped.retryable) {
+      // Rejected for good: the server keeps this answer under the key, so the next try needs
+      // a new one (same key + changed body would be common.idempotency-conflict).
+      this.store.renewIdempotencyKey();
+    }
+    if (mapped.step !== null) {
+      this.formErrors.set(
+        mapped.fields.map((field) => ({
+          field: field.field,
+          code: field.code,
+          message: this.message(field.code, field.message ?? problemMessage(problem)),
+        })),
+      );
+      this.stepper().selectedIndex = mapped.step;
+      return;
+    }
+    this.toasts.error({
+      text: this.message(problem.code, problemMessage(problem)),
+      correlationId: problem.correlationId,
+    });
+  }
+
+  /** `errors.<code>` in the active language when we have it, else the server's own text. */
+  private message(code: string | undefined, fallback: string | undefined): string {
+    if (code) {
+      const key = errorKey(code);
+      const text = this.transloco.translate(key);
+      if (text && text !== key) {
+        return text;
+      }
+    }
+    return fallback ?? code ?? this.transloco.translate(SERVER_ERROR_KEY);
+  }
+}

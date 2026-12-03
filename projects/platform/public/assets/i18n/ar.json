@@ -1,8 +1,6 @@
 {
   "app": {
     "title": "منصة كلينغروف",
-    "subtitle": "إدارة المنصة",
-    "direction": "اتجاه النص: من اليمين إلى اليسار",
     "noAccess": {
       "title": "لا تملك صلاحية الوصول",
       "message": "هذه الواجهة مخصصة لمستخدمي المنصة المميزين (SUPER_USER) فقط. سجّل الخروج وادخل بحساب آخر."
@@ -10,5 +8,201 @@
   },
   "menu": {
     "organizations": "المؤسسات"
+  },
+  "organizations": {
+    "list": {
+      "title": "المؤسسات",
+      "new": "مؤسسة جديدة",
+      "search": "ابحث بالاسم",
+      "status": "الحالة",
+      "allStatuses": "كل الحالات",
+      "empty": "لا توجد مؤسسات",
+      "previous": "السابق",
+      "next": "التالي",
+      "page": "صفحة {{page}} من {{total}}"
+    },
+    "fields": {
+      "name": "الاسم",
+      "legalName": "الاسم القانوني",
+      "commercialRegistrationNo": "رقم السجل التجاري",
+      "taxRegistrationNo": "رقم التسجيل الضريبي",
+      "etaActivityCode": "كود النشاط لدى مصلحة الضرائب (اختياري)",
+      "facilityLicenseType": "نوع الترخيص (اختياري)",
+      "facilityLicenseNo": "رقم الترخيص (اختياري)",
+      "facilityLicenseExpiry": "تاريخ انتهاء الترخيص (اختياري)",
+      "governorate": "المحافظة",
+      "city": "المدينة",
+      "address": "العنوان",
+      "phone": "الهاتف",
+      "email": "البريد الإلكتروني",
+      "emailOptional": "البريد الإلكتروني (اختياري)",
+      "mobile": "الموبايل",
+      "representativeName": "اسم الممثل القانوني",
+      "representativeTitle": "الصفة الوظيفية (اختياري)",
+      "subscriptionPlan": "الباقة",
+      "defaultLocale": "اللغة الافتراضية",
+      "status": "الحالة",
+      "inviteStatus": "دعوة مدير المؤسسة",
+      "createdAt": "تاريخ الإنشاء",
+      "centerName": "اسم المركز",
+      "mohLicenseNo": "رقم ترخيص وزارة الصحة",
+      "mohLicenseExpiry": "تاريخ انتهاء الترخيص",
+      "etaBranchCode": "كود الفرع لدى مصلحة الضرائب (اختياري)",
+      "centerSpecialties": "التخصصات المتاحة",
+      "fullName": "الاسم الكامل",
+      "loginEmail": "البريد الإلكتروني للدخول",
+      "isDoctor": "يعمل أيضًا كطبيب",
+      "specialty": "التخصص",
+      "title": "الدرجة",
+      "gender": "النوع",
+      "nationalId": "الرقم القومي",
+      "dateOfBirth": "تاريخ الميلاد",
+      "syndicateNo": "رقم القيد بنقابة الأطباء",
+      "syndicateCardExpiry": "تاريخ انتهاء كارنيه النقابة",
+      "practiceLicenseNo": "رقم ترخيص مزاولة المهنة (اختياري)",
+      "practiceLicenseExpiry": "تاريخ انتهاء ترخيص المزاولة (اختياري)",
+      "doctorCenters": "يعمل في المراكز"
+    },
+    "plan": {
+      "TRIAL": "تجريبية",
+      "BASIC": "أساسية",
+      "STANDARD": "قياسية",
+      "PREMIUM": "مميزة"
+    },
+    "status": {
+      "ACTIVE": "نشطة",
+      "SUSPENDED": "موقوفة"
+    },
+    "invite": {
+      "PENDING": "قيد الإنشاء",
+      "INVITED": "تم إرسال الدعوة",
+      "FAILED": "فشل الإرسال",
+      "DISABLED": "معطّل",
+      "NONE": "لا يوجد"
+    },
+    "gender": {
+      "MALE": "ذكر",
+      "FEMALE": "أنثى"
+    },
+    "doctorTitle": {
+      "CONSULTANT": "استشاري",
+      "SPECIALIST": "أخصائي",
+      "RESIDENT": "طبيب مقيم",
+      "GENERAL_PRACTITIONER": "ممارس عام"
+    },
+    "wizard": {
+      "title": "مؤسسة جديدة",
+      "cancel": "العودة إلى المؤسسات",
+      "choose": "اختر…",
+      "remove": "حذف",
+      "back": "السابق",
+      "next": "التالي",
+      "create": "إنشاء المؤسسة",
+      "creating": "جارٍ الإنشاء…",
+      "created": "تم إنشاء المؤسسة، وجارٍ إرسال الدعوة إلى مدير المؤسسة.",
+      "steps": {
+        "organization": "المؤسسة",
+        "specialties": "التخصصات",
+        "centers": "المراكز",
+        "orgAdmin": "مدير المؤسسة",
+        "review": "المراجعة"
+      },
+      "organization": {
+        "legal": "بيانات التسجيل",
+        "facilityLicense": "ترخيص المنشأة (إن وجد)",
+        "address": "العنوان والتواصل",
+        "representative": "الممثل القانوني",
+        "subscription": "الاشتراك"
+      },
+      "specialties": {
+        "catalog": "قائمة التخصصات",
+        "custom": "تخصصات أخرى",
+        "customName": "اسم التخصص",
+        "addCustom": "إضافة تخصص"
+      },
+      "centers": {
+        "card": "المركز {{n}}",
+        "add": "إضافة مركز",
+        "noSpecialties": "اختر التخصصات في الخطوة الثانية أولًا."
+      },
+      "orgAdmin": {
+        "doctor": "بيانات الطبيب",
+        "chooseSpecialtyFirst": "اختر التخصص أولًا: تظهر فقط المراكز التي تقدّمه.",
+        "noMatchingCenters": "لا يوجد مركز يقدّم هذا التخصص. أضفه إلى مركز في الخطوة الثالثة."
+      },
+      "leave": {
+        "title": "المغادرة دون حفظ؟",
+        "message": "لم يتم إنشاء المؤسسة بعد، وستفقد البيانات التي أدخلتها.",
+        "stay": "البقاء",
+        "leave": "المغادرة"
+      }
+    },
+    "summary": {
+      "back": "العودة إلى المؤسسات",
+      "orgAdmin": "مدير المؤسسة",
+      "resendInvite": "إعادة إرسال الدعوة",
+      "resent": "سيتم إرسال الدعوة مرة أخرى."
+    }
+  },
+  "errors": {
+    "common": {
+      "validation-failed": "بعض الحقول غير صحيحة.",
+      "forbidden": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+      "not-found": "غير موجود.",
+      "conflict": "ما زال الطلب قيد التنفيذ. حاول مرة أخرى بعد قليل.",
+      "idempotency-conflict": "تم إرسال هذا الطلب من قبل ببيانات مختلفة. حاول مرة أخرى."
+    },
+    "organization": {
+      "duplicate-cr": "توجد مؤسسة مسجّلة بنفس رقم السجل التجاري.",
+      "not-found": "المؤسسة غير موجودة."
+    },
+    "specialty": {
+      "in-use": "هذا التخصص مستخدم في مركز أو لدى طبيب نشط.",
+      "duplicate": "هذا التخصص موجود بالفعل.",
+      "required": "اختر تخصصًا واحدًا على الأقل."
+    },
+    "center": {
+      "has-active-doctors": "يوجد أطباء نشطون في هذا المركز.",
+      "specialty-in-use": "يوجد أطباء من هذا التخصص في هذا المركز.",
+      "specialty-required": "اختر تخصصًا واحدًا على الأقل للمركز.",
+      "inactive": "هذا المركز غير نشط.",
+      "duplicate-name": "يوجد مركز آخر بنفس الاسم الإنجليزي.",
+      "required": "أضف مركزًا واحدًا على الأقل."
+    },
+    "doctor": {
+      "specialty-invalid": "اختر أحد تخصصات المؤسسة.",
+      "center-specialty-mismatch": "يمكن للطبيب العمل فقط في المراكز التي تقدّم تخصصه.",
+      "has-assignments": "الطبيب معيَّن في مراكز.",
+      "inactive": "هذا الطبيب غير نشط.",
+      "duplicate-national-id": "يوجد طبيب بنفس الرقم القومي.",
+      "duplicate-syndicate-no": "يوجد طبيب بنفس رقم القيد بالنقابة.",
+      "national-id-invalid": "أدخل رقمًا قوميًا صحيحًا من 14 رقمًا.",
+      "national-id-mismatch": "يجب أن يطابق النوع وتاريخ الميلاد الرقم القومي."
+    },
+    "user": {
+      "email-taken": "هذا البريد الإلكتروني مستخدم لحساب آخر.",
+      "login-failed": "تعذّر إنشاء حساب الدخول. أعد إرسال الدعوة لاحقًا."
+    },
+    "platform": {
+      "forbidden": "هذا الإجراء متاح لمستخدمي المنصة المميزين فقط."
+    },
+    "validation": {
+      "not-blank": "مطلوب.",
+      "not-null": "مطلوب.",
+      "not-empty": "مطلوب.",
+      "size": "النص أطول من المسموح.",
+      "email": "أدخل بريدًا إلكترونيًا صحيحًا.",
+      "pattern": "الصيغة غير صحيحة.",
+      "egyptian-mobile": "أدخل رقم موبايل مصري، مثل 01012345678.",
+      "egyptian-phone": "أدخل رقم هاتف مصري، مثل 0223456789 أو 01012345678.",
+      "date-in-past": "لا يمكن أن يكون التاريخ في الماضي.",
+      "unknown-reference": "قيمة غير معروفة؛ اخترها مرة أخرى.",
+      "duplicate-reference": "تم اختيارها مرتين.",
+      "specialty-form": "اختر تخصصًا من القائمة أو أدخل الاسمين.",
+      "cr-number": "أرقام فقط، حتى 12 رقمًا.",
+      "tax-number": "9 أرقام بالضبط.",
+      "eta-activity-code": "أرقام فقط، حتى 6 أرقام.",
+      "syndicate-no": "أرقام فقط، حتى 8 أرقام."
+    }
   }
 }
