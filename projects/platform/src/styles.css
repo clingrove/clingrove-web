@@ -1,0 +1,6 @@
+@import 'tailwindcss';
+@source '../../ui/src';
+
+body {
+  @apply bg-white font-sans text-slate-900 antialiased;
+}
