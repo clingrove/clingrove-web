@@ -54,4 +54,20 @@ describe('LanguageService', () => {
     service.init();
     expect(service.language()).toBe('ar');
   });
+
+  it('uses a preferred language only when no choice is saved', () => {
+    service.init();
+    service.usePreferred('en');
+    expect(service.language()).toBe('en');
+    expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBeNull();
+
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'ar');
+    service.init();
+    service.usePreferred('en');
+    expect(service.language()).toBe('ar');
+
+    localStorage.removeItem(LANGUAGE_STORAGE_KEY);
+    service.usePreferred('fr');
+    expect(service.language()).toBe('ar');
+  });
 });

@@ -13,6 +13,7 @@
     "target": "ES2022",
     "module": "preserve",
     "paths": {
+      "@clingrove/auth": ["./projects/auth/src/public-api.ts"],
       "@clingrove/i18n": ["./projects/i18n/src/public-api.ts"],
       "@clingrove/ui": ["./projects/ui/src/public-api.ts"]
     },
@@ -50,6 +51,12 @@
     },
     {
       "path": "./projects/i18n/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/auth/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/auth/tsconfig.spec.json"
     }
   ]
 }

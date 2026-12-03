@@ -10,6 +10,9 @@ export const SHARED_TRANSLATIONS: Record<Language, Translation> = {
         switch: 'English',
         current: 'العربية',
       },
+      auth: {
+        logout: 'تسجيل الخروج',
+      },
     },
   },
   en: {
@@ -17,6 +20,9 @@ export const SHARED_TRANSLATIONS: Record<Language, Translation> = {
       language: {
         switch: 'العربية',
         current: 'English',
+      },
+      auth: {
+        logout: 'Log out',
       },
     },
   },

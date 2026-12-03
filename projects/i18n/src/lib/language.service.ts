@@ -36,6 +36,16 @@ export class LanguageService {
     }
   }
 
+  /**
+   * Uses a preferred language (e.g. the "locale" claim of the login token) unless the user has
+   * already chosen one in this browser. Not stored, so an explicit choice still wins later.
+   */
+  usePreferred(lang: unknown): void {
+    if (isLanguage(lang) && this.readStored() === null) {
+      this.use(lang, false);
+    }
+  }
+
   toggle(): void {
     this.use(this.current() === 'ar' ? 'en' : 'ar');
   }
