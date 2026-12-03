@@ -1,0 +1,10 @@
+.git
+.github
+.angular
+.vscode
+node_modules
+dist
+coverage
+out-tsc
+**/Dockerfile
+*.md
