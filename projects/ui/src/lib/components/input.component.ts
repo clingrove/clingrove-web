@@ -1,0 +1,101 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  forwardRef,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
+import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { TranslocoPipe } from '@jsverse/transloco';
+
+import { FormErrorsService } from '../http/form-errors.service';
+
+let nextId = 0;
+
+/**
+ * Labelled text input with error text. The error is the `error` input if given, else the
+ * server's field error for `field` from FormErrorsService. Works with Angular forms.
+ */
+@Component({
+  selector: 'clg-input',
+  imports: [TranslocoPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => ClgInput), multi: true }],
+  template: `
+    <div class="flex flex-col gap-1">
+      @if (labelKey()) {
+        <label class="text-sm font-medium text-slate-700" [for]="id">
+          {{ labelKey() | transloco }}
+        </label>
+      }
+      <input
+        class="rounded-md border px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-teal-700"
+        [class.border-red-600]="shownError()"
+        [class.border-slate-300]="!shownError()"
+        [id]="id"
+        [type]="type()"
+        [attr.name]="field() || null"
+        [attr.autocomplete]="autocomplete()"
+        [attr.aria-invalid]="shownError() ? true : null"
+        [attr.aria-describedby]="shownError() ? id + '-error' : null"
+        [disabled]="disabled()"
+        [value]="value()"
+        (input)="onInput($event)"
+        (blur)="onTouched()"
+      />
+      @if (shownError(); as message) {
+        <p class="text-xs text-red-700" [id]="id + '-error'" data-testid="input-error">
+          {{ message }}
+        </p>
+      }
+    </div>
+  `,
+})
+export class ClgInput implements ControlValueAccessor {
+  private readonly formErrors = inject(FormErrorsService);
+
+  readonly labelKey = input<string>();
+  /** Field name; also the key of the server's field errors. */
+  readonly field = input<string>('');
+  readonly type = input<'text' | 'email' | 'tel' | 'number' | 'password' | 'date'>('text');
+  readonly autocomplete = input<string>('off');
+  /** Client-side error text (already translated); wins over the server's error. */
+  readonly error = input<string | null>(null);
+
+  protected readonly id = `clg-input-${nextId++}`;
+  protected readonly value = signal('');
+  protected readonly disabled = signal(false);
+  protected readonly shownError = computed(
+    () => this.error() ?? (this.field() ? this.formErrors.errors()[this.field()] : null) ?? null,
+  );
+
+  private onChange: (value: string) => void = () => undefined;
+  protected onTouched: () => void = () => undefined;
+
+  protected onInput(event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this.value.set(value);
+    this.onChange(value);
+    if (this.field()) {
+      this.formErrors.clear(this.field());
+    }
+  }
+
+  writeValue(value: unknown): void {
+    this.value.set(value == null ? '' : String(value));
+  }
+
+  registerOnChange(fn: (value: string) => void): void {
+    this.onChange = fn;
+  }
+
+  registerOnTouched(fn: () => void): void {
+    this.onTouched = fn;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.disabled.set(disabled);
+  }
+}

@@ -1,0 +1,74 @@
+import { Dialog, DialogConfig, DialogRef } from '@angular/cdk/dialog';
+import { ComponentType } from '@angular/cdk/portal';
+import { ChangeDetectionStrategy, Component, Injectable, inject, input } from '@angular/core';
+import { LanguageService } from '@clingrove/i18n';
+import { TranslocoPipe } from '@jsverse/transloco';
+
+/**
+ * Opens dialogs with the CDK (focus trap, Escape, backdrop) in the active text direction.
+ * The opened component usually wraps its content in <clg-dialog>.
+ * Apps import '@angular/cdk/overlay-prebuilt.css' in their styles.
+ */
+@Injectable({ providedIn: 'root' })
+export class ClgDialogService {
+  private readonly dialog = inject(Dialog);
+  private readonly language = inject(LanguageService);
+
+  open<R, D = unknown, C = unknown>(
+    component: ComponentType<C>,
+    config: DialogConfig<D, DialogRef<R, C>> = {},
+  ): DialogRef<R, C> {
+    return this.dialog.open<R, D, C>(component, {
+      direction: this.language.direction(),
+      backdropClass: ['cdk-overlay-dark-backdrop'],
+      panelClass: ['clg-dialog-panel'],
+      maxWidth: '32rem',
+      width: '100%',
+      ...config,
+    });
+  }
+
+  closeAll(): void {
+    this.dialog.closeAll();
+  }
+}
+
+/** Dialog frame: title, close button, body and an actions row (`[clgDialogActions]`). */
+@Component({
+  selector: 'clg-dialog',
+  imports: [TranslocoPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <section
+      class="flex flex-col gap-4 rounded-lg bg-white p-6 shadow-xl"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-labelledby]="titleId"
+    >
+      <header class="flex items-start gap-4">
+        <h2 class="flex-1 text-lg font-semibold text-slate-900" [id]="titleId">
+          {{ titleKey() | transloco }}
+        </h2>
+        <button
+          type="button"
+          class="text-slate-500 hover:text-slate-800"
+          data-testid="dialog-close"
+          [attr.aria-label]="'common.actions.close' | transloco"
+          (click)="ref?.close()"
+        >
+          ×
+        </button>
+      </header>
+      <div class="text-sm text-slate-700"><ng-content /></div>
+      <footer class="flex justify-end gap-2">
+        <ng-content select="[clgDialogActions]" />
+      </footer>
+    </section>
+  `,
+})
+export class ClgDialog {
+  private static nextId = 0;
+  readonly titleKey = input.required<string>();
+  protected readonly titleId = `clg-dialog-title-${ClgDialog.nextId++}`;
+  protected readonly ref = inject(DialogRef, { optional: true });
+}

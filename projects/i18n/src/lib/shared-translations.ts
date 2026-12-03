@@ -13,6 +13,23 @@ export const SHARED_TRANSLATIONS: Record<Language, Translation> = {
       auth: {
         logout: 'تسجيل الخروج',
       },
+      actions: {
+        close: 'إغلاق',
+      },
+      menu: {
+        label: 'القائمة الرئيسية',
+        toggle: 'إظهار القائمة أو إخفاؤها',
+        soon: 'قريبًا',
+      },
+      empty: {
+        title: 'لا توجد بيانات بعد',
+      },
+      loading: 'جارٍ التحميل',
+      errors: {
+        network: 'تعذّر الاتصال بالخادم. تحقّق من الاتصال وحاول مرة أخرى.',
+        server: 'حدث خطأ غير متوقع في الخادم. حاول مرة أخرى لاحقًا.',
+        correlationId: 'رقم المرجع',
+      },
     },
   },
   en: {
@@ -23,6 +40,23 @@ export const SHARED_TRANSLATIONS: Record<Language, Translation> = {
       },
       auth: {
         logout: 'Log out',
+      },
+      actions: {
+        close: 'Close',
+      },
+      menu: {
+        label: 'Main menu',
+        toggle: 'Show or hide the menu',
+        soon: 'Soon',
+      },
+      empty: {
+        title: 'Nothing here yet',
+      },
+      loading: 'Loading',
+      errors: {
+        network: 'Could not reach the server. Check your connection and try again.',
+        server: 'Something went wrong on the server. Please try again later.',
+        correlationId: 'Reference',
       },
     },
   },
