@@ -7,9 +7,9 @@
     "start:platform": "ng serve platform --port 4201",
     "start": "ng serve clinic",
     "build": "ng build clinic && ng build platform",
-    "build:libs": "ng build ui && ng build i18n",
-    "test": "ng test clinic --watch=false && ng test platform --watch=false && ng test ui --watch=false && ng test i18n --watch=false",
-    "test:ci": "ng test clinic --watch=false --browsers=ChromeHeadless && ng test platform --watch=false --browsers=ChromeHeadless && ng test ui --watch=false --browsers=ChromeHeadless && ng test i18n --watch=false --browsers=ChromeHeadless",
+    "build:libs": "ng build ui && ng build i18n && ng build auth",
+    "test": "ng test clinic --watch=false && ng test platform --watch=false && ng test ui --watch=false && ng test i18n --watch=false && ng test auth --watch=false",
+    "test:ci": "ng test clinic --watch=false --browsers=ChromeHeadless && ng test platform --watch=false --browsers=ChromeHeadless && ng test ui --watch=false --browsers=ChromeHeadless && ng test i18n --watch=false --browsers=ChromeHeadless && ng test auth --watch=false --browsers=ChromeHeadless",
     "lint": "ng lint",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
@@ -36,6 +36,7 @@
     "@angular/platform-browser": "^20.3.0",
     "@angular/router": "^20.3.0",
     "@jsverse/transloco": "^8.4.0",
+    "angular-auth-oidc-client": "~20.0.3",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

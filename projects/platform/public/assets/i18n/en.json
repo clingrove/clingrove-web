@@ -2,6 +2,10 @@
   "app": {
     "title": "Clingrove Platform",
     "subtitle": "Platform administration",
-    "direction": "Text direction: left to right"
+    "direction": "Text direction: left to right",
+    "noAccess": {
+      "title": "No access",
+      "message": "This console is for platform super users (SUPER_USER) only. Log out and sign in with another account."
+    }
   }
 }

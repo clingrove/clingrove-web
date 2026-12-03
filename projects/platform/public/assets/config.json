@@ -1,0 +1,6 @@
+{
+  "authority": "http://127.0.0.1:8180/realms/clingrove",
+  "clientId": "clingrove-platform",
+  "redirectUrl": "http://platform.localhost:8080",
+  "postLogoutRedirectUri": "http://platform.localhost:8080"
+}
