@@ -2,12 +2,165 @@
   "app": {
     "title": "Clingrove",
     "subtitle": "Clinic workspace",
-    "direction": "Text direction: left to right"
+    "direction": "Text direction: left to right",
+    "noAccess": {
+      "title": "No access",
+      "message": "You do not have the role this page needs. Log out and sign in with another account."
+    }
   },
   "menu": {
-    "organization": "Organization",
     "specialties": "Specialties",
     "centers": "Centers",
-    "doctors": "Doctors"
+    "doctors": "Doctors",
+    "profile": "Organization profile"
+  },
+  "admin": {
+    "choose": "Choose…",
+    "saved": "Saved.",
+    "stale": "Someone else changed this while you were editing. The latest version was loaded; check it and try again.",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{page}} of {{total}}",
+    "actions": {
+      "save": "Save",
+      "cancel": "Cancel",
+      "edit": "Edit"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "plan": {
+      "TRIAL": "Trial",
+      "BASIC": "Basic",
+      "STANDARD": "Standard",
+      "PREMIUM": "Premium"
+    },
+    "orgStatus": {
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspended"
+    },
+    "profile": {
+      "title": "Organization profile",
+      "representative": "Authorized representative"
+    },
+    "specialties": {
+      "title": "Specialties",
+      "empty": "No specialties yet",
+      "enableFromList": "Enable from list",
+      "enableChosen": "Enable ({{n}})",
+      "catalogDone": "Every catalog specialty is already in your list.",
+      "addCustom": "Add custom",
+      "rename": "Rename",
+      "catalog": "Catalog",
+      "custom": "Custom"
+    },
+    "centers": {
+      "title": "Centers",
+      "new": "New center",
+      "edit": "Edit center",
+      "empty": "No centers yet",
+      "deactivate": "Deactivate",
+      "reactivate": "Reactivate",
+      "noSpecialties": "No active specialties. Enable a specialty first.",
+      "license": {
+        "expired": "License expired",
+        "expiring": "Expires within 30 days"
+      }
+    },
+    "fields": {
+      "legalName": "Legal name",
+      "commercialRegistrationNo": "Commercial registration no.",
+      "taxRegistrationNo": "Tax registration no.",
+      "etaActivityCode": "ETA activity code (optional)",
+      "facilityLicenseType": "License type (optional)",
+      "facilityLicenseNo": "License no. (optional)",
+      "facilityLicenseExpiry": "License expiry (optional)",
+      "governorate": "Governorate",
+      "city": "City",
+      "address": "Address",
+      "phone": "Phone",
+      "email": "Email",
+      "emailOptional": "Email (optional)",
+      "mobile": "Mobile",
+      "representativeName": "Representative name",
+      "representativeTitle": "Job title (optional)",
+      "subscriptionPlan": "Plan",
+      "defaultLocale": "Default language",
+      "status": "Status",
+      "centerName": "Center name",
+      "mohLicenseNo": "Ministry of Health license no.",
+      "mohLicenseExpiry": "License expiry",
+      "etaBranchCode": "ETA branch code (optional)",
+      "centerSpecialties": "Specialties offered",
+      "specialtyName": "Specialty name"
+    }
+  },
+  "errors": {
+    "common": {
+      "validation-failed": "Some fields are not valid.",
+      "forbidden": "You are not allowed to do this.",
+      "not-found": "Not found.",
+      "conflict": "This request is still being processed. Try again in a moment.",
+      "idempotency-conflict": "This request was already sent with different data. Try again.",
+      "precondition-failed": "Someone else changed this while you were editing. Reload and try again.",
+      "precondition-required": "Reload the page and try again."
+    },
+    "organization": {
+      "duplicate-cr": "An organization with this commercial registration number already exists.",
+      "not-found": "Organization not found."
+    },
+    "specialty": {
+      "in-use": "This specialty cannot be disabled while an active center offers it or an active doctor has it. Remove it from those centers and doctors first.",
+      "duplicate": "This specialty already exists.",
+      "required": "Choose at least one specialty.",
+      "not-found": "The specialty was not found."
+    },
+    "center": {
+      "has-active-doctors": "This center cannot be deactivated while active doctors are assigned to it. Move or deactivate those doctors first.",
+      "specialty-in-use": "This specialty cannot be removed from the center while doctors of this specialty work there.",
+      "specialty-required": "Choose at least one specialty for the center.",
+      "inactive": "This center is inactive.",
+      "duplicate-name": "Another center has the same English name.",
+      "required": "Add at least one center.",
+      "not-found": "The center was not found.",
+      "specialty-inactive": "A disabled specialty cannot be added to a center. Enable it first."
+    },
+    "doctor": {
+      "specialty-invalid": "Choose one of the organization's specialties.",
+      "center-specialty-mismatch": "The doctor can only work at centers that offer their specialty.",
+      "has-assignments": "The doctor is assigned to centers.",
+      "inactive": "This doctor is inactive.",
+      "duplicate-national-id": "A doctor with this National ID already exists.",
+      "duplicate-syndicate-no": "A doctor with this syndicate number already exists.",
+      "national-id-invalid": "Enter a valid 14-digit National ID.",
+      "national-id-mismatch": "Gender and date of birth must match the National ID."
+    },
+    "user": {
+      "email-taken": "This email is already used by another login.",
+      "login-failed": "The login could not be created. Resend the invite later."
+    },
+    "platform": {
+      "forbidden": "Only platform super users can do this."
+    },
+    "validation": {
+      "not-blank": "Required.",
+      "not-null": "Required.",
+      "not-empty": "Required.",
+      "size": "Too long.",
+      "email": "Enter a valid email address.",
+      "pattern": "Invalid format.",
+      "egyptian-mobile": "Enter an Egyptian mobile number, e.g. 01012345678.",
+      "egyptian-phone": "Enter an Egyptian phone number, e.g. 0223456789 or 01012345678.",
+      "date-in-past": "The date may not be in the past.",
+      "unknown-reference": "Unknown value; choose it again.",
+      "duplicate-reference": "Chosen twice.",
+      "specialty-form": "Choose a catalog specialty or enter both names.",
+      "cr-number": "Digits only, up to 12.",
+      "tax-number": "Exactly 9 digits.",
+      "eta-activity-code": "Digits only, up to 6.",
+      "syndicate-no": "Digits only, up to 8.",
+      "read-only": "This field cannot be changed here."
+    }
   }
 }

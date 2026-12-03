@@ -38,7 +38,7 @@ describe('App', () => {
     expect(el.querySelector('[data-testid="user-name"]')?.textContent?.trim()).toBe('Org Admin A');
     expect(el.querySelector('h1')?.textContent?.trim()).toBe('كلينغروف');
     const items = Array.from(el.querySelectorAll('[data-testid="menu-item"]'));
-    expect(items.map((i) => i.firstChild?.textContent?.trim())).toEqual(['المراكز', 'الأطباء']);
+    expect(items.map((i) => i.firstChild?.textContent?.trim())).toEqual(['الأطباء']);
     expect(items.every((i) => i.getAttribute('aria-disabled') === 'true')).toBeTrue();
 
     el.querySelector<HTMLButtonElement>('[data-testid="language"]')?.click();
