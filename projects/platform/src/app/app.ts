@@ -1,9 +1,22 @@
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { AuthService, ClgUserMenu } from '@clingrove/auth';
+import { ClgShell } from '@clingrove/ui';
+
+import { PLATFORM_MENU } from './menu';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
-  template: `<router-outlet />`,
+  imports: [ClgShell, ClgUserMenu],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <clg-shell [menu]="menu" [roles]="auth.roles()">
+      @if (auth.isAuthenticated()) {
+        <clg-user-menu clgShellActions />
+      }
+    </clg-shell>
+  `,
 })
-export class App {}
+export class App {
+  protected readonly auth = inject(AuthService);
+  protected readonly menu = PLATFORM_MENU;
+}

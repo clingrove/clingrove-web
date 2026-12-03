@@ -3,7 +3,10 @@
 {
   "extends": "./tsconfig.lib.json",
   "compilerOptions": {
-    "declarationMap": false
+    "declarationMap": false,
+    "paths": {
+      "@clingrove/i18n": ["../../dist/i18n"]
+    }
   },
   "angularCompilerOptions": {
     "compilationMode": "partial"

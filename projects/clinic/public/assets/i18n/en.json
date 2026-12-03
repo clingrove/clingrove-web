@@ -3,5 +3,11 @@
     "title": "Clingrove",
     "subtitle": "Clinic workspace",
     "direction": "Text direction: left to right"
+  },
+  "menu": {
+    "organization": "Organization",
+    "specialties": "Specialties",
+    "centers": "Centers",
+    "doctors": "Doctors"
   }
 }
