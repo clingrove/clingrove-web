@@ -23,4 +23,16 @@ export const ADMIN_ROUTES: Routes = [
     path: 'centers/:id',
     loadComponent: () => import('./centers/center-form').then((m) => m.CenterForm),
   },
+  {
+    path: 'doctors',
+    loadComponent: () => import('./doctors/doctors-page').then((m) => m.DoctorsPage),
+  },
+  {
+    path: 'doctors/new',
+    loadComponent: () => import('./doctors/doctor-form').then((m) => m.DoctorForm),
+  },
+  {
+    path: 'doctors/:id',
+    loadComponent: () => import('./doctors/doctor-form').then((m) => m.DoctorForm),
+  },
 ];

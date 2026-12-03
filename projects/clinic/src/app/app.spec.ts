@@ -7,7 +7,7 @@ import { App } from './app';
 import { translocoTesting } from './testing';
 
 describe('App', () => {
-  const roles = signal<string[]>(['CENTER_ADMIN']);
+  const roles = signal<string[]>(['ORG_ADMIN']);
 
   beforeEach(() => {
     localStorage.removeItem('clingrove.lang');
@@ -38,8 +38,13 @@ describe('App', () => {
     expect(el.querySelector('[data-testid="user-name"]')?.textContent?.trim()).toBe('Org Admin A');
     expect(el.querySelector('h1')?.textContent?.trim()).toBe('كلينغروف');
     const items = Array.from(el.querySelectorAll('[data-testid="menu-item"]'));
-    expect(items.map((i) => i.firstChild?.textContent?.trim())).toEqual(['الأطباء']);
-    expect(items.every((i) => i.getAttribute('aria-disabled') === 'true')).toBeTrue();
+    expect(items.map((i) => i.firstChild?.textContent?.trim())).toEqual([
+      'ملف المؤسسة',
+      'التخصصات',
+      'المراكز',
+      'الأطباء',
+    ]);
+    expect(items.some((i) => i.getAttribute('aria-disabled') === 'true')).toBeFalse();
 
     el.querySelector<HTMLButtonElement>('[data-testid="language"]')?.click();
     await fixture.whenStable();
