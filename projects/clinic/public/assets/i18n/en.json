@@ -24,7 +24,8 @@
     "actions": {
       "save": "Save",
       "cancel": "Cancel",
-      "edit": "Edit"
+      "edit": "Edit",
+      "close": "Close"
     },
     "status": {
       "active": "Active",
@@ -94,6 +95,82 @@
       "etaBranchCode": "ETA branch code (optional)",
       "centerSpecialties": "Specialties offered",
       "specialtyName": "Specialty name"
+    },
+    "doctors": {
+      "title": "Doctors",
+      "new": "New doctor",
+      "edit": "Edit doctor",
+      "empty": "No doctors yet",
+      "actions": "Actions",
+      "deactivate": "Deactivate",
+      "reactivate": "Reactivate",
+      "resendInvite": "Resend invite",
+      "inviteRequested": "Invite requested. The doctor will get an email shortly.",
+      "identity": "National ID",
+      "identityKeep": "Leave both fields empty to keep the current National ID:",
+      "specialtyLocked": "The specialty can't change while the doctor is assigned to centers. Remove the assignments first.",
+      "centersHint": "Change the centers with \"Assign centers\" in the doctors list.",
+      "noCenters": "No active center offers this specialty.",
+      "chooseSpecialtyFirst": "Choose a specialty to see its centers.",
+      "notSelectable": "no longer available",
+      "fields": {
+        "name": "Full name",
+        "gender": "Gender",
+        "title": "Title",
+        "specialty": "Specialty",
+        "syndicateNo": "Medical syndicate no.",
+        "syndicateCardExpiry": "Syndicate card expiry",
+        "practiceLicenseNo": "Practice license no. (optional)",
+        "practiceLicenseExpiry": "Practice license expiry (optional)",
+        "nationalId": "National ID",
+        "dateOfBirth": "Date of birth",
+        "centers": "Centers",
+        "loginStatus": "Login"
+      },
+      "genders": {
+        "MALE": "Male",
+        "FEMALE": "Female"
+      },
+      "titles": {
+        "CONSULTANT": "Consultant",
+        "SPECIALIST": "Specialist",
+        "RESIDENT": "Resident",
+        "GENERAL_PRACTITIONER": "General practitioner"
+      },
+      "login": {
+        "PENDING": "Pending",
+        "INVITED": "Invited",
+        "FAILED": "Failed",
+        "DISABLED": "Disabled"
+      },
+      "filters": {
+        "status": "Status",
+        "center": "Center",
+        "all": "All"
+      },
+      "search": {
+        "label": "Search",
+        "placeholder": "Name, syndicate no. or National ID",
+        "go": "Search",
+        "clear": "Clear search",
+        "none": "No doctor matches the search"
+      },
+      "showId": {
+        "button": "Show ID",
+        "title": "National ID",
+        "show": "Show full ID",
+        "hide": "Hide",
+        "audited": "Showing the full National ID is recorded in the audit log."
+      },
+      "assign": {
+        "button": "Assign centers",
+        "title": "Assign centers"
+      },
+      "deactivateDialog": {
+        "title": "Deactivate doctor",
+        "login": "The doctor will no longer be offered for appointments and their login will be disabled.",
+        "orgAdmin": "If the doctor is also an Org Admin, their login stays active: only the doctor role is removed, and they keep admin access."
+      }
     }
   },
   "errors": {
@@ -134,7 +211,9 @@
       "duplicate-national-id": "A doctor with this National ID already exists.",
       "duplicate-syndicate-no": "A doctor with this syndicate number already exists.",
       "national-id-invalid": "Enter a valid 14-digit National ID.",
-      "national-id-mismatch": "Gender and date of birth must match the National ID."
+      "national-id-mismatch": "Gender and date of birth must match the National ID.",
+      "search-empty": "Enter a name, a syndicate number or a National ID to search.",
+      "not-found": "The doctor was not found."
     },
     "user": {
       "email-taken": "This email is already used by another login.",
@@ -160,7 +239,11 @@
       "tax-number": "Exactly 9 digits.",
       "eta-activity-code": "Digits only, up to 6.",
       "syndicate-no": "Digits only, up to 8.",
-      "read-only": "This field cannot be changed here."
+      "read-only": "This field cannot be changed here.",
+      "national-id-length": "The National ID must be exactly 14 digits.",
+      "national-id-century": "The National ID must start with 2 or 3.",
+      "national-id-date": "The National ID does not contain a valid date of birth.",
+      "identity-both": "Enter both the National ID and the date of birth to change them."
     }
   }
 }

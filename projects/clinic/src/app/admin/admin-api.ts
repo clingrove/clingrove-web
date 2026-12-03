@@ -7,6 +7,12 @@ import {
   Center,
   CenterRequest,
   CreateSpecialtyRequest,
+  Doctor,
+  DoctorCreateRequest,
+  DoctorFilters,
+  DoctorIdentity,
+  DoctorSearchRequest,
+  DoctorUpdateRequest,
   GovernorateItem,
   OrganizationProfile,
   OrganizationUpdate,
@@ -148,6 +154,91 @@ export class AdminCentersApi {
 
   reactivate(centerId: string): Observable<Center> {
     return this.http.post<Center>(`${this.url}/${id(centerId)}/reactivate`, null, {
+      context: quiet(),
+    });
+  }
+}
+
+/**
+ * Doctors and their logins (UC-7–UC-10). No DELETE: deactivate and reactivate. Personal data
+ * never goes in a URL: search is a POST with a body; the identity is only read, never kept.
+ */
+@Injectable({ providedIn: 'root' })
+export class DoctorsApi {
+  private readonly http = inject(HttpClient);
+  private readonly url = `${ADMIN_API}/doctors`;
+
+  list(filters: DoctorFilters = {}, page = 0, size = 20): Observable<Page<Doctor>> {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (filters.active !== undefined) {
+      params = params.set('active', filters.active);
+    }
+    if (filters.specialtyId) {
+      params = params.set('specialtyId', filters.specialtyId);
+    }
+    if (filters.centerId) {
+      params = params.set('centerId', filters.centerId);
+    }
+    return this.http.get<Page<Doctor>>(this.url, { params });
+  }
+
+  /** Name, syndicate no. or National ID in the body; only paging in the query string. */
+  search(body: DoctorSearchRequest, page = 0, size = 20): Observable<Page<Doctor>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.post<Page<Doctor>>(`${this.url}/search`, body, { params, context: quiet() });
+  }
+
+  get(doctorId: string): Observable<Tagged<Doctor>> {
+    return this.http
+      .get<Doctor>(`${this.url}/${id(doctorId)}`, { observe: 'response' })
+      .pipe(map(tagged));
+  }
+
+  /** Full National ID and date of birth (UC-9, audited on the server). */
+  identity(doctorId: string): Observable<DoctorIdentity> {
+    return this.http.get<DoctorIdentity>(`${this.url}/${id(doctorId)}/identity`, {
+      context: quiet(),
+    });
+  }
+
+  create(body: DoctorCreateRequest): Observable<Doctor> {
+    return this.http.post<Doctor>(this.url, body, { context: quiet() });
+  }
+
+  update(doctorId: string, body: DoctorUpdateRequest, etag: string): Observable<Tagged<Doctor>> {
+    return this.http
+      .put<Doctor>(`${this.url}/${id(doctorId)}`, body, {
+        observe: 'response',
+        headers: { 'If-Match': etag },
+        context: quiet(),
+      })
+      .pipe(map(tagged));
+  }
+
+  replaceCenters(doctorId: string, centerIds: string[], etag: string): Observable<Tagged<Doctor>> {
+    return this.http
+      .put<Doctor>(
+        `${this.url}/${id(doctorId)}/centers`,
+        { centerIds },
+        { observe: 'response', headers: { 'If-Match': etag }, context: quiet() },
+      )
+      .pipe(map(tagged));
+  }
+
+  deactivate(doctorId: string): Observable<Doctor> {
+    return this.http.post<Doctor>(`${this.url}/${id(doctorId)}/deactivate`, null, {
+      context: quiet(),
+    });
+  }
+
+  reactivate(doctorId: string): Observable<Doctor> {
+    return this.http.post<Doctor>(`${this.url}/${id(doctorId)}/reactivate`, null, {
+      context: quiet(),
+    });
+  }
+
+  resendInvite(doctorId: string): Observable<void> {
+    return this.http.post<void>(`${this.url}/${id(doctorId)}/resend-invite`, null, {
       context: quiet(),
     });
   }
