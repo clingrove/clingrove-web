@@ -1,13 +1,33 @@
 import { Routes } from '@angular/router';
 import { NO_ACCESS_PATH, roleGuard } from '@clingrove/auth';
 
+import { confirmLeaveGuard } from './organizations/wizard/leave-guard';
+
 export const SUPER_USER = 'SUPER_USER';
 
 export const routes: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'organizations' },
   {
-    path: '',
+    path: 'organizations',
     canActivate: [roleGuard([SUPER_USER])],
-    loadComponent: () => import('./home/home').then((m) => m.Home),
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./organizations/organization-list').then((m) => m.OrganizationList),
+      },
+      {
+        path: 'new',
+        canDeactivate: [confirmLeaveGuard],
+        loadComponent: () =>
+          import('./organizations/wizard/organization-wizard').then((m) => m.OrganizationWizard),
+      },
+      {
+        path: ':orgId',
+        loadComponent: () =>
+          import('./organizations/organization-summary').then((m) => m.OrganizationSummaryPage),
+      },
+    ],
   },
   {
     path: NO_ACCESS_PATH.slice(1),

@@ -38,6 +38,10 @@ let nextId = 0;
         [type]="type()"
         [attr.name]="field() || null"
         [attr.autocomplete]="autocomplete()"
+        [attr.dir]="dir()"
+        [attr.lang]="lang()"
+        [attr.inputmode]="inputmode()"
+        [attr.placeholder]="placeholder()"
         [attr.aria-invalid]="shownError() ? true : null"
         [attr.aria-describedby]="shownError() ? id + '-error' : null"
         [disabled]="disabled()"
@@ -61,6 +65,11 @@ export class ClgInput implements ControlValueAccessor {
   readonly field = input<string>('');
   readonly type = input<'text' | 'email' | 'tel' | 'number' | 'password' | 'date'>('text');
   readonly autocomplete = input<string>('off');
+  /** Text direction of the value, e.g. ltr for phone numbers or English names in RTL pages. */
+  readonly dir = input<'rtl' | 'ltr' | 'auto' | null>(null);
+  readonly lang = input<string | null>(null);
+  readonly inputmode = input<'text' | 'numeric' | 'tel' | 'email' | null>(null);
+  readonly placeholder = input<string | null>(null);
   /** Client-side error text (already translated); wins over the server's error. */
   readonly error = input<string | null>(null);
 

@@ -1,8 +1,6 @@
 {
   "app": {
     "title": "Clingrove Platform",
-    "subtitle": "Platform administration",
-    "direction": "Text direction: left to right",
     "noAccess": {
       "title": "No access",
       "message": "This console is for platform super users (SUPER_USER) only. Log out and sign in with another account."
@@ -10,5 +8,201 @@
   },
   "menu": {
     "organizations": "Organizations"
+  },
+  "organizations": {
+    "list": {
+      "title": "Organizations",
+      "new": "New organization",
+      "search": "Search by name",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "empty": "No organizations found",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {{page}} of {{total}}"
+    },
+    "fields": {
+      "name": "Name",
+      "legalName": "Legal name",
+      "commercialRegistrationNo": "Commercial registration no.",
+      "taxRegistrationNo": "Tax registration no.",
+      "etaActivityCode": "ETA activity code (optional)",
+      "facilityLicenseType": "License type (optional)",
+      "facilityLicenseNo": "License no. (optional)",
+      "facilityLicenseExpiry": "License expiry (optional)",
+      "governorate": "Governorate",
+      "city": "City",
+      "address": "Address",
+      "phone": "Phone",
+      "email": "Email",
+      "emailOptional": "Email (optional)",
+      "mobile": "Mobile",
+      "representativeName": "Representative name",
+      "representativeTitle": "Job title (optional)",
+      "subscriptionPlan": "Plan",
+      "defaultLocale": "Default language",
+      "status": "Status",
+      "inviteStatus": "Org Admin invite",
+      "createdAt": "Created",
+      "centerName": "Center name",
+      "mohLicenseNo": "Ministry of Health license no.",
+      "mohLicenseExpiry": "License expiry",
+      "etaBranchCode": "ETA branch code (optional)",
+      "centerSpecialties": "Specialties offered",
+      "fullName": "Full name",
+      "loginEmail": "Login email",
+      "isDoctor": "Is also a doctor",
+      "specialty": "Specialty",
+      "title": "Title",
+      "gender": "Gender",
+      "nationalId": "National ID",
+      "dateOfBirth": "Date of birth",
+      "syndicateNo": "Medical Syndicate no.",
+      "syndicateCardExpiry": "Syndicate card expiry",
+      "practiceLicenseNo": "Practice license no. (optional)",
+      "practiceLicenseExpiry": "Practice license expiry (optional)",
+      "doctorCenters": "Works at centers"
+    },
+    "plan": {
+      "TRIAL": "Trial",
+      "BASIC": "Basic",
+      "STANDARD": "Standard",
+      "PREMIUM": "Premium"
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspended"
+    },
+    "invite": {
+      "PENDING": "Pending",
+      "INVITED": "Invited",
+      "FAILED": "Failed",
+      "DISABLED": "Disabled",
+      "NONE": "None"
+    },
+    "gender": {
+      "MALE": "Male",
+      "FEMALE": "Female"
+    },
+    "doctorTitle": {
+      "CONSULTANT": "Consultant",
+      "SPECIALIST": "Specialist",
+      "RESIDENT": "Resident",
+      "GENERAL_PRACTITIONER": "General practitioner"
+    },
+    "wizard": {
+      "title": "New organization",
+      "cancel": "Back to organizations",
+      "choose": "Choose…",
+      "remove": "Remove",
+      "back": "Back",
+      "next": "Next",
+      "create": "Create organization",
+      "creating": "Creating…",
+      "created": "Organization created. The Org Admin invite is on its way.",
+      "steps": {
+        "organization": "Organization",
+        "specialties": "Specialties",
+        "centers": "Centers",
+        "orgAdmin": "Org Admin",
+        "review": "Review"
+      },
+      "organization": {
+        "legal": "Registration",
+        "facilityLicense": "Facility license (if applicable)",
+        "address": "Address and contact",
+        "representative": "Authorized representative",
+        "subscription": "Subscription"
+      },
+      "specialties": {
+        "catalog": "Specialty catalog",
+        "custom": "Custom specialties",
+        "customName": "Specialty name",
+        "addCustom": "Add custom specialty"
+      },
+      "centers": {
+        "card": "Center {{n}}",
+        "add": "Add center",
+        "noSpecialties": "Choose specialties in step 2 first."
+      },
+      "orgAdmin": {
+        "doctor": "Doctor details",
+        "chooseSpecialtyFirst": "Choose the specialty first: only centers offering it are listed.",
+        "noMatchingCenters": "No center offers this specialty. Add it to a center in step 3."
+      },
+      "leave": {
+        "title": "Leave without saving?",
+        "message": "The organization has not been created yet. What you entered will be lost.",
+        "stay": "Stay",
+        "leave": "Leave"
+      }
+    },
+    "summary": {
+      "back": "Back to organizations",
+      "orgAdmin": "Org Admin",
+      "resendInvite": "Resend invite",
+      "resent": "The invite will be sent again."
+    }
+  },
+  "errors": {
+    "common": {
+      "validation-failed": "Some fields are not valid.",
+      "forbidden": "You are not allowed to do this.",
+      "not-found": "Not found.",
+      "conflict": "This request is still being processed. Try again in a moment.",
+      "idempotency-conflict": "This request was already sent with different data. Try again."
+    },
+    "organization": {
+      "duplicate-cr": "An organization with this commercial registration number already exists.",
+      "not-found": "Organization not found."
+    },
+    "specialty": {
+      "in-use": "This specialty is used by an active center or doctor.",
+      "duplicate": "This specialty already exists.",
+      "required": "Choose at least one specialty."
+    },
+    "center": {
+      "has-active-doctors": "This center has active doctors.",
+      "specialty-in-use": "Doctors of this specialty work at this center.",
+      "specialty-required": "Choose at least one specialty for the center.",
+      "inactive": "This center is inactive.",
+      "duplicate-name": "Another center has the same English name.",
+      "required": "Add at least one center."
+    },
+    "doctor": {
+      "specialty-invalid": "Choose one of the organization's specialties.",
+      "center-specialty-mismatch": "The doctor can only work at centers that offer their specialty.",
+      "has-assignments": "The doctor is assigned to centers.",
+      "inactive": "This doctor is inactive.",
+      "duplicate-national-id": "A doctor with this National ID already exists.",
+      "duplicate-syndicate-no": "A doctor with this syndicate number already exists.",
+      "national-id-invalid": "Enter a valid 14-digit National ID.",
+      "national-id-mismatch": "Gender and date of birth must match the National ID."
+    },
+    "user": {
+      "email-taken": "This email is already used by another login.",
+      "login-failed": "The login could not be created. Resend the invite later."
+    },
+    "platform": {
+      "forbidden": "Only platform super users can do this."
+    },
+    "validation": {
+      "not-blank": "Required.",
+      "not-null": "Required.",
+      "not-empty": "Required.",
+      "size": "Too long.",
+      "email": "Enter a valid email address.",
+      "pattern": "Invalid format.",
+      "egyptian-mobile": "Enter an Egyptian mobile number, e.g. 01012345678.",
+      "egyptian-phone": "Enter an Egyptian phone number, e.g. 0223456789 or 01012345678.",
+      "date-in-past": "The date may not be in the past.",
+      "unknown-reference": "Unknown value; choose it again.",
+      "duplicate-reference": "Chosen twice.",
+      "specialty-form": "Choose a catalog specialty or enter both names.",
+      "cr-number": "Digits only, up to 12.",
+      "tax-number": "Exactly 9 digits.",
+      "eta-activity-code": "Digits only, up to 6.",
+      "syndicate-no": "Digits only, up to 8."
+    }
   }
 }
