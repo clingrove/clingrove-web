@@ -39,17 +39,17 @@ export interface EnableFromCatalogData {
         <ul class="flex max-h-80 flex-col gap-1 overflow-y-auto">
           @for (item of available(); track item.code) {
             <li>
-              <label class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-50">
+              <label class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-forest-50">
                 <input
                   type="checkbox"
-                  class="size-4 accent-teal-700"
+                  class="size-4 accent-forest-700"
                   data-testid="catalog-item"
                   [value]="item.code"
                   [checked]="chosen().has(item.code)"
                   (change)="toggle(item.code)"
                 />
-                <span>{{ name(item) }}</span>
-                <span class="ms-auto text-xs text-slate-500" [attr.lang]="otherLang()">
+                <span class="text-ink-900">{{ name(item) }}</span>
+                <span class="ms-auto text-xs text-ink-600" [attr.lang]="otherLang()">
                   {{ otherName(item) }}
                 </span>
               </label>
@@ -63,6 +63,7 @@ export interface EnableFromCatalogData {
         </button>
         <button
           clgButton
+          variant="primary"
           type="button"
           data-testid="enable-chosen"
           [disabled]="chosen().size === 0 || saving()"
@@ -175,6 +176,7 @@ export interface SpecialtyNameData {
         </button>
         <button
           clgButton
+          variant="primary"
           type="submit"
           form="specialty-name-form"
           data-testid="save"

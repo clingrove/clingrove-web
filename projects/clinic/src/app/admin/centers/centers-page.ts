@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@clingrove/i18n';
-import { ClgButton, ClgEmptyState, ClgProgressBar } from '@clingrove/ui';
+import { ClgBadge, ClgButton, ClgEmptyState, ClgPageHeader, ClgProgressBar } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { AdminCentersApi } from '../admin-api';
@@ -15,18 +15,30 @@ const PAGE_SIZE = 20;
 /** Org Admin: centers (LLD-TA-01 §5.3, UC-6). Never deleted: deactivated and reactivated. */
 @Component({
   selector: 'app-centers-page',
-  imports: [TranslocoPipe, RouterLink, ClgButton, ClgEmptyState, ClgProgressBar, LicenseBadge],
+  imports: [
+    TranslocoPipe,
+    RouterLink,
+    ClgBadge,
+    ClgButton,
+    ClgEmptyState,
+    ClgPageHeader,
+    ClgProgressBar,
+    LicenseBadge,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto flex max-w-5xl flex-col gap-6">
-      <header class="flex flex-wrap items-center gap-3">
-        <h2 class="flex-1 text-2xl font-semibold text-slate-800">
-          {{ 'admin.centers.title' | transloco }}
-        </h2>
-        <a clgButton routerLink="new" data-testid="new-center">
+      <clg-page-header eyebrowKey="admin.eyebrow" titleKey="admin.centers.title">
+        <a
+          clgButton
+          clgPageHeaderActions
+          variant="primary"
+          routerLink="new"
+          data-testid="new-center"
+        >
           {{ 'admin.centers.new' | transloco }}
         </a>
-      </header>
+      </clg-page-header>
       @if (loading()) {
         <clg-progress-bar />
       }
@@ -36,26 +48,22 @@ const PAGE_SIZE = 20;
         <ul class="flex flex-col gap-3">
           @for (c of centers(); track c.id) {
             <li
-              class="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4"
+              class="flex flex-col gap-3 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm"
               [class.opacity-70]="!c.active"
               data-testid="center-row"
             >
               <div class="flex flex-wrap items-start gap-3">
                 <div class="flex flex-1 flex-col gap-0.5">
-                  <span class="font-semibold text-slate-800">{{ name(c) }}</span>
-                  <span class="text-sm text-slate-600">
+                  <h3 class="text-lg leading-snug">{{ name(c) }}</h3>
+                  <span class="text-sm text-ink-600">
                     {{ name(c.governorate) }} · {{ c.city }}
                   </span>
                 </div>
-                <span
-                  class="rounded-full px-2 py-0.5 text-xs font-medium"
-                  [class]="c.active ? 'bg-teal-50 text-teal-800' : 'bg-slate-100 text-slate-600'"
-                  data-testid="center-status"
-                >
+                <clg-badge [tone]="c.active ? 'success' : 'neutral'" data-testid="center-status">
                   {{ (c.active ? 'admin.status.active' : 'admin.status.inactive') | transloco }}
-                </span>
+                </clg-badge>
                 <a
-                  class="text-sm text-teal-800 hover:underline"
+                  class="text-sm font-medium text-forest-700 hover:underline"
                   data-testid="edit-center"
                   [routerLink]="c.id"
                 >
@@ -63,8 +71,8 @@ const PAGE_SIZE = 20;
                 </a>
                 <button
                   type="button"
-                  class="text-sm hover:underline"
-                  [class]="c.active ? 'text-red-700' : 'text-teal-800'"
+                  class="text-sm font-medium hover:underline"
+                  [class]="c.active ? 'text-danger-700' : 'text-forest-700'"
                   data-testid="toggle-center"
                   [disabled]="busy() === c.id"
                   (click)="toggle(c)"
@@ -74,7 +82,7 @@ const PAGE_SIZE = 20;
                   }}
                 </button>
               </div>
-              <div class="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+              <div class="flex flex-wrap items-center gap-2 text-sm text-ink-700">
                 <span>{{ 'admin.fields.mohLicenseExpiry' | transloco }}:</span>
                 <span>{{ day(c.mohLicenseExpiry) }}</span>
                 <app-license-badge [expiry]="c.mohLicenseExpiry" [expired]="c.licenseExpired" />
@@ -84,22 +92,19 @@ const PAGE_SIZE = 20;
                 [attr.aria-label]="'admin.fields.centerSpecialties' | transloco"
               >
                 @for (s of c.specialties; track s.id) {
-                  <li
-                    class="rounded-full border px-2 py-0.5 text-xs"
-                    [class]="
-                      s.active
-                        ? 'border-teal-200 bg-teal-50 text-teal-900'
-                        : 'border-slate-200 text-slate-400 line-through'
-                    "
-                    data-testid="specialty-chip"
-                  >
-                    {{ name(s) }}
+                  <li data-testid="specialty-chip">
+                    <clg-badge
+                      [tone]="s.active ? 'info' : 'neutral'"
+                      [class.line-through]="!s.active"
+                    >
+                      {{ name(s) }}
+                    </clg-badge>
                   </li>
                 }
               </ul>
               @if (rowErrors()[c.id]; as message) {
                 <p
-                  class="rounded-md border-s-4 border-amber-500 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+                  class="rounded-md border-s-4 border-gold-500 bg-gold-50 px-3 py-2 text-sm text-ink-900"
                   role="alert"
                   data-testid="row-error"
                 >

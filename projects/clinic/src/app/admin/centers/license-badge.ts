@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ClgBadge } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { cairoToday } from '../validators';
@@ -22,30 +23,22 @@ export function licenseState(expiry: string, today: string = cairoToday()): Lice
   return left <= EXPIRING_DAYS ? 'expiring' : 'valid';
 }
 
-/** MOH license badge: red when expired, amber when it expires within 30 days, else nothing. */
+/** MOH license badge: danger when expired, warning (gold) when it expires within 30 days, else nothing. */
 @Component({
   selector: 'app-license-badge',
-  imports: [TranslocoPipe],
+  imports: [TranslocoPipe, ClgBadge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @switch (state()) {
       @case ('expired') {
-        <span
-          class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800"
-          data-testid="license-badge"
-          data-state="expired"
-        >
+        <clg-badge tone="danger" data-testid="license-badge" data-state="expired">
           {{ 'admin.centers.license.expired' | transloco }}
-        </span>
+        </clg-badge>
       }
       @case ('expiring') {
-        <span
-          class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
-          data-testid="license-badge"
-          data-state="expiring"
-        >
+        <clg-badge tone="warning" data-testid="license-badge" data-state="expiring">
           {{ 'admin.centers.license.expiring' | transloco }}
-        </span>
+        </clg-badge>
       }
     }
   `,

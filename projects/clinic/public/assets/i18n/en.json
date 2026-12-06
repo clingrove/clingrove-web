@@ -15,6 +15,7 @@
     "profile": "Organization profile"
   },
   "admin": {
+    "eyebrow": "Organization admin",
     "choose": "Choose…",
     "saved": "Saved.",
     "stale": "Someone else changed this while you were editing. The latest version was loaded; check it and try again.",

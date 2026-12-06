@@ -1,6 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { LanguageService } from '@clingrove/i18n';
-import { ClgButton, ClgDialogService, ClgEmptyState, ClgProgressBar } from '@clingrove/ui';
+import {
+  ClgBadge,
+  ClgButton,
+  ClgDialogService,
+  ClgEmptyState,
+  ClgPageHeader,
+  ClgProgressBar,
+} from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Observable } from 'rxjs';
 
@@ -17,21 +24,31 @@ import {
 /** Org Admin: specialties (LLD-TA-01 §5.2, UC-5). Never deleted: disabled and enabled. */
 @Component({
   selector: 'app-specialties-page',
-  imports: [TranslocoPipe, ClgButton, ClgEmptyState, ClgProgressBar],
+  imports: [TranslocoPipe, ClgBadge, ClgButton, ClgEmptyState, ClgPageHeader, ClgProgressBar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto flex max-w-4xl flex-col gap-6">
-      <header class="flex flex-wrap items-center gap-3">
-        <h2 class="flex-1 text-2xl font-semibold text-slate-800">
-          {{ 'admin.specialties.title' | transloco }}
-        </h2>
-        <button clgButton type="button" data-testid="enable-from-list" (click)="enableFromList()">
+      <clg-page-header eyebrowKey="admin.eyebrow" titleKey="admin.specialties.title">
+        <button
+          clgButton
+          clgPageHeaderActions
+          type="button"
+          data-testid="enable-from-list"
+          (click)="enableFromList()"
+        >
           {{ 'admin.specialties.enableFromList' | transloco }}
         </button>
-        <button clgButton type="button" data-testid="add-custom" (click)="addCustom()">
+        <button
+          clgButton
+          clgPageHeaderActions
+          variant="primary"
+          type="button"
+          data-testid="add-custom"
+          (click)="addCustom()"
+        >
           {{ 'admin.specialties.addCustom' | transloco }}
         </button>
-      </header>
+      </clg-page-header>
       @if (loading()) {
         <clg-progress-bar />
       }
@@ -39,38 +56,38 @@ import {
         <clg-empty-state titleKey="admin.specialties.empty" />
       } @else {
         <ul
-          class="flex flex-col divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white"
+          class="flex flex-col divide-y divide-ink-200 rounded-lg border border-ink-200 bg-surface shadow-sm"
         >
           @for (s of specialties(); track s.id) {
             <li class="flex flex-col gap-2 px-4 py-3" data-testid="specialty-row">
               <div class="flex flex-wrap items-center gap-3">
                 <div class="flex flex-1 flex-col">
-                  <span class="font-medium" [class.text-slate-400]="!s.active">
+                  <span class="font-medium text-ink-900" [class.text-ink-400]="!s.active">
                     {{ ar() ? s.nameAr : s.nameEn }}
                   </span>
-                  <span class="text-xs text-slate-500" [attr.lang]="ar() ? 'en' : 'ar'">
+                  <span class="text-xs text-ink-600" [attr.lang]="ar() ? 'en' : 'ar'">
                     {{ ar() ? s.nameEn : s.nameAr }}
                   </span>
                 </div>
-                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                <clg-badge [tone]="s.catalogCode ? 'info' : 'neutral'">
                   {{
                     (s.catalogCode ? 'admin.specialties.catalog' : 'admin.specialties.custom')
                       | transloco
                   }}
-                </span>
+                </clg-badge>
                 <button
                   type="button"
-                  class="text-sm text-teal-800 hover:underline"
+                  class="text-sm font-medium text-forest-700 hover:underline"
                   data-testid="rename"
                   (click)="rename(s)"
                 >
                   {{ 'admin.specialties.rename' | transloco }}
                 </button>
-                <label class="flex items-center gap-2 text-sm">
+                <label class="flex items-center gap-2 text-sm text-ink-700">
                   <input
                     type="checkbox"
                     role="switch"
-                    class="size-4 accent-teal-700"
+                    class="size-4 accent-forest-700"
                     data-testid="active-toggle"
                     [checked]="s.active"
                     [disabled]="busy() === s.id"
@@ -81,7 +98,7 @@ import {
               </div>
               @if (rowErrors()[s.id]; as message) {
                 <p
-                  class="rounded-md border-s-4 border-amber-500 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+                  class="rounded-md border-s-4 border-gold-500 bg-gold-50 px-3 py-2 text-sm text-ink-900"
                   role="alert"
                   data-testid="row-error"
                 >
