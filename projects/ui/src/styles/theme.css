@@ -1,0 +1,144 @@
+/*
+ * Clingrove theme (brand portfolio p.5 colour, p.6 typography, p.10 website mock-up).
+ * Tailwind v4 tokens and base styles, imported by every app's styles.css after 'tailwindcss'.
+ * Fonts are self-hosted from @fontsource (CSP default-src 'self': no font CDN).
+ *
+ * Usage: forest = primary actions and headings, grove/leaf = supporting accents,
+ * gold = small highlights only (badges, a single accent button, focus details), never large areas,
+ * paper = app background, ink = text and neutral lines. No dark mode.
+ * Contrast (WCAG AA): forest-700 on paper 8.7:1, paper on forest-700 8.7:1,
+ * forest-900 on gold-400 8.9:1, ink-600 on paper 6.6:1, ink-500 on paper 4.6:1,
+ * danger-700 on paper 6.8:1; ink-400 borders on white 3.1:1 (non-text).
+ */
+
+@import '@fontsource/fraunces/700.css';
+@import '@fontsource/manrope/400.css';
+@import '@fontsource/manrope/500.css';
+@import '@fontsource/manrope/600.css';
+@import '@fontsource/manrope/700.css';
+@import '@fontsource/ibm-plex-sans-arabic/400.css';
+@import '@fontsource/ibm-plex-sans-arabic/500.css';
+@import '@fontsource/ibm-plex-sans-arabic/600.css';
+@import '@fontsource/ibm-plex-sans-arabic/700.css';
+
+@theme {
+  /* Brand colours */
+  --color-forest: #1f4d3a;
+  --color-grove: #4e9360;
+  --color-leaf: #6baa75;
+  --color-gold: #e9c46a;
+  --color-paper: #f6f3ea;
+  --color-surface: #ffffff;
+
+  /* Forest (primary) — brand forest is 700 */
+  --color-forest-50: #eef4f0;
+  --color-forest-100: #d6e5db;
+  --color-forest-200: #adcbb8;
+  --color-forest-300: #7fae92;
+  --color-forest-400: #4f8c6b;
+  --color-forest-500: #33704f;
+  --color-forest-600: #275e45;
+  --color-forest-700: #1f4d3a;
+  --color-forest-800: #183d2e;
+  --color-forest-900: #112c21;
+
+  /* Grove (secondary green) — brand grove is 500, leaf is 400 */
+  --color-grove-50: #f0f7f1;
+  --color-grove-100: #daecdd;
+  --color-grove-200: #b6dabc;
+  --color-grove-300: #8fc598;
+  --color-grove-400: #6baa75;
+  --color-grove-500: #4e9360;
+  --color-grove-600: #3e784d;
+  --color-grove-700: #325f3e;
+  --color-grove-800: #274b31;
+  --color-grove-900: #1d3824;
+
+  /* Gold (highlights only) — brand gold is 400 */
+  --color-gold-50: #fdf8ea;
+  --color-gold-100: #faefcc;
+  --color-gold-200: #f5e1a3;
+  --color-gold-300: #efd283;
+  --color-gold-400: #e9c46a;
+  --color-gold-500: #d9ab45;
+  --color-gold-600: #b88a2e;
+  --color-gold-700: #8f6a24;
+  --color-gold-800: #6b4f1c;
+  --color-gold-900: #4a3714;
+
+  /* Ink (warm neutral for text, lines and muted surfaces) */
+  --color-ink-50: #f8f6f1;
+  --color-ink-100: #efece3;
+  --color-ink-200: #ddd8cc;
+  --color-ink-300: #c3bdae;
+  --color-ink-400: #958e7f;
+  --color-ink-500: #706a5d;
+  --color-ink-600: #5b564b;
+  --color-ink-700: #45413a;
+  --color-ink-800: #2f2c27;
+  --color-ink-900: #1e1c19;
+
+  /* Danger (errors and destructive actions) */
+  --color-danger-50: #fbefec;
+  --color-danger-100: #f6d9d3;
+  --color-danger-600: #b8392d;
+  --color-danger-700: #a0251c;
+  --color-danger-800: #7f1d16;
+
+  /* Typography: Fraunces Bold headings, Manrope body; Arabic uses IBM Plex Sans Arabic for both */
+  --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Fraunces', ui-serif, Georgia, serif;
+  --font-arabic: 'IBM Plex Sans Arabic', 'Manrope', ui-sans-serif, system-ui, sans-serif;
+
+  /* Radius */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+}
+
+@layer base {
+  /* Arabic pages and Arabic fields (lang="ar" / dir="rtl") switch body and heading fonts. */
+  :root {
+    --clg-font-body: var(--font-sans);
+    --clg-font-heading: var(--font-display);
+  }
+
+  :lang(ar),
+  [dir='rtl'] {
+    --clg-font-body: var(--font-arabic);
+    --clg-font-heading: var(--font-arabic);
+  }
+
+  /* English text inside an Arabic page keeps the Latin fonts. */
+  :lang(en) {
+    --clg-font-body: var(--font-sans);
+    --clg-font-heading: var(--font-display);
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink-900);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Zero specificity, so heading and utility font classes still win on the same element. */
+  body,
+  :where([lang], [dir]) {
+    font-family: var(--clg-font-body);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--clg-font-heading);
+    font-weight: 700;
+    color: var(--color-forest-700);
+  }
+
+  ::selection {
+    background-color: var(--color-gold-200);
+    color: var(--color-forest-900);
+  }
+}

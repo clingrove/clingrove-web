@@ -8,12 +8,12 @@ import { TranslocoPipe } from '@jsverse/transloco';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="flex flex-col items-center gap-2 rounded-md border border-dashed border-slate-300 px-6 py-10 text-center"
+      class="flex flex-col items-center gap-2 rounded-md border border-dashed border-ink-300 bg-surface px-6 py-10 text-center"
       data-testid="empty-state"
     >
-      <p class="font-medium text-slate-800">{{ titleKey() | transloco }}</p>
+      <p class="font-medium text-ink-800">{{ titleKey() | transloco }}</p>
       @if (messageKey()) {
-        <p class="text-sm text-slate-600">{{ messageKey() | transloco }}</p>
+        <p class="text-sm text-ink-600">{{ messageKey() | transloco }}</p>
       }
       <ng-content />
     </div>

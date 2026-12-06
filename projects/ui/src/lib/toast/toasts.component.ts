@@ -47,8 +47,8 @@ import { ToastService } from './toast.service';
 export class ClgToasts {
   protected readonly toasts = inject(ToastService);
   protected readonly classes = {
-    info: 'border-slate-300 bg-white text-slate-800',
-    success: 'border-teal-600 bg-teal-50 text-teal-900',
-    error: 'border-red-600 bg-red-50 text-red-900',
+    info: 'border-ink-300 bg-surface text-ink-800',
+    success: 'border-grove-600 bg-grove-50 text-grove-900',
+    error: 'border-danger-600 bg-danger-50 text-danger-800',
   } as const;
 }
