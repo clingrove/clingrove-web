@@ -26,18 +26,18 @@ import { ClgMenuItem, visibleMenuItems } from './menu';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'flex min-h-screen flex-col bg-slate-50',
+    class: 'flex min-h-screen flex-col bg-paper text-ink-900',
     '[attr.dir]': 'language.direction()',
     '[attr.lang]': 'language.language()',
   },
   template: `
     <header
-      class="flex items-center gap-4 border-b border-slate-200 bg-white px-4 py-3"
+      class="flex items-center gap-4 border-b border-ink-200 bg-surface px-4 py-3"
       data-testid="shell-header"
     >
       <button
         type="button"
-        class="rounded-md p-2 text-slate-700 hover:bg-slate-100 md:hidden"
+        class="rounded-md p-2 text-ink-700 hover:bg-ink-100 md:hidden"
         data-testid="menu-toggle"
         [attr.aria-expanded]="menuOpen()"
         aria-controls="clg-shell-menu"
@@ -58,7 +58,7 @@ import { ClgMenuItem, visibleMenuItems } from './menu';
         </h1>
         @if (productLabelKey(); as labelKey) {
           <span
-            class="text-xs font-semibold tracking-[0.2em] text-slate-600 uppercase"
+            class="text-xs font-semibold tracking-[0.2em] text-ink-600 uppercase"
             aria-hidden="true"
             data-testid="shell-product-label"
           >
@@ -77,7 +77,7 @@ import { ClgMenuItem, visibleMenuItems } from './menu';
     <div class="flex flex-1">
       <nav
         id="clg-shell-menu"
-        class="w-60 shrink-0 border-e border-slate-200 bg-white p-3 md:block"
+        class="w-60 shrink-0 border-e border-ink-200 bg-surface p-3 md:block"
         [class.hidden]="!menuOpen()"
         [attr.aria-label]="'common.menu.label' | transloco"
       >
@@ -86,8 +86,8 @@ import { ClgMenuItem, visibleMenuItems } from './menu';
             <li>
               @if (item.route && !item.disabled) {
                 <a
-                  class="block rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-teal-50"
-                  routerLinkActive="bg-teal-50 font-medium text-teal-800"
+                  class="block rounded-md px-3 py-2 text-sm text-ink-700 hover:bg-forest-50"
+                  routerLinkActive="bg-forest-50 font-semibold text-forest-700"
                   [routerLink]="item.route"
                   data-testid="menu-item"
                   (click)="menuOpen.set(false)"
@@ -96,7 +96,7 @@ import { ClgMenuItem, visibleMenuItems } from './menu';
                 </a>
               } @else {
                 <span
-                  class="flex items-center justify-between gap-2 rounded-md px-3 py-2 text-sm text-slate-400"
+                  class="flex items-center justify-between gap-2 rounded-md px-3 py-2 text-sm text-ink-500"
                   aria-disabled="true"
                   data-testid="menu-item"
                 >

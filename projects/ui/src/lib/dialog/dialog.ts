@@ -40,18 +40,18 @@ export class ClgDialogService {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
-      class="flex flex-col gap-4 rounded-lg bg-white p-6 shadow-xl"
+      class="flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-xl"
       role="dialog"
       aria-modal="true"
       [attr.aria-labelledby]="titleId"
     >
       <header class="flex items-start gap-4">
-        <h2 class="flex-1 text-lg font-semibold text-slate-900" [id]="titleId">
+        <h2 class="flex-1 text-xl text-forest-700" [id]="titleId">
           {{ titleKey() | transloco }}
         </h2>
         <button
           type="button"
-          class="text-slate-500 hover:text-slate-800"
+          class="rounded-md px-2 text-xl leading-none text-ink-600 hover:bg-ink-100 hover:text-ink-900 focus-visible:outline-2 focus-visible:outline-forest-700"
           data-testid="dialog-close"
           [attr.aria-label]="'common.actions.close' | transloco"
           (click)="ref?.close()"
@@ -59,7 +59,7 @@ export class ClgDialogService {
           ×
         </button>
       </header>
-      <div class="text-sm text-slate-700"><ng-content /></div>
+      <div class="text-sm text-ink-700"><ng-content /></div>
       <footer class="flex justify-end gap-2">
         <ng-content select="[clgDialogActions]" />
       </footer>

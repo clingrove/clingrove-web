@@ -1,8 +1,5 @@
 @import 'tailwindcss';
+@import '../../ui/src/styles/theme.css';
 @import '@angular/cdk/overlay-prebuilt.css';
 @source '../../ui/src';
 @source '../../auth/src';
-
-body {
-  @apply bg-white font-sans text-slate-900 antialiased;
-}

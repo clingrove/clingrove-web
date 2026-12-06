@@ -16,10 +16,10 @@ import { ClgControlErrorPipe } from './control-error';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fieldset class="flex flex-col gap-1">
-      <legend class="mb-1 text-sm font-medium text-slate-700">{{ labelKey() | transloco }}</legend>
+      <legend class="mb-1 text-sm font-medium text-ink-700">{{ labelKey() | transloco }}</legend>
       <div class="grid gap-3 sm:grid-cols-2">
         <div class="flex flex-col gap-1">
-          <span class="text-xs text-slate-500" lang="ar">عربي</span>
+          <span class="text-xs text-ink-600" lang="ar">عربي</span>
           <clg-input
             dir="rtl"
             lang="ar"
@@ -30,7 +30,7 @@ import { ClgControlErrorPipe } from './control-error';
           />
         </div>
         <div class="flex flex-col gap-1">
-          <span class="text-xs text-slate-500" lang="en">English</span>
+          <span class="text-xs text-ink-600" lang="en">English</span>
           <clg-input
             dir="ltr"
             lang="en"

@@ -1,12 +1,45 @@
-import { Directive } from '@angular/core';
+import { Directive, computed, input } from '@angular/core';
 
-/** Base Clingrove button style. Uses logical (start/end) spacing only, so it works in RTL and LTR. */
+/**
+ * primary = the page's main action (forest), secondary = outlined (default), accent = a single
+ * gold highlight action (use sparingly), ghost = text-only, danger = destructive actions.
+ */
+export type ClgButtonVariant = 'primary' | 'secondary' | 'accent' | 'ghost' | 'danger';
+
+const BASE =
+  'inline-flex items-center justify-center gap-2 rounded-md border px-4 py-2 text-sm font-semibold ' +
+  'transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ' +
+  'disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
+
+export const CLG_BUTTON_VARIANTS: Record<ClgButtonVariant, string> = {
+  primary:
+    'border-forest-700 bg-forest-700 text-paper hover:border-forest-800 hover:bg-forest-800 ' +
+    'focus-visible:outline-forest-700',
+  secondary:
+    'border-forest-700 text-forest-700 hover:bg-forest-50 focus-visible:outline-forest-700',
+  accent:
+    'border-gold-400 bg-gold-400 text-forest-900 hover:border-gold-300 hover:bg-gold-300 ' +
+    'focus-visible:outline-forest-700',
+  ghost:
+    'border-transparent bg-transparent text-forest-700 hover:bg-forest-50 focus-visible:outline-forest-700',
+  danger:
+    'border-danger-700 bg-danger-700 text-surface hover:border-danger-800 hover:bg-danger-800 ' +
+    'focus-visible:outline-danger-700',
+};
+
+/**
+ * Clingrove button: `<button clgButton variant="primary">`. Default variant is secondary.
+ * Uses logical (start/end) spacing only, so it works in RTL and LTR.
+ */
 @Directive({
   selector: 'button[clgButton], a[clgButton]',
   host: {
-    class:
-      'inline-flex items-center gap-2 rounded-md border border-teal-700 px-4 py-2 text-sm ' +
-      'font-medium text-teal-800 hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-teal-700',
+    '[class]': 'classes()',
+    '[attr.data-variant]': 'variant()',
   },
 })
-export class ClgButton {}
+export class ClgButton {
+  readonly variant = input<ClgButtonVariant>('secondary');
+
+  protected readonly classes = computed(() => `${BASE} ${CLG_BUTTON_VARIANTS[this.variant()]}`);
+}

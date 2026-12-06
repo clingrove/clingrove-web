@@ -20,29 +20,29 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
             <button
               type="button"
               role="tab"
-              class="flex items-center gap-2 rounded-md px-3 py-1.5 text-sm"
+              class="flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-forest-700"
               data-testid="step-header"
-              [class.bg-teal-700]="selectedIndex === i"
-              [class.text-white]="selectedIndex === i"
-              [class.text-slate-600]="selectedIndex !== i"
-              [class.hover:bg-slate-100]="selectedIndex !== i"
+              [class.bg-forest-700]="selectedIndex === i"
+              [class.text-paper]="selectedIndex === i"
+              [class.text-ink-600]="selectedIndex !== i"
+              [class.hover:bg-ink-100]="selectedIndex !== i"
               [attr.aria-selected]="selectedIndex === i"
               [attr.aria-current]="selectedIndex === i ? 'step' : null"
               (click)="step.select()"
             >
               <span
                 class="inline-flex size-6 items-center justify-center rounded-full border text-xs font-semibold"
-                [class.border-white]="selectedIndex === i"
-                [class.border-teal-700]="selectedIndex !== i && step.completed"
-                [class.bg-teal-50]="selectedIndex !== i && step.completed"
-                [class.border-slate-300]="selectedIndex !== i && !step.completed"
+                [class.border-paper]="selectedIndex === i"
+                [class.border-forest-700]="selectedIndex !== i && step.completed"
+                [class.bg-forest-50]="selectedIndex !== i && step.completed"
+                [class.border-ink-400]="selectedIndex !== i && !step.completed"
               >
                 {{ step.completed && selectedIndex !== i ? '✓' : i + 1 }}
               </span>
               <span>{{ step.label }}</span>
             </button>
             @if (i < steps.length - 1) {
-              <span class="text-slate-300" aria-hidden="true">—</span>
+              <span class="text-ink-300" aria-hidden="true">—</span>
             }
           </li>
         }

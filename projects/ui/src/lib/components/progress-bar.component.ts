@@ -8,7 +8,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="relative h-1 w-full overflow-hidden rounded bg-teal-100"
+      class="relative h-1 w-full overflow-hidden rounded bg-forest-100"
       role="progressbar"
       aria-valuemin="0"
       aria-valuemax="100"
@@ -16,10 +16,10 @@ import { TranslocoPipe } from '@jsverse/transloco';
       [attr.aria-label]="'common.loading' | transloco"
     >
       @if (clamped() === null) {
-        <div class="absolute inset-y-0 w-1/3 animate-pulse rounded bg-teal-600 start-0"></div>
+        <div class="absolute inset-y-0 w-1/3 animate-pulse rounded bg-grove-600 start-0"></div>
       } @else {
         <div
-          class="absolute inset-y-0 start-0 rounded bg-teal-600 transition-[width]"
+          class="absolute inset-y-0 start-0 rounded bg-grove-600 transition-[width]"
           [style.width.%]="clamped()"
         ></div>
       }

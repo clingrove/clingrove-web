@@ -33,14 +33,14 @@ let nextId = 0;
   template: `
     <div class="flex flex-col gap-1">
       @if (labelKey()) {
-        <label class="text-sm font-medium text-slate-700" [for]="id">
+        <label class="text-sm font-medium text-ink-700" [for]="id">
           {{ labelKey() | transloco }}
         </label>
       }
       <select
-        class="rounded-md border bg-white px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-teal-700"
-        [class.border-red-600]="shownError()"
-        [class.border-slate-300]="!shownError()"
+        class="rounded-md border bg-surface px-3 py-2 text-sm text-ink-900 disabled:bg-ink-100 disabled:text-ink-600 focus-visible:outline-2 focus-visible:outline-forest-700"
+        [class.border-danger-600]="shownError()"
+        [class.border-ink-400]="!shownError()"
         [id]="id"
         [attr.name]="field() || null"
         [attr.aria-invalid]="shownError() ? true : null"
@@ -59,7 +59,7 @@ let nextId = 0;
         }
       </select>
       @if (shownError(); as message) {
-        <p class="text-xs text-red-700" [id]="id + '-error'" data-testid="select-error">
+        <p class="text-xs text-danger-700" [id]="id + '-error'" data-testid="select-error">
           {{ message }}
         </p>
       }

@@ -28,12 +28,12 @@ export interface ClgTableColumn<T> {
     @if (rows().length === 0) {
       <clg-empty-state [titleKey]="emptyKey()" />
     } @else {
-      <div class="overflow-x-auto rounded-md border border-slate-200">
+      <div class="overflow-x-auto rounded-md border border-ink-200 bg-surface">
         <table class="w-full text-start text-sm">
-          <thead class="bg-slate-50 text-slate-700">
+          <thead class="bg-ink-50 text-ink-700">
             <tr>
               @for (column of columns(); track column.key) {
-                <th scope="col" class="px-4 py-2 text-start font-medium">
+                <th scope="col" class="px-4 py-2 text-start font-semibold">
                   {{ column.headerKey | transloco }}
                 </th>
               }
@@ -41,7 +41,7 @@ export interface ClgTableColumn<T> {
           </thead>
           <tbody>
             @for (row of rows(); track trackBy()(row, $index)) {
-              <tr class="border-t border-slate-200" data-testid="table-row">
+              <tr class="border-t border-ink-200 hover:bg-forest-50/60" data-testid="table-row">
                 @for (column of columns(); track column.key) {
                   <td class="px-4 py-2">
                     @if (cell(); as tpl) {

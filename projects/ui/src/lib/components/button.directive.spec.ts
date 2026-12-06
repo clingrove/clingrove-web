@@ -1,20 +1,79 @@
-import { Component, provideZonelessChangeDetection } from '@angular/core';
+import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { ClgButton } from './button.directive';
+import { ClgButton, ClgButtonVariant } from './button.directive';
 
 @Component({
   imports: [ClgButton],
-  template: `<button clgButton type="button">ok</button>`,
+  template: `
+    <button clgButton type="button" class="w-full" data-testid="default">ok</button>
+    <button clgButton type="button" data-testid="variant" [variant]="variant()">ok</button>
+  `,
 })
-class Host {}
+class Host {
+  readonly variant = signal<ClgButtonVariant>('primary');
+}
 
 describe('ClgButton', () => {
-  it('applies the base classes', () => {
+  function setup() {
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
-    const button = (fixture.nativeElement as HTMLElement).querySelector('button');
-    expect(button?.classList).toContain('rounded-md');
+    const get = (id: string) =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        `[data-testid="${id}"]`,
+      )!;
+    return { fixture, get };
+  }
+
+  it('applies the base classes and keeps the element own classes', () => {
+    const { get } = setup();
+    const button = get('default');
+    expect(button.classList).toContain('rounded-md');
+    expect(button.classList).toContain('w-full');
+  });
+
+  it('defaults to the secondary (outlined) variant', () => {
+    const { get } = setup();
+    const button = get('default');
+    expect(button.dataset['variant']).toBe('secondary');
+    expect(button.classList).toContain('border-forest-700');
+    expect(button.classList).toContain('text-forest-700');
+    expect(button.classList).not.toContain('bg-forest-700');
+  });
+
+  const expected: Record<ClgButtonVariant, string[]> = {
+    primary: ['bg-forest-700', 'text-paper'],
+    secondary: ['text-forest-700', 'border-forest-700'],
+    accent: ['bg-gold-400', 'text-forest-900'],
+    ghost: ['border-transparent', 'text-forest-700'],
+    danger: ['bg-danger-700', 'text-surface'],
+  };
+
+  for (const [variant, classes] of Object.entries(expected) as [ClgButtonVariant, string[]][]) {
+    it(`applies the ${variant} variant classes`, () => {
+      const { fixture, get } = setup();
+      fixture.componentInstance.variant.set(variant);
+      fixture.detectChanges();
+      const button = get('variant');
+      expect(button.dataset['variant']).toBe(variant);
+      for (const cls of classes) {
+        expect(button.classList).toContain(cls);
+      }
+    });
+  }
+
+  it('drops the previous variant classes when the variant changes', () => {
+    const { fixture, get } = setup();
+    fixture.componentInstance.variant.set('danger');
+    fixture.detectChanges();
+    const button = get('variant');
+    expect(button.classList).toContain('bg-danger-700');
+    expect(button.classList).not.toContain('bg-forest-700');
+  });
+
+  it('uses only theme colour tokens', () => {
+    const { get } = setup();
+    expect(get('default').className).not.toMatch(/teal-|slate-|#[0-9a-f]{3,6}/i);
   });
 });
