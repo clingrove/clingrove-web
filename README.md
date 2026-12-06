@@ -33,6 +33,26 @@ npm run start:clinic     # http://localhost:4200
 npm run start:platform   # http://localhost:4201
 ```
 
+### Run in IDE mode
+
+In IDE mode the dev stack (Keycloak, the APIs, the gateway) runs in Docker from
+`clingrove-infra`, and the gateway forwards `app.localhost:8080` to the clinic dev server
+(`host.docker.internal:4200`) and `platform.localhost:8080` to the platform dev server
+(`host.docker.internal:4201`). Setup: `clingrove-infra` [docs/running/ide.md](../clingrove-infra/docs/running/ide.md).
+
+1. Start the stack in IDE mode from `clingrove-infra`.
+2. `npm run start:clinic` and/or `npm run start:platform`.
+3. Open <http://app.localhost:8080> or <http://platform.localhost:8080>, not
+   `localhost:4200`/`4201`: the app calls `/api` on its own origin and Keycloak only returns
+   to the gateway addresses. Live reload runs through the gateway.
+
+The dev servers listen on `0.0.0.0` and accept the `Host: host.docker.internal` the gateway
+sends (`host` and `allowedHosts` in `angular.json`). **Linux:** `host.docker.internal` is the
+Docker bridge gateway, so the dev server must listen on all interfaces (`0.0.0.0`, already
+set), not only on `localhost`; allow ports 4200/4201 from the Docker bridge if a host
+firewall blocks them. The dev server is then reachable from your network too, so use it only
+on a trusted network.
+
 ## Lint, test, build
 
 ```bash
@@ -133,5 +153,6 @@ tokens and silent renew (`@clingrove/auth`).
 4. The header shows your full name and a logout button. `orgadmin.a` on the platform app sees the
    "no access" page.
 
-`ng serve` (ports 4200/4201) is not a registered return address in Keycloak; to log in from it,
-point `assets/config.json` at an address your Keycloak client allows.
+`localhost:4200`/`4201` is not a registered return address in Keycloak. To log in while
+working with `ng serve`, open it through the gateway ([Run in IDE mode](#run-in-ide-mode));
+`assets/config.json` stays unchanged.
