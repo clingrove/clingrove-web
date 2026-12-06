@@ -21,6 +21,7 @@ export * from './lib/http/form-errors.service';
 export * from './lib/http/problem-details';
 export * from './lib/http/problem-details.interceptor';
 export * from './lib/shell/menu';
+export * from './lib/shell/page-header.component';
 export * from './lib/shell/shell.component';
 export * from './lib/stepper/stepper.component';
 export * from './lib/toast/toast.service';
