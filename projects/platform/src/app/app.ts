@@ -9,7 +9,7 @@ import { PLATFORM_MENU } from './menu';
   imports: [ClgShell, ClgUserMenu],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <clg-shell [menu]="menu" [roles]="auth.roles()">
+    <clg-shell [menu]="menu" [roles]="auth.roles()" productLabelKey="app.productLabel">
       @if (auth.isAuthenticated()) {
         <clg-user-menu clgShellActions />
       }

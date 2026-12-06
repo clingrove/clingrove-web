@@ -84,6 +84,14 @@ describe('ClgShell', () => {
     expect(shell.getAttribute('dir')).toBe('rtl');
   });
 
+  it('shows the logo (horizontal and icon) in the header, never mirrored', async () => {
+    const { el } = await render();
+    const logos = Array.from(el.querySelectorAll('[data-testid="shell-brand"] clg-logo'));
+    expect(logos.map((l) => l.getAttribute('data-variant'))).toEqual(['horizontal', 'icon']);
+    expect(logos.every((l) => l.getAttribute('dir') === 'ltr')).toBeTrue();
+    expect(el.querySelector('[data-testid="shell-product-label"]')).toBeNull();
+  });
+
   it('hides menu items the user lacks the role for', async () => {
     const { items } = await render([]);
     expect(items()).toEqual(['الكل']);

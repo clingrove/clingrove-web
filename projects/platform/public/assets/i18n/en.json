@@ -1,8 +1,10 @@
 {
   "app": {
     "title": "Clingrove Platform",
+    "productLabel": "Platform",
     "noAccess": {
       "title": "No access",
+      "productLabel": "Platform",
       "message": "This console is for platform super users (SUPER_USER) only. Log out and sign in with another account."
     }
   },
@@ -12,6 +14,7 @@
   "organizations": {
     "list": {
       "title": "Organizations",
+      "productLabel": "Platform",
       "new": "New organization",
       "search": "Search by name",
       "status": "Status",
@@ -54,6 +57,7 @@
       "isDoctor": "Is also a doctor",
       "specialty": "Specialty",
       "title": "Title",
+      "productLabel": "Platform",
       "gender": "Gender",
       "nationalId": "National ID",
       "dateOfBirth": "Date of birth",
@@ -92,6 +96,7 @@
     },
     "wizard": {
       "title": "New organization",
+      "productLabel": "Platform",
       "cancel": "Back to organizations",
       "choose": "Choose…",
       "remove": "Remove",
@@ -132,6 +137,7 @@
       },
       "leave": {
         "title": "Leave without saving?",
+        "productLabel": "Platform",
         "message": "The organization has not been created yet. What you entered will be lost.",
         "stay": "Stay",
         "leave": "Leave"

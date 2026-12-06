@@ -10,6 +10,9 @@ export const SHARED_TRANSLATIONS: Record<Language, Translation> = {
         switch: 'English',
         current: 'العربية',
       },
+      brand: {
+        logoAlt: 'كلينغروف',
+      },
       auth: {
         logout: 'تسجيل الخروج',
       },
@@ -37,6 +40,9 @@ export const SHARED_TRANSLATIONS: Record<Language, Translation> = {
       language: {
         switch: 'العربية',
         current: 'English',
+      },
+      brand: {
+        logoAlt: 'Clingrove',
       },
       auth: {
         logout: 'Log out',

@@ -22,6 +22,11 @@
               {
                 "glob": "**/*",
                 "input": "projects/clinic/public"
+              },
+              {
+                "glob": "**/*",
+                "input": "projects/ui/src/assets/brand",
+                "output": "assets/brand"
               }
             ],
             "styles": ["projects/clinic/src/styles.css"]
@@ -115,6 +120,11 @@
               {
                 "glob": "**/*",
                 "input": "projects/platform/public"
+              },
+              {
+                "glob": "**/*",
+                "input": "projects/ui/src/assets/brand",
+                "output": "assets/brand"
               }
             ],
             "styles": ["projects/platform/src/styles.css"]

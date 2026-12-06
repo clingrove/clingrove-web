@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { LanguageService } from '@clingrove/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 
+import { ClgLogo } from '../brand/logo.component';
 import { ClgButton } from '../components/button.directive';
 import { ClgToasts } from '../toast/toasts.component';
 import { ClgMenuItem, visibleMenuItems } from './menu';
@@ -14,7 +15,15 @@ import { ClgMenuItem, visibleMenuItems } from './menu';
  */
 @Component({
   selector: 'clg-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslocoPipe, ClgButton, ClgToasts],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    TranslocoPipe,
+    ClgButton,
+    ClgLogo,
+    ClgToasts,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'flex min-h-screen flex-col bg-slate-50',
@@ -37,7 +46,26 @@ import { ClgMenuItem, visibleMenuItems } from './menu';
       >
         ☰
       </button>
-      <h1 class="text-xl font-bold text-teal-800">{{ titleKey() | transloco }}</h1>
+      <div class="flex items-center gap-3" data-testid="shell-brand">
+        <h1>
+          <span class="sr-only">{{ titleKey() | transloco }}</span>
+          <span class="hidden h-10 md:block">
+            <clg-logo class="h-full" variant="horizontal" [decorative]="true" />
+          </span>
+          <span class="block h-9 md:hidden">
+            <clg-logo class="h-full" variant="icon" [decorative]="true" />
+          </span>
+        </h1>
+        @if (productLabelKey(); as labelKey) {
+          <span
+            class="text-xs font-semibold tracking-[0.2em] text-slate-600 uppercase"
+            aria-hidden="true"
+            data-testid="shell-product-label"
+          >
+            {{ labelKey | transloco }}
+          </span>
+        }
+      </div>
       <div class="ms-auto flex items-center gap-3">
         <ng-content select="[clgShellActions]" />
         <button clgButton type="button" data-testid="language" (click)="language.toggle()">
@@ -92,8 +120,10 @@ import { ClgMenuItem, visibleMenuItems } from './menu';
 export class ClgShell {
   protected readonly language = inject(LanguageService);
 
-  /** Translation key of the app title in the header. */
+  /** Translation key of the app title: the header's accessible name next to the logo. */
   readonly titleKey = input('app.title');
+  /** Optional translation key of a small label after the logo (e.g. "Platform"). */
+  readonly productLabelKey = input<string>();
   readonly menu = input<readonly ClgMenuItem[]>([]);
   /** Roles of the signed-in user; items needing other roles are hidden. */
   readonly roles = input<readonly string[]>([]);
