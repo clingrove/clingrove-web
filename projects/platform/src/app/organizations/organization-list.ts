@@ -4,8 +4,10 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@clingrove/i18n';
 import {
+  ClgBadge,
   ClgButton,
   ClgInput,
+  ClgPageHeader,
   ClgProgressBar,
   ClgSelect,
   ClgSelectOption,
@@ -18,6 +20,7 @@ import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { formatDate } from './format';
 import { OrganizationsApi } from './organizations-api';
 import { ORG_STATUSES, OrgStatus, OrganizationSummary } from './organizations.models';
+import { inviteTone, statusTone } from './tones';
 
 export const PAGE_SIZE = 20;
 
@@ -28,8 +31,10 @@ export const PAGE_SIZE = 20;
     ReactiveFormsModule,
     RouterLink,
     TranslocoPipe,
+    ClgBadge,
     ClgButton,
     ClgInput,
+    ClgPageHeader,
     ClgProgressBar,
     ClgSelect,
     ClgTable,
@@ -37,21 +42,24 @@ export const PAGE_SIZE = 20;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto flex max-w-6xl flex-col gap-6">
-      <header class="flex flex-wrap items-center gap-4">
-        <h2 class="flex-1 text-2xl font-semibold text-slate-800">
-          {{ 'organizations.list.title' | transloco }}
-        </h2>
+      <clg-page-header
+        eyebrowKey="organizations.list.productLabel"
+        titleKey="organizations.list.title"
+      >
         <a
           clgButton
+          clgPageHeaderActions
+          variant="primary"
           routerLink="/organizations/new"
-          class="bg-teal-700 text-white hover:bg-teal-800"
           data-testid="new-organization"
         >
           {{ 'organizations.list.new' | transloco }}
         </a>
-      </header>
+      </clg-page-header>
 
-      <div class="grid gap-4 sm:grid-cols-[1fr_16rem]">
+      <div
+        class="grid gap-4 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm sm:grid-cols-[1fr_16rem]"
+      >
         <clg-input
           type="text"
           labelKey="organizations.list.search"
@@ -81,7 +89,10 @@ export const PAGE_SIZE = 20;
           <ng-template #cell let-row let-column="column">
             @switch (column.key) {
               @case ('legalNameEn') {
-                <a class="text-teal-800 hover:underline" [routerLink]="['/organizations', row.id]">
+                <a
+                  class="font-medium text-forest-700 hover:underline"
+                  [routerLink]="['/organizations', row.id]"
+                >
                   {{ ar() ? row.legalNameAr : row.legalNameEn }}
                 </a>
               }
@@ -92,10 +103,14 @@ export const PAGE_SIZE = 20;
                 {{ 'organizations.plan.' + row.subscriptionPlan | transloco }}
               }
               @case ('status') {
-                {{ 'organizations.status.' + row.status | transloco }}
+                <clg-badge [tone]="statusTone(row.status)">
+                  {{ 'organizations.status.' + row.status | transloco }}
+                </clg-badge>
               }
               @case ('orgAdminLoginStatus') {
-                {{ 'organizations.invite.' + (row.orgAdminLoginStatus ?? 'NONE') | transloco }}
+                <clg-badge [tone]="inviteTone(row.orgAdminLoginStatus)">
+                  {{ 'organizations.invite.' + (row.orgAdminLoginStatus ?? 'NONE') | transloco }}
+                </clg-badge>
               }
               @case ('createdAt') {
                 {{ date(row.createdAt) }}
@@ -105,7 +120,10 @@ export const PAGE_SIZE = 20;
         </clg-table>
 
         @if (page.totalPages > 1) {
-          <nav class="flex items-center gap-3 text-sm" data-testid="pagination">
+          <nav
+            class="flex flex-wrap items-center justify-center gap-3 text-sm text-ink-700"
+            data-testid="pagination"
+          >
             <button
               type="button"
               clgButton
@@ -182,6 +200,8 @@ export class OrganizationList {
     this.status.valueChanges.subscribe(() => this.pageIndex.set(0));
   }
 
+  protected readonly statusTone = statusTone;
+  protected readonly inviteTone = inviteTone;
   protected readonly trackById = (row: OrganizationSummary) => row.id;
 
   protected date(iso: string): string {

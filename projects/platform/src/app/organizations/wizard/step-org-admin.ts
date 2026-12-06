@@ -35,7 +35,9 @@ import { OrganizationWizardStore } from './organization-wizard.store';
     @let f = form.controls;
     @let d = f.doctor.controls;
     <form class="flex flex-col gap-6" [formGroup]="form" (submit)="$event.preventDefault()">
-      <section class="flex flex-col gap-4">
+      <section
+        class="flex flex-col gap-4 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm md:p-6"
+      >
         <clg-bilingual-field
           labelKey="organizations.fields.fullName"
           arField="orgAdmin.fullNameAr"
@@ -58,10 +60,10 @@ import { OrganizationWizardStore } from './organization-wizard.store';
             [control]="f.mobile"
           />
         </div>
-        <label class="flex items-center gap-2 text-sm font-medium text-slate-700">
+        <label class="flex items-center gap-2 text-sm font-medium text-ink-700">
           <input
             type="checkbox"
-            class="size-4 accent-teal-700"
+            class="size-4 accent-forest-700"
             data-testid="is-doctor"
             [formControl]="f.isDoctor"
           />
@@ -71,10 +73,10 @@ import { OrganizationWizardStore } from './organization-wizard.store';
 
       @if (store.isDoctor()) {
         <section
-          class="flex flex-col gap-4 rounded-lg border border-slate-200 p-4"
+          class="flex flex-col gap-4 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm md:p-6"
           data-testid="doctor"
         >
-          <h3 class="text-base font-semibold text-slate-800">
+          <h3 class="text-lg leading-snug">
             {{ 'organizations.wizard.orgAdmin.doctor' | transloco }}
           </h3>
           <div class="grid gap-4 sm:grid-cols-3">
@@ -150,15 +152,15 @@ import { OrganizationWizardStore } from './organization-wizard.store';
           </div>
 
           <fieldset class="flex flex-col gap-2">
-            <legend class="mb-1 text-sm font-medium text-slate-700">
+            <legend class="mb-1 text-sm font-medium text-ink-700">
               {{ 'organizations.fields.doctorCenters' | transloco }}
             </legend>
             @if (!store.doctorSpecialty()) {
-              <p class="text-sm text-slate-500" data-testid="centers-hint">
+              <p class="text-sm text-ink-600" data-testid="centers-hint">
                 {{ 'organizations.wizard.orgAdmin.chooseSpecialtyFirst' | transloco }}
               </p>
             } @else if (store.doctorCenterOptions().length === 0) {
-              <p class="text-sm text-slate-500" data-testid="centers-hint">
+              <p class="text-sm text-ink-600" data-testid="centers-hint">
                 {{ 'organizations.wizard.orgAdmin.noMatchingCenters' | transloco }}
               </p>
             }
@@ -166,11 +168,11 @@ import { OrganizationWizardStore } from './organization-wizard.store';
               @for (center of store.doctorCenterOptions(); track center.ref) {
                 <li>
                   <label
-                    class="flex items-center gap-2 rounded-md border border-slate-200 px-3 py-1.5 text-sm"
+                    class="flex items-center gap-2 rounded-md border border-ink-200 px-3 py-1.5 text-sm bg-surface hover:bg-forest-50 has-checked:border-forest-300 has-checked:bg-forest-50"
                   >
                     <input
                       type="checkbox"
-                      class="size-4 accent-teal-700"
+                      class="size-4 accent-forest-700"
                       data-testid="doctor-center"
                       [value]="center.ref"
                       [checked]="store.doctorCenters().includes(center.ref)"
@@ -182,7 +184,9 @@ import { OrganizationWizardStore } from './organization-wizard.store';
               }
             </ul>
             @if (formErrors.errors()['orgAdmin.doctor.centers']; as message) {
-              <p class="text-xs text-red-700" data-testid="doctor-centers-error">{{ message }}</p>
+              <p class="text-xs text-danger-700" data-testid="doctor-centers-error">
+                {{ message }}
+              </p>
             }
           </fieldset>
         </section>

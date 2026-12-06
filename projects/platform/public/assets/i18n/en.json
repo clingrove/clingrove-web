@@ -144,6 +144,7 @@
       }
     },
     "summary": {
+      "title": "Organization details",
       "back": "Back to organizations",
       "orgAdmin": "Org Admin",
       "resendInvite": "Resend invite",
