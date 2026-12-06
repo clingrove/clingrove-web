@@ -1,12 +1,15 @@
 import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { LANGUAGE_STORAGE_KEY, SHARED_TRANSLATIONS } from '@clingrove/i18n';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 
 import { ToastService } from '../toast/toast.service';
 import { ClgMenuItem } from './menu';
 import { ClgShell } from './shell.component';
+
+@Component({ template: '' })
+class Blank {}
 
 const MENU: ClgMenuItem[] = [
   { labelKey: 'menu.all', route: '/all' },
@@ -46,7 +49,13 @@ describe('ClgShell', () => {
           preloadLangs: true,
         }),
       ],
-      providers: [provideZonelessChangeDetection(), provideRouter([])],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([
+          { path: 'all', component: Blank },
+          { path: 'admin', component: Blank },
+        ]),
+      ],
     });
   });
 
@@ -90,6 +99,45 @@ describe('ClgShell', () => {
     expect(logos.map((l) => l.getAttribute('data-variant'))).toEqual(['horizontal', 'icon']);
     expect(logos.every((l) => l.getAttribute('dir') === 'ltr')).toBeTrue();
     expect(el.querySelector('[data-testid="shell-product-label"]')).toBeNull();
+  });
+
+  it('uses the brand layout: white header, forest menu with paper text, paper main area', async () => {
+    const { el } = await render();
+    const header = el.querySelector('[data-testid="shell-header"]') as HTMLElement;
+    const menu = el.querySelector('[data-testid="shell-menu"]') as HTMLElement;
+    const main = el.querySelector('[data-testid="shell-main"]') as HTMLElement;
+    expect(header.classList).toContain('bg-surface');
+    expect(menu.classList).toContain('bg-forest-700');
+    expect(menu.classList).toContain('text-paper');
+    expect(main.classList).toContain('bg-paper');
+  });
+
+  it('marks the active item with aria-current and a gold start edge', async () => {
+    const { fixture, el } = await render(['ORG_ADMIN']);
+    await TestBed.inject(Router).navigateByUrl('/admin');
+    await fixture.whenStable();
+    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('a[data-testid="menu-item"]'));
+    const active = links.filter((a) => a.getAttribute('aria-current') === 'page');
+    expect(active.map((a) => a.textContent?.trim())).toEqual(['إدارة']);
+    expect(active[0].className).toContain('aria-[current=page]:border-gold-400');
+    expect(links.every((a) => a.className.includes('border-s-4'))).toBeTrue();
+  });
+
+  it('opens the menu from the toggle and closes it with Escape', async () => {
+    const { fixture, el } = await render();
+    const toggle = el.querySelector<HTMLButtonElement>('[data-testid="menu-toggle"]')!;
+    const menu = el.querySelector('[data-testid="shell-menu"]') as HTMLElement;
+    expect(menu.classList).toContain('hidden');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+    toggle.click();
+    await fixture.whenStable();
+    expect(menu.classList).not.toContain('hidden');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+
+    toggle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await fixture.whenStable();
+    expect(menu.classList).toContain('hidden');
   });
 
   it('hides menu items the user lacks the role for', async () => {

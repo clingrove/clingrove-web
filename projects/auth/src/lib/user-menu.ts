@@ -11,7 +11,7 @@ import { AuthService } from './auth.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex items-center gap-3">
-      <span class="text-sm font-medium text-slate-700" data-testid="user-name">
+      <span class="text-sm font-medium text-ink-700" data-testid="user-name">
         {{ auth.user()?.fullName }}
       </span>
       <button clgButton type="button" (click)="auth.logout()">
