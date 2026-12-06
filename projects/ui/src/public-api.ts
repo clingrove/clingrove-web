@@ -2,6 +2,8 @@
  * Public API Surface of @clingrove/ui
  */
 
+export * from './lib/brand/brand-logos';
+export * from './lib/brand/logo.component';
 export * from './lib/components/button.directive';
 export * from './lib/components/empty-state.component';
 export * from './lib/components/input.component';
