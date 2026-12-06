@@ -9,15 +9,14 @@ Standalone components, strict TypeScript, Tailwind CSS 4, Angular CDK, Transloco
 projects/
   clinic/            Clinic app (title "Clingrove")            -> port 4200
     public/assets/i18n/{ar,en}.json   app translations
-    Dockerfile
   platform/          Platform app (title "Clingrove Platform") -> port 4201
     public/assets/i18n/{ar,en}.json
-    Dockerfile
   auth/              @clingrove/auth: provideClingroveAuth(), AuthService, apiTokenInterceptor,
                      roleGuard(), <clg-user-menu>
   i18n/              @clingrove/i18n: provideClingroveI18n(), LanguageService, shared keys
   ui/                @clingrove/ui: shared presentational building blocks (ClgButton)
-docker/nginx/        nginx server config and security headers used by both images
+Dockerfile           one image per app (build arg APP=clinic|platform)
+docker/nginx/        nginx server config used by both images
 .github/workflows/   ci.yml (lint, format, test, build, images) and release.yml (tag v*)
 ```
 
@@ -46,20 +45,40 @@ npm run build:libs       # optional: package the libraries with ng-packagr
 
 ## Docker
 
-One image per app: multi-stage build on `node:22-alpine`, served by
-`nginxinc/nginx-unprivileged` on port 8080. Build from the repository root:
+One `Dockerfile` at the repository root builds either app, chosen by the build arg `APP`
+(`clinic` or `platform`): a multi-stage build on `node:22-alpine` (`npm ci`, `ng build $APP`),
+served by `nginxinc/nginx-unprivileged` (non-root, port 8080). Build from the repository root:
 
 ```bash
-docker build -f projects/clinic/Dockerfile -t web-clinic .
-docker run --rm -p 8080:8080 web-clinic
+docker build --build-arg APP=clinic   -t clingrove-web-clinic .
+docker build --build-arg APP=platform -t clingrove-web-platform .
 ```
 
-nginx serves the app with an SPA fallback to `index.html`, a Content-Security-Policy,
-`X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Cache-Control: no-store` on `index.html`
-and long-lived caching on hashed assets.
+Run each image (open http://localhost:8080 and http://localhost:8081):
 
-Pushing a tag `vX.Y.Z` runs `release.yml`, which pushes
-`ghcr.io/clingrove/web-clinic:X.Y.Z` and `ghcr.io/clingrove/web-platform:X.Y.Z`.
+```bash
+docker run --rm -p 8080:8080 clingrove-web-clinic
+docker run --rm -p 8081:8080 clingrove-web-platform
+```
+
+`assets/config.json` (Keycloak authority, client, API URL) is not baked per environment.
+Replace it with a mount:
+
+```bash
+docker run --rm -p 8080:8080 \
+  -v "$PWD/config.clinic.json:/usr/share/nginx/html/assets/config.json:ro" \
+  clingrove-web-clinic
+```
+
+nginx serves the app with an SPA fallback to `index.html`, `Cache-Control: no-store` on
+`index.html` and `assets/config.json`, and long-lived caching on hashed assets. It sets no CSP or
+other security headers: the gateway in front of it owns them. The image has a `HEALTHCHECK`
+(`GET /` on 8080); `docker ps` shows it as `healthy`.
+
+CI builds both images on every pull request. On `main` it pushes
+`ghcr.io/clingrove/clingrove-web-clinic` and `ghcr.io/clingrove/clingrove-web-platform`
+tagged `main` and `sha-<commit sha>`. Pushing a tag `vX.Y.Z` runs `release.yml`, which pushes
+both images tagged `X.Y.Z`.
 
 ## Languages and RTL
 

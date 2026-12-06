@@ -25,13 +25,13 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and push web-${{ matrix.app }}
+      - name: Build and push clingrove-web-${{ matrix.app }}
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: projects/${{ matrix.app }}/Dockerfile
+          build-args: APP=${{ matrix.app }}
           push: true
-          tags: ghcr.io/clingrove/web-${{ matrix.app }}:${{ steps.version.outputs.value }}
+          tags: ghcr.io/clingrove/clingrove-web-${{ matrix.app }}:${{ steps.version.outputs.value }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.version=${{ steps.version.outputs.value }}
