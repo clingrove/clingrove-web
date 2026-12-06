@@ -1,0 +1,129 @@
+/*
+ * Loading splash (CLG-161). The markup sits inside <app-root> in each app's index.html, so it shows
+ * until Angular renders the root component and replaces it; the animation never delays app start.
+ * The CSS lives here (not inline) because the gateway CSP has no 'unsafe-inline'.
+ *
+ * Timeline (brand portfolio page 12, 4 s, ease in-out):
+ *   0.0 s seed   - a gold dot appears at the centre on the forest ground
+ *   0.8 s ring   - the C is drawn in one stroke, then the leaf opens at its end
+ *   2.0 s name   - the icon slides left while the wordmark fades in, left to right
+ *   3.2 s slogan - the icon is the "c", the slogan fades in, the logo holds 0.8 s
+ *
+ * Every element's base style is its final state; the keyframes only describe where it comes from.
+ * With prefers-reduced-motion the animations are removed, so the static logo shows.
+ */
+
+.clg-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1f4d3a;
+}
+
+.clg-splash__logo {
+  display: block;
+  width: min(72vw, 26rem);
+  height: auto;
+  overflow: visible;
+}
+
+:where(.clg-splash__logo) :where(g, path, circle) {
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+
+/* Icon: final place is the "c" of the wordmark; it starts large in the centre of the lockup. */
+.clg-splash__icon {
+  transform: translate(0px, 7.8px) scale(0.322);
+  animation: clg-splash-icon 1.2s ease-in-out 2s both;
+}
+
+.clg-splash__seed {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: clg-splash-seed 2s ease-in-out both;
+}
+
+.clg-splash__ring {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 0;
+  animation: clg-splash-ring 0.8s ease-in-out 0.8s both;
+}
+
+.clg-splash__leaf {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: clg-splash-leaf 0.4s ease-in-out 1.6s both;
+}
+
+.clg-splash__name {
+  clip-path: inset(0 0 0 0);
+  animation: clg-splash-name 1.2s ease-in-out 2s both;
+}
+
+.clg-splash__slogan {
+  animation: clg-splash-slogan 0.5s ease-in-out 3.2s both;
+}
+
+@keyframes clg-splash-icon {
+  from {
+    transform: translate(42.13px, -0.72px) scale(1);
+  }
+}
+
+@keyframes clg-splash-seed {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  30%,
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes clg-splash-ring {
+  from {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+  }
+}
+
+@keyframes clg-splash-leaf {
+  from {
+    opacity: 0;
+    transform: scale(0) rotate(-35deg);
+  }
+}
+
+@keyframes clg-splash-name {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+@keyframes clg-splash-slogan {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clg-splash__logo * {
+    animation: none !important;
+  }
+}
