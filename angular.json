@@ -60,6 +60,10 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "host": "0.0.0.0",
+            "allowedHosts": ["host.docker.internal"]
+          },
           "configurations": {
             "production": {
               "buildTarget": "clinic:build:production"
@@ -149,6 +153,10 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "host": "0.0.0.0",
+            "allowedHosts": ["host.docker.internal"]
+          },
           "configurations": {
             "production": {
               "buildTarget": "platform:build:production"
