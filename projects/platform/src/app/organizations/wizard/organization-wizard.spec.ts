@@ -10,7 +10,7 @@ import { translocoTesting } from '../../testing';
 import { IDEMPOTENCY_KEY_HEADER } from '../organizations-api';
 import { OrganizationWizard } from './organization-wizard';
 import { OrganizationWizardStore } from './organization-wizard.store';
-import { STEP_ORGANIZATION, STEP_REVIEW } from './server-errors';
+import { STEP_CENTERS, STEP_ORGANIZATION, STEP_ORG_ADMIN, STEP_REVIEW } from './server-errors';
 import { CATALOG, GOVERNORATES, fillValid } from './wizard-testing';
 
 const URL = '/api/v1/platform/organizations';
@@ -128,6 +128,50 @@ describe('OrganizationWizard', () => {
     expect(retry.request.headers.get(IDEMPOTENCY_KEY_HEADER)).toBe(key);
     retry.flush({ orgId: 'org-1' });
     TestBed.inject(ToastService).clear();
+  });
+
+  it('the review shows centers and the Org Admin typed after the specialties step', async () => {
+    const h = await render();
+    const next = async () => {
+      h.el.querySelector<HTMLButtonElement>('[data-testid="next"]')?.click();
+      await h.fixture.whenStable();
+    };
+    // Steps 1-2 first, as fillValid does them.
+    fillValid(h.store);
+    const center = h.store.centers.at(0);
+    center.reset();
+    h.store.orgAdmin.reset();
+    await next();
+    await next();
+    expect(h.stepper.selectedIndex).toBe(STEP_CENTERS);
+
+    center.patchValue({
+      nameAr: 'المعادي',
+      nameEn: 'Maadi',
+      mohLicenseNo: 'MOH-2',
+      mohLicenseExpiry: '2099-06-30',
+      governorateCode: 'CAI',
+      city: 'القاهرة',
+      address: 'شارع 3',
+      phone: '01001234567',
+    });
+    h.store.toggleCenterSpecialty(center, 'DENTISTRY', true);
+    await next();
+    expect(h.stepper.selectedIndex).toBe(STEP_ORG_ADMIN);
+
+    h.store.orgAdmin.patchValue({
+      fullNameAr: 'منى',
+      fullNameEn: 'Mona',
+      email: 'mona@a.example',
+      mobile: '01112345678',
+    });
+    await next();
+    expect(h.stepper.selectedIndex).toBe(STEP_REVIEW);
+
+    const review = h.el.querySelector('[data-testid="review"]')?.textContent ?? '';
+    expect(review).toContain('Maadi');
+    expect(review).toContain('mona@a.example');
+    expect(review).toContain('Mona');
   });
 
   it('keeps nothing in localStorage or sessionStorage', async () => {

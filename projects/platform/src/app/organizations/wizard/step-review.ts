@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { LanguageService } from '@clingrove/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { merge } from 'rxjs';
 
 import { CreateOrganizationRequest } from '../organizations.models';
 import { OrganizationWizardStore } from './organization-wizard.store';
@@ -125,10 +127,23 @@ export class StepReview {
     return this.ar() ? '، ' : ', ';
   }
 
-  /** Built on every check: the forms are not signals, and the review is small. */
-  protected request(): CreateOrganizationRequest {
+  /**
+   * Ticks on every edit of any step. The review is created with the wizard (projected into the
+   * stepper), so under OnPush it must read the forms through a signal to see later steps.
+   */
+  private readonly formsChanged = toSignal(
+    merge(
+      this.store.organization.valueChanges,
+      this.store.specialties.valueChanges,
+      this.store.centers.valueChanges,
+      this.store.orgAdmin.valueChanges,
+    ),
+  );
+
+  protected readonly request = computed<CreateOrganizationRequest>(() => {
+    this.formsChanged();
     return this.store.toRequest();
-  }
+  });
 
   protected governorate(code: string): string {
     const item = this.store.governorates().find((g) => g.code === code);
