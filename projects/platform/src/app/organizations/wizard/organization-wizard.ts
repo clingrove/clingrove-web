@@ -14,6 +14,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import {
   ClgButton,
+  ClgPageHeader,
   ClgStepper,
   FormErrorsService,
   NETWORK_ERROR_KEY,
@@ -48,6 +49,7 @@ interface WizardStep {
   imports: [
     CdkStep,
     ClgButton,
+    ClgPageHeader,
     NgTemplateOutlet,
     ClgStepper,
     RouterLink,
@@ -62,14 +64,14 @@ interface WizardStep {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto flex max-w-5xl flex-col gap-6">
-      <header class="flex items-center gap-4">
-        <h2 class="flex-1 text-2xl font-semibold text-slate-800">
-          {{ 'organizations.wizard.title' | transloco }}
-        </h2>
-        <a routerLink="/organizations" class="text-sm text-teal-800 hover:underline">
+      <clg-page-header
+        eyebrowKey="organizations.wizard.productLabel"
+        titleKey="organizations.wizard.title"
+      >
+        <a clgButton clgPageHeaderActions variant="ghost" routerLink="/organizations">
           {{ 'organizations.wizard.cancel' | transloco }}
         </a>
-      </header>
+      </clg-page-header>
 
       <clg-stepper [linear]="true">
         <cdk-step
@@ -102,14 +104,14 @@ interface WizardStep {
         </cdk-step>
         <cdk-step [label]="'organizations.wizard.steps.review' | transloco">
           <app-step-review />
-          <div class="mt-6 flex gap-2">
+          <div class="mt-6 flex flex-wrap gap-2 border-t border-ink-200 pt-4">
             <button type="button" clgButton (click)="stepper().previous()">
               {{ 'organizations.wizard.back' | transloco }}
             </button>
             <button
               type="button"
               clgButton
-              class="bg-teal-700 text-white hover:bg-teal-800"
+              variant="accent"
               data-testid="create"
               [disabled]="submitting()"
               (click)="create()"
@@ -125,13 +127,13 @@ interface WizardStep {
     </section>
 
     <ng-template #actions let-step="step">
-      <div class="mt-6 flex gap-2">
+      <div class="mt-6 flex flex-wrap gap-2 border-t border-ink-200 pt-4">
         @if (stepper().selectedIndex > 0) {
           <button type="button" clgButton (click)="stepper().previous()">
             {{ 'organizations.wizard.back' | transloco }}
           </button>
         }
-        <button type="button" clgButton data-testid="next" (click)="next(step)">
+        <button type="button" clgButton variant="primary" data-testid="next" (click)="next(step)">
           {{ 'organizations.wizard.next' | transloco }}
         </button>
       </div>

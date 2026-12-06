@@ -34,17 +34,17 @@ import { CenterForm, OrganizationWizardStore } from './organization-wizard.store
       @for (center of store.centers.controls; track center.controls.ref.value; let i = $index) {
         @let c = center.controls;
         <article
-          class="flex flex-col gap-4 rounded-lg border border-slate-200 p-4"
+          class="flex flex-col gap-4 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm md:p-6"
           data-testid="center-card"
         >
           <header class="flex items-center gap-3">
-            <h3 class="flex-1 text-base font-semibold text-slate-800">
+            <h3 class="flex-1 text-lg leading-snug">
               {{ 'organizations.wizard.centers.card' | transloco: { n: i + 1 } }}
             </h3>
             @if (store.centers.length > 1) {
               <button
                 type="button"
-                class="text-sm text-red-700 hover:underline"
+                class="text-sm font-medium text-danger-700 hover:underline"
                 data-testid="remove-center"
                 (click)="store.removeCenter(i)"
               >
@@ -108,11 +108,11 @@ import { CenterForm, OrganizationWizardStore } from './organization-wizard.store
             />
           </div>
           <fieldset class="flex flex-col gap-2">
-            <legend class="mb-1 text-sm font-medium text-slate-700">
+            <legend class="mb-1 text-sm font-medium text-ink-700">
               {{ 'organizations.fields.centerSpecialties' | transloco }}
             </legend>
             @if (store.chosenSpecialties().length === 0) {
-              <p class="text-sm text-slate-500">
+              <p class="text-sm text-ink-600">
                 {{ 'organizations.wizard.centers.noSpecialties' | transloco }}
               </p>
             }
@@ -120,11 +120,11 @@ import { CenterForm, OrganizationWizardStore } from './organization-wizard.store
               @for (specialty of store.chosenSpecialties(); track specialty.key) {
                 <li>
                   <label
-                    class="flex items-center gap-2 rounded-md border border-slate-200 px-3 py-1.5 text-sm"
+                    class="flex items-center gap-2 rounded-md border border-ink-200 px-3 py-1.5 text-sm bg-surface hover:bg-forest-50 has-checked:border-forest-300 has-checked:bg-forest-50"
                   >
                     <input
                       type="checkbox"
-                      class="size-4 accent-teal-700"
+                      class="size-4 accent-forest-700"
                       data-testid="center-specialty"
                       [value]="specialty.key"
                       [checked]="store.centersValue()[i]?.specialties?.includes(specialty.key)"
@@ -139,7 +139,7 @@ import { CenterForm, OrganizationWizardStore } from './organization-wizard.store
               (c.specialties | clgControlError) ?? formErrors.errors()[path(i, 'specialties')];
               as message
             ) {
-              <p class="text-xs text-red-700" data-testid="center-specialties-error">
+              <p class="text-xs text-danger-700" data-testid="center-specialties-error">
                 {{ message }}
               </p>
             }
@@ -153,7 +153,7 @@ import { CenterForm, OrganizationWizardStore } from './organization-wizard.store
         </button>
       </div>
       @if (store.centers | clgControlError; as message) {
-        <p class="text-sm text-red-700" role="alert" data-testid="step-error">{{ message }}</p>
+        <p class="text-sm text-danger-700" role="alert" data-testid="step-error">{{ message }}</p>
       }
     </div>
   `,

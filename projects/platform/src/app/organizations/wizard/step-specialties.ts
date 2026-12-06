@@ -18,17 +18,21 @@ import { OrganizationWizardStore } from './organization-wizard.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col gap-6">
-      <section class="flex flex-col gap-3">
-        <h3 class="text-base font-semibold text-slate-800">
+      <section
+        class="flex flex-col gap-3 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm md:p-6"
+      >
+        <h3 class="text-lg leading-snug">
           {{ 'organizations.wizard.specialties.catalog' | transloco }}
         </h3>
         <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           @for (item of catalog(); track item.code) {
             <li>
-              <label class="flex items-center gap-2 rounded-md border border-slate-200 px-3 py-2">
+              <label
+                class="flex items-center gap-2 rounded-md border border-ink-200 px-3 py-2 bg-surface hover:bg-forest-50 has-checked:border-forest-300 has-checked:bg-forest-50"
+              >
                 <input
                   type="checkbox"
-                  class="size-4 accent-teal-700"
+                  class="size-4 accent-forest-700"
                   data-testid="catalog-specialty"
                   [value]="item.code"
                   [checked]="selected().has(item.code)"
@@ -41,15 +45,17 @@ import { OrganizationWizardStore } from './organization-wizard.store';
         </ul>
       </section>
 
-      <section class="flex flex-col gap-3">
-        <h3 class="text-base font-semibold text-slate-800">
+      <section
+        class="flex flex-col gap-3 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm md:p-6"
+      >
+        <h3 class="text-lg leading-snug">
           {{ 'organizations.wizard.specialties.custom' | transloco }}
         </h3>
         @if (store.customSpecialties().length) {
           <ul class="flex flex-col gap-2">
             @for (item of store.customSpecialties(); track item.nameEn; let i = $index) {
               <li
-                class="flex items-center gap-3 rounded-md border border-slate-200 px-3 py-2"
+                class="flex items-center gap-3 rounded-md border border-ink-200 px-3 py-2"
                 data-testid="custom-specialty"
               >
                 <span class="flex-1"
@@ -57,7 +63,7 @@ import { OrganizationWizardStore } from './organization-wizard.store';
                 >
                 <button
                   type="button"
-                  class="text-sm text-red-700 hover:underline"
+                  class="text-sm font-medium text-danger-700 hover:underline"
                   (click)="store.removeCustomSpecialty(i)"
                 >
                   {{ 'organizations.wizard.remove' | transloco }}
@@ -66,7 +72,9 @@ import { OrganizationWizardStore } from './organization-wizard.store';
             }
           </ul>
         }
-        <div class="flex flex-col gap-3 rounded-md border border-dashed border-slate-300 p-4">
+        <div
+          class="flex flex-col gap-3 rounded-md border border-dashed border-ink-300 bg-ink-50 p-4"
+        >
           <clg-bilingual-field
             labelKey="organizations.wizard.specialties.customName"
             [ar]="store.newCustomSpecialty.controls.nameAr"
@@ -81,10 +89,10 @@ import { OrganizationWizardStore } from './organization-wizard.store';
       </section>
 
       @if (stepError(); as message) {
-        <p class="text-sm text-red-700" role="alert" data-testid="step-error">{{ message }}</p>
+        <p class="text-sm text-danger-700" role="alert" data-testid="step-error">{{ message }}</p>
       }
       @for (message of serverErrors(); track $index) {
-        <p class="text-sm text-red-700" role="alert" data-testid="server-error">{{ message }}</p>
+        <p class="text-sm text-danger-700" role="alert" data-testid="server-error">{{ message }}</p>
       }
     </div>
   `,

@@ -20,7 +20,7 @@ import { map } from 'rxjs';
         <button
           type="button"
           clgButton
-          class="border-red-700 text-red-800 hover:bg-red-50"
+          variant="danger"
           data-testid="leave"
           (click)="ref.close(true)"
         >

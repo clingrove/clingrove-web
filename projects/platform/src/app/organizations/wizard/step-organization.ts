@@ -31,8 +31,10 @@ import { OrganizationWizardStore } from './organization-wizard.store';
     @let f = form.controls;
     @let rep = f.representative.controls;
     <form class="flex flex-col gap-6" [formGroup]="form" (submit)="$event.preventDefault()">
-      <section class="flex flex-col gap-4">
-        <h3 class="text-base font-semibold text-slate-800">
+      <section
+        class="flex flex-col gap-4 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm md:p-6"
+      >
+        <h3 class="text-lg leading-snug">
           {{ 'organizations.wizard.organization.legal' | transloco }}
         </h3>
         <clg-bilingual-field
@@ -70,8 +72,10 @@ import { OrganizationWizardStore } from './organization-wizard.store';
         </div>
       </section>
 
-      <section class="flex flex-col gap-4">
-        <h3 class="text-base font-semibold text-slate-800">
+      <section
+        class="flex flex-col gap-4 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm md:p-6"
+      >
+        <h3 class="text-lg leading-snug">
           {{ 'organizations.wizard.organization.facilityLicense' | transloco }}
         </h3>
         <div class="grid gap-4 sm:grid-cols-3">
@@ -97,8 +101,10 @@ import { OrganizationWizardStore } from './organization-wizard.store';
         </div>
       </section>
 
-      <section class="flex flex-col gap-4">
-        <h3 class="text-base font-semibold text-slate-800">
+      <section
+        class="flex flex-col gap-4 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm md:p-6"
+      >
+        <h3 class="text-lg leading-snug">
           {{ 'organizations.wizard.organization.address' | transloco }}
         </h3>
         <div class="grid gap-4 sm:grid-cols-3">
@@ -139,8 +145,10 @@ import { OrganizationWizardStore } from './organization-wizard.store';
         </div>
       </section>
 
-      <section class="flex flex-col gap-4">
-        <h3 class="text-base font-semibold text-slate-800">
+      <section
+        class="flex flex-col gap-4 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm md:p-6"
+      >
+        <h3 class="text-lg leading-snug">
           {{ 'organizations.wizard.organization.representative' | transloco }}
         </h3>
         <clg-bilingual-field
@@ -173,8 +181,10 @@ import { OrganizationWizardStore } from './organization-wizard.store';
         </div>
       </section>
 
-      <section class="flex flex-col gap-4">
-        <h3 class="text-base font-semibold text-slate-800">
+      <section
+        class="flex flex-col gap-4 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm md:p-6"
+      >
+        <h3 class="text-lg leading-snug">
           {{ 'organizations.wizard.organization.subscription' | transloco }}
         </h3>
         <div class="grid gap-4 sm:grid-cols-3">
