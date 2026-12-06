@@ -29,6 +29,11 @@ export function provideClingroveAuth(config: ClingroveAuthConfig): EnvironmentPr
         renewTimeBeforeTokenExpiresInSeconds: 30,
         ignoreNonceAfterRefresh: true,
         autoUserInfo: false,
+        // Don't let the library navigate to postLoginRoute after the login callback: it would
+        // run the route guards inside checkAuth(), before AuthService.init() has loaded the
+        // claims, so roleGuard sees a signed-out user and redirects to Keycloak again, in a
+        // loop. The app's first navigation runs after init() (an app initializer) instead.
+        triggerAuthorizationResultEvent: true,
         secureRoutes: [],
         logLevel: isDevMode() ? LogLevel.Warn : LogLevel.Error,
       },
