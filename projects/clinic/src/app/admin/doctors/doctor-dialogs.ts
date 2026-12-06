@@ -34,23 +34,25 @@ export interface DoctorDialogData {
   template: `
     <clg-dialog titleKey="admin.doctors.showId.title">
       <div class="flex flex-col gap-3">
-        <p class="font-medium text-slate-800">{{ name() }}</p>
+        <p class="font-medium text-ink-900">{{ name() }}</p>
         @if (loading()) {
           <clg-progress-bar />
         }
         <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-          <dt class="text-slate-500">{{ 'admin.doctors.fields.nationalId' | transloco }}</dt>
+          <dt class="text-ink-600">{{ 'admin.doctors.fields.nationalId' | transloco }}</dt>
           <dd dir="ltr" class="text-start font-mono" data-testid="national-id">
             {{ identity()?.nationalId ?? data.doctor.nationalIdMasked }}
           </dd>
           @if (identity(); as id) {
-            <dt class="text-slate-500">{{ 'admin.doctors.fields.dateOfBirth' | transloco }}</dt>
+            <dt class="text-ink-600">{{ 'admin.doctors.fields.dateOfBirth' | transloco }}</dt>
             <dd data-testid="date-of-birth">{{ day(id.dateOfBirth) }}</dd>
           }
         </dl>
-        <p class="text-xs text-slate-500">{{ 'admin.doctors.showId.audited' | transloco }}</p>
+        <p class="text-xs text-ink-600">{{ 'admin.doctors.showId.audited' | transloco }}</p>
         @if (error(); as message) {
-          <p class="text-sm text-red-700" role="alert" data-testid="dialog-error">{{ message }}</p>
+          <p class="text-sm text-danger-700" role="alert" data-testid="dialog-error">
+            {{ message }}
+          </p>
         }
       </div>
       <ng-container clgDialogActions>
@@ -61,6 +63,7 @@ export interface DoctorDialogData {
         } @else {
           <button
             clgButton
+            variant="primary"
             type="button"
             data-testid="reveal-id"
             [disabled]="loading()"
@@ -132,8 +135,8 @@ export class ShowIdDialog {
   template: `
     <clg-dialog titleKey="admin.doctors.assign.title">
       <div class="flex flex-col gap-3">
-        <p class="font-medium text-slate-800">
-          {{ name() }} · <span class="text-slate-600">{{ specialtyName() }}</span>
+        <p class="font-medium text-ink-900">
+          {{ name() }} · <span class="text-ink-600">{{ specialtyName() }}</span>
         </p>
         @if (loading()) {
           <clg-progress-bar />
@@ -147,7 +150,9 @@ export class ShowIdDialog {
           />
         }
         @if (error(); as message) {
-          <p class="text-sm text-red-700" role="alert" data-testid="dialog-error">{{ message }}</p>
+          <p class="text-sm text-danger-700" role="alert" data-testid="dialog-error">
+            {{ message }}
+          </p>
         }
       </div>
       <ng-container clgDialogActions>
@@ -156,6 +161,7 @@ export class ShowIdDialog {
         </button>
         <button
           clgButton
+          variant="primary"
           type="button"
           data-testid="save-centers"
           [disabled]="loading() || saving()"
@@ -238,10 +244,10 @@ export class AssignCentersDialog {
   template: `
     <clg-dialog titleKey="admin.doctors.deactivateDialog.title">
       <div class="flex flex-col gap-2">
-        <p class="font-medium text-slate-800">{{ name }}</p>
+        <p class="font-medium text-ink-900">{{ name }}</p>
         <p>{{ 'admin.doctors.deactivateDialog.login' | transloco }}</p>
         <p
-          class="rounded-md border-s-4 border-sky-500 bg-sky-50 px-3 py-2 text-sky-900"
+          class="rounded-md border-s-4 border-forest-500 bg-forest-50 px-3 py-2 text-forest-900"
           data-testid="r8-hint"
         >
           {{ 'admin.doctors.deactivateDialog.orgAdmin' | transloco }}
@@ -251,7 +257,13 @@ export class AssignCentersDialog {
         <button clgButton type="button" (click)="ref.close(false)">
           {{ 'admin.actions.cancel' | transloco }}
         </button>
-        <button clgButton type="button" data-testid="confirm-deactivate" (click)="ref.close(true)">
+        <button
+          clgButton
+          variant="danger"
+          type="button"
+          data-testid="confirm-deactivate"
+          (click)="ref.close(true)"
+        >
           {{ 'admin.doctors.deactivate' | transloco }}
         </button>
       </ng-container>

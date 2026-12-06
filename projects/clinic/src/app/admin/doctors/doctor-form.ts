@@ -23,6 +23,7 @@ import {
   ClgButton,
   ClgControlErrorPipe,
   ClgInput,
+  ClgPageHeader,
   ClgPhoneInput,
   ClgProgressBar,
   ClgSelect,
@@ -95,6 +96,7 @@ function identityBothValidator(group: AbstractControl): ValidationErrors | null 
     ClgButton,
     ClgControlErrorPipe,
     ClgInput,
+    ClgPageHeader,
     ClgPhoneInput,
     ClgProgressBar,
     ClgSelect,
@@ -103,14 +105,15 @@ function identityBothValidator(group: AbstractControl): ValidationErrors | null 
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto flex max-w-4xl flex-col gap-6">
-      <h2 class="text-2xl font-semibold text-slate-800">
-        {{ (id() ? 'admin.doctors.edit' : 'admin.doctors.new') | transloco }}
-      </h2>
+      <clg-page-header
+        eyebrowKey="admin.doctors.title"
+        [titleKey]="id() ? 'admin.doctors.edit' : 'admin.doctors.new'"
+      />
       @if (loading()) {
         <clg-progress-bar />
       }
       <form
-        class="flex flex-col gap-6 rounded-lg border border-slate-200 bg-white p-4"
+        class="flex flex-col gap-6 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm md:p-6"
         [formGroup]="form"
         (ngSubmit)="save()"
         novalidate
@@ -150,7 +153,7 @@ function identityBothValidator(group: AbstractControl): ValidationErrors | null 
               [error]="f.specialtyId | clgControlError"
             />
             @if (specialtyLocked()) {
-              <p class="text-xs text-slate-500" data-testid="specialty-locked">
+              <p class="text-xs text-ink-600" data-testid="specialty-locked">
                 {{ 'admin.doctors.specialtyLocked' | transloco }}
               </p>
             }
@@ -198,12 +201,12 @@ function identityBothValidator(group: AbstractControl): ValidationErrors | null 
           <clg-phone-input labelKey="admin.fields.mobile" field="mobile" [control]="f.mobile" />
         </div>
 
-        <fieldset class="flex flex-col gap-3 rounded-md border border-slate-200 p-3">
-          <legend class="px-1 text-sm font-medium text-slate-700">
+        <fieldset class="flex flex-col gap-3 rounded-md border border-ink-200 bg-ink-50 p-3">
+          <legend class="px-1 text-sm font-semibold text-forest-700">
             {{ 'admin.doctors.identity' | transloco }}
           </legend>
           @if (doctor(); as d) {
-            <p class="text-xs text-slate-500" data-testid="identity-hint">
+            <p class="text-xs text-ink-600" data-testid="identity-hint">
               {{ 'admin.doctors.identityKeep' | transloco }}
               <span dir="ltr" class="font-mono">{{ d.nationalIdMasked }}</span>
             </p>
@@ -231,7 +234,7 @@ function identityBothValidator(group: AbstractControl): ValidationErrors | null 
 
         @if (id()) {
           <div class="flex flex-col gap-1 text-sm" data-testid="assigned-centers">
-            <span class="font-medium text-slate-700">
+            <span class="font-medium text-ink-700">
               {{ 'admin.doctors.fields.centers' | transloco }}
             </span>
             <span>
@@ -241,12 +244,10 @@ function identityBothValidator(group: AbstractControl): ValidationErrors | null 
                   <span>، </span>
                 }
               } @empty {
-                <span class="text-slate-400">—</span>
+                <span class="text-ink-400">—</span>
               }
             </span>
-            <span class="text-xs text-slate-500">{{
-              'admin.doctors.centersHint' | transloco
-            }}</span>
+            <span class="text-xs text-ink-600">{{ 'admin.doctors.centersHint' | transloco }}</span>
           </div>
         } @else {
           <div class="flex flex-col gap-1">
@@ -257,18 +258,24 @@ function identityBothValidator(group: AbstractControl): ValidationErrors | null 
               (valueChange)="setCenters($event)"
             />
             @if (formErrors.errors()['centerIds']; as message) {
-              <p class="text-xs text-red-700" role="alert" data-testid="centers-error">
+              <p class="text-xs text-danger-700" role="alert" data-testid="centers-error">
                 {{ message }}
               </p>
             }
           </div>
         }
 
-        <div class="flex items-center gap-3">
-          <button clgButton type="submit" data-testid="save" [disabled]="saving() || loading()">
+        <div class="flex items-center gap-3 border-t border-ink-200 pt-4">
+          <button
+            clgButton
+            variant="primary"
+            type="submit"
+            data-testid="save"
+            [disabled]="saving() || loading()"
+          >
             {{ 'admin.actions.save' | transloco }}
           </button>
-          <a class="text-sm text-slate-600 hover:underline" routerLink="/admin/doctors">
+          <a clgButton variant="ghost" routerLink="/admin/doctors">
             {{ 'admin.actions.cancel' | transloco }}
           </a>
         </div>

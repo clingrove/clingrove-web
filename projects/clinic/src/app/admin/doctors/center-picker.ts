@@ -34,11 +34,11 @@ interface PickerOption {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fieldset class="flex flex-col gap-2">
-      <legend class="mb-1 text-sm font-medium text-slate-700">
+      <legend class="mb-1 text-sm font-medium text-ink-700">
         {{ 'admin.doctors.fields.centers' | transloco }}
       </legend>
       @if (options().length === 0) {
-        <p class="text-sm text-slate-500" data-testid="no-centers">
+        <p class="text-sm text-ink-600" data-testid="no-centers">
           {{
             (specialtyId() ? 'admin.doctors.noCenters' : 'admin.doctors.chooseSpecialtyFirst')
               | transloco
@@ -49,12 +49,12 @@ interface PickerOption {
         @for (c of options(); track c.id) {
           <li>
             <label
-              class="flex items-center gap-2 rounded-md border border-slate-200 px-3 py-1.5 text-sm"
-              [class.text-slate-400]="c.kept"
+              class="flex items-center gap-2 rounded-md border border-ink-200 bg-surface px-3 py-1.5 text-sm hover:bg-forest-50 has-checked:border-forest-300 has-checked:bg-forest-50"
+              [class.text-ink-400]="c.kept"
             >
               <input
                 type="checkbox"
-                class="size-4 accent-teal-700"
+                class="size-4 accent-forest-700"
                 data-testid="center-option"
                 [value]="c.id"
                 [checked]="value().includes(c.id)"

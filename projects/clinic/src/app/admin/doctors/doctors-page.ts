@@ -3,9 +3,12 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@clingrove/i18n';
 import {
+  ClgBadge,
+  ClgBadgeTone,
   ClgButton,
   ClgDialogService,
   ClgEmptyState,
+  ClgPageHeader,
   ClgProgressBar,
   ClgSelect,
   ClgSelectOption,
@@ -36,11 +39,11 @@ import {
 const PAGE_SIZE = 20;
 
 /** Badge colours of the login status (§5.4). */
-const LOGIN_BADGES: Readonly<Record<LoginStatus, string>> = {
-  PENDING: 'bg-amber-50 text-amber-800',
-  INVITED: 'bg-teal-50 text-teal-800',
-  FAILED: 'bg-red-50 text-red-800',
-  DISABLED: 'bg-slate-100 text-slate-600',
+const LOGIN_BADGES: Readonly<Record<LoginStatus, ClgBadgeTone>> = {
+  PENDING: 'warning',
+  INVITED: 'info',
+  FAILED: 'danger',
+  DISABLED: 'neutral',
 };
 
 /**
@@ -68,37 +71,42 @@ export function searchCriteria(text: string): DoctorSearchRequest | null {
     ReactiveFormsModule,
     TranslocoPipe,
     RouterLink,
+    ClgBadge,
     ClgButton,
     ClgEmptyState,
+    ClgPageHeader,
     ClgProgressBar,
     ClgSelect,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto flex max-w-6xl flex-col gap-6">
-      <header class="flex flex-wrap items-center gap-3">
-        <h2 class="flex-1 text-2xl font-semibold text-slate-800">
-          {{ 'admin.doctors.title' | transloco }}
-        </h2>
-        <a clgButton routerLink="new" data-testid="new-doctor">
+      <clg-page-header eyebrowKey="admin.eyebrow" titleKey="admin.doctors.title">
+        <a
+          clgButton
+          clgPageHeaderActions
+          variant="primary"
+          routerLink="new"
+          data-testid="new-doctor"
+        >
           {{ 'admin.doctors.new' | transloco }}
         </a>
-      </header>
+      </clg-page-header>
 
       <form
-        class="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4"
+        class="flex flex-wrap items-end gap-3 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm"
         role="search"
         (submit)="$event.preventDefault(); runSearch()"
       >
         <div class="flex min-w-64 flex-1 flex-col gap-1">
-          <label class="text-sm font-medium text-slate-700" for="doctor-search">
+          <label class="text-sm font-medium text-ink-700" for="doctor-search">
             {{ 'admin.doctors.search.label' | transloco }}
           </label>
           <input
             id="doctor-search"
             type="search"
             autocomplete="off"
-            class="rounded-md border border-slate-300 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-teal-700"
+            class="rounded-md border border-ink-300 bg-surface px-3 py-2 text-sm text-ink-900 placeholder:text-ink-400 focus-visible:outline-2 focus-visible:outline-forest-700"
             data-testid="search-input"
             [placeholder]="'admin.doctors.search.placeholder' | transloco"
             [value]="searchText()"
@@ -148,29 +156,29 @@ export function searchCriteria(text: string): DoctorSearchRequest | null {
           [titleKey]="searching() ? 'admin.doctors.search.none' : 'admin.doctors.empty'"
         />
       } @else {
-        <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <div class="overflow-x-auto rounded-lg border border-ink-200 bg-surface shadow-sm">
           <table class="w-full text-sm">
-            <thead class="bg-slate-50 text-start text-slate-600">
+            <thead class="bg-ink-50 text-start text-ink-700">
               <tr>
-                <th class="px-3 py-2 text-start font-medium">
+                <th scope="col" class="px-3 py-2 text-start font-semibold">
                   {{ 'admin.doctors.fields.name' | transloco }}
                 </th>
-                <th class="px-3 py-2 text-start font-medium">
+                <th scope="col" class="px-3 py-2 text-start font-semibold">
                   {{ 'admin.doctors.fields.specialty' | transloco }}
                 </th>
-                <th class="px-3 py-2 text-start font-medium">
+                <th scope="col" class="px-3 py-2 text-start font-semibold">
                   {{ 'admin.doctors.fields.title' | transloco }}
                 </th>
-                <th class="px-3 py-2 text-start font-medium">
+                <th scope="col" class="px-3 py-2 text-start font-semibold">
                   {{ 'admin.doctors.fields.centers' | transloco }}
                 </th>
-                <th class="px-3 py-2 text-start font-medium">
+                <th scope="col" class="px-3 py-2 text-start font-semibold">
                   {{ 'admin.doctors.fields.nationalId' | transloco }}
                 </th>
-                <th class="px-3 py-2 text-start font-medium">
+                <th scope="col" class="px-3 py-2 text-start font-semibold">
                   {{ 'admin.doctors.fields.loginStatus' | transloco }}
                 </th>
-                <th class="px-3 py-2 text-start font-medium">
+                <th scope="col" class="px-3 py-2 text-start font-semibold">
                   {{ 'admin.fields.status' | transloco }}
                 </th>
                 <th class="px-3 py-2">
@@ -181,11 +189,11 @@ export function searchCriteria(text: string): DoctorSearchRequest | null {
             <tbody>
               @for (d of doctors(); track d.id) {
                 <tr
-                  class="border-t border-slate-100 align-top"
+                  class="border-t border-ink-200 align-top hover:bg-forest-50/60"
                   [class.opacity-70]="!d.active"
                   data-testid="doctor-row"
                 >
-                  <td class="px-3 py-2 font-medium text-slate-800" data-testid="doctor-name">
+                  <td class="px-3 py-2 font-medium text-ink-900" data-testid="doctor-name">
                     {{ lang() === 'ar' ? d.fullNameAr : d.fullNameEn }}
                   </td>
                   <td class="px-3 py-2">{{ name(d.specialty) }}</td>
@@ -197,35 +205,26 @@ export function searchCriteria(text: string): DoctorSearchRequest | null {
                         <span>، </span>
                       }
                     } @empty {
-                      <span class="text-slate-400">—</span>
+                      <span class="text-ink-400">—</span>
                     }
                   </td>
                   <td class="px-3 py-2 font-mono" dir="ltr" data-testid="masked-id">
                     {{ d.nationalIdMasked }}
                   </td>
                   <td class="px-3 py-2">
-                    <span
-                      class="rounded-full px-2 py-0.5 text-xs font-medium"
-                      [class]="badge(d.loginStatus)"
-                      data-testid="login-status"
-                    >
+                    <clg-badge [tone]="badge(d.loginStatus)" data-testid="login-status">
                       {{ 'admin.doctors.login.' + d.loginStatus | transloco }}
-                    </span>
+                    </clg-badge>
                   </td>
                   <td class="px-3 py-2">
-                    <span
-                      class="rounded-full px-2 py-0.5 text-xs font-medium"
-                      [class]="
-                        d.active ? 'bg-teal-50 text-teal-800' : 'bg-slate-100 text-slate-600'
-                      "
-                    >
+                    <clg-badge [tone]="d.active ? 'success' : 'neutral'">
                       {{ (d.active ? 'admin.status.active' : 'admin.status.inactive') | transloco }}
-                    </span>
+                    </clg-badge>
                   </td>
                   <td class="px-3 py-2">
                     <div class="flex flex-wrap justify-end gap-x-3 gap-y-1">
                       <a
-                        class="text-teal-800 hover:underline"
+                        class="font-medium text-forest-700 hover:underline"
                         data-testid="edit-doctor"
                         [routerLink]="d.id"
                       >
@@ -233,7 +232,7 @@ export function searchCriteria(text: string): DoctorSearchRequest | null {
                       </a>
                       <button
                         type="button"
-                        class="text-teal-800 hover:underline"
+                        class="font-medium text-forest-700 hover:underline"
                         data-testid="show-id"
                         (click)="showId(d)"
                       >
@@ -242,7 +241,7 @@ export function searchCriteria(text: string): DoctorSearchRequest | null {
                       @if (d.active) {
                         <button
                           type="button"
-                          class="text-teal-800 hover:underline"
+                          class="font-medium text-forest-700 hover:underline"
                           data-testid="assign-centers"
                           (click)="assign(d)"
                         >
@@ -252,7 +251,7 @@ export function searchCriteria(text: string): DoctorSearchRequest | null {
                       @if (d.active && d.loginStatus !== 'DISABLED') {
                         <button
                           type="button"
-                          class="text-teal-800 hover:underline"
+                          class="font-medium text-forest-700 hover:underline"
                           data-testid="resend-invite"
                           [disabled]="busy() === d.id"
                           (click)="resendInvite(d)"
@@ -262,8 +261,8 @@ export function searchCriteria(text: string): DoctorSearchRequest | null {
                       }
                       <button
                         type="button"
-                        class="hover:underline"
-                        [class]="d.active ? 'text-red-700' : 'text-teal-800'"
+                        class="font-medium hover:underline"
+                        [class]="d.active ? 'text-danger-700' : 'text-forest-700'"
                         data-testid="toggle-doctor"
                         [disabled]="busy() === d.id"
                         (click)="toggle(d)"
@@ -276,7 +275,7 @@ export function searchCriteria(text: string): DoctorSearchRequest | null {
                     </div>
                     @if (rowErrors()[d.id]; as message) {
                       <p
-                        class="mt-2 rounded-md border-s-4 border-amber-500 bg-amber-50 px-3 py-2 text-amber-900"
+                        class="mt-2 rounded-md border-s-4 border-gold-500 bg-gold-50 px-3 py-2 text-ink-900"
                         role="alert"
                         data-testid="row-error"
                       >
@@ -424,7 +423,7 @@ export class DoctorsPage {
     return localName(item, this.lang());
   }
 
-  protected badge(status: LoginStatus): string {
+  protected badge(status: LoginStatus): ClgBadgeTone {
     return LOGIN_BADGES[status];
   }
 

@@ -9,12 +9,14 @@ import {
 import { LanguageService } from '@clingrove/i18n';
 import {
   ClgBilingualField,
+  ClgBadge,
   ClgButton,
   ClgControlErrorPipe,
   ClgInput,
   ClgPhoneInput,
   ClgProgressBar,
   ClgSelect,
+  ClgPageHeader,
   ClgSelectOption,
   ToastService,
   egyptianMobileValidator,
@@ -47,6 +49,7 @@ const required = (max: number) => [Validators.required, Validators.maxLength(max
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
+    ClgBadge,
     ClgBilingualField,
     ClgButton,
     ClgControlErrorPipe,
@@ -54,41 +57,46 @@ const required = (max: number) => [Validators.required, Validators.maxLength(max
     ClgPhoneInput,
     ClgProgressBar,
     ClgSelect,
+    ClgPageHeader,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto flex max-w-4xl flex-col gap-6">
-      <h2 class="text-2xl font-semibold text-slate-800">
-        {{ 'admin.profile.title' | transloco }}
-      </h2>
+      <clg-page-header eyebrowKey="admin.eyebrow" titleKey="admin.profile.title" />
       @if (loading()) {
         <clg-progress-bar />
       }
       @if (profile(); as p) {
         <dl
-          class="grid gap-4 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-3"
+          class="grid gap-4 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm sm:grid-cols-3"
           data-testid="read-only"
         >
           <div>
-            <dt class="text-xs text-slate-500">
+            <dt class="text-xs font-medium text-ink-600">
               {{ 'admin.fields.commercialRegistrationNo' | transloco }}
             </dt>
             <dd class="font-medium" dir="ltr">{{ p.commercialRegistrationNo }}</dd>
           </div>
           <div>
-            <dt class="text-xs text-slate-500">
+            <dt class="text-xs font-medium text-ink-600">
               {{ 'admin.fields.subscriptionPlan' | transloco }}
             </dt>
             <dd class="font-medium">{{ 'admin.plan.' + p.subscriptionPlan | transloco }}</dd>
           </div>
           <div>
-            <dt class="text-xs text-slate-500">{{ 'admin.fields.status' | transloco }}</dt>
-            <dd class="font-medium">{{ 'admin.orgStatus.' + p.status | transloco }}</dd>
+            <dt class="text-xs font-medium text-ink-600">
+              {{ 'admin.fields.status' | transloco }}
+            </dt>
+            <dd>
+              <clg-badge [tone]="p.status === 'ACTIVE' ? 'success' : 'danger'">
+                {{ 'admin.orgStatus.' + p.status | transloco }}
+              </clg-badge>
+            </dd>
           </div>
         </dl>
 
         <form
-          class="flex flex-col gap-6 rounded-lg border border-slate-200 bg-white p-4"
+          class="flex flex-col gap-6 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm md:p-6"
           [formGroup]="form"
           (ngSubmit)="save()"
           novalidate
@@ -182,8 +190,8 @@ const required = (max: number) => [Validators.required, Validators.maxLength(max
 
           <fieldset class="flex flex-col gap-4" [formGroup]="f.representative">
             @let r = f.representative.controls;
-            <legend class="mb-1 text-base font-semibold text-slate-800">
-              {{ 'admin.profile.representative' | transloco }}
+            <legend class="mb-1">
+              <h3 class="text-lg">{{ 'admin.profile.representative' | transloco }}</h3>
             </legend>
             <clg-bilingual-field
               labelKey="admin.fields.representativeName"
@@ -215,8 +223,14 @@ const required = (max: number) => [Validators.required, Validators.maxLength(max
             </div>
           </fieldset>
 
-          <div class="flex items-center gap-3">
-            <button clgButton type="submit" data-testid="save" [disabled]="saving()">
+          <div class="flex items-center gap-3 border-t border-ink-200 pt-4">
+            <button
+              clgButton
+              variant="primary"
+              type="submit"
+              data-testid="save"
+              [disabled]="saving()"
+            >
               {{ 'admin.actions.save' | transloco }}
             </button>
           </div>

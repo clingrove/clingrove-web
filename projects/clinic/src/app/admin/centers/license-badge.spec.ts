@@ -40,16 +40,17 @@ describe('LicenseBadge', () => {
     return { badge, t: (k: string) => TestBed.inject(TranslocoService).translate(k) };
   }
 
-  it('shows "expired" in red for a past date', async () => {
+  it('shows "expired" as a danger badge for a past date', async () => {
     const { badge, t } = await render('2026-11-30');
     expect(badge?.getAttribute('data-state')).toBe('expired');
     expect(badge?.textContent?.trim()).toBe(t('admin.centers.license.expired'));
-    expect(badge?.classList).toContain('bg-red-100');
+    expect(badge?.getAttribute('data-tone')).toBe('danger');
   });
 
-  it('shows "expires within 30 days" in amber', async () => {
+  it('shows "expires within 30 days" as a warning badge', async () => {
     const { badge, t } = await render('2026-12-20');
     expect(badge?.getAttribute('data-state')).toBe('expiring');
+    expect(badge?.getAttribute('data-tone')).toBe('warning');
     expect(badge?.textContent?.trim()).toBe(t('admin.centers.license.expiring'));
   });
 

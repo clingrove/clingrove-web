@@ -22,6 +22,7 @@ import {
   ClgControlErrorPipe,
   ClgInput,
   ClgPhoneInput,
+  ClgPageHeader,
   ClgProgressBar,
   ClgSelect,
   ClgSelectOption,
@@ -72,20 +73,22 @@ const required = (max: number) => [Validators.required, Validators.maxLength(max
     ClgControlErrorPipe,
     ClgInput,
     ClgPhoneInput,
+    ClgPageHeader,
     ClgProgressBar,
     ClgSelect,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto flex max-w-4xl flex-col gap-6">
-      <h2 class="text-2xl font-semibold text-slate-800">
-        {{ (id() ? 'admin.centers.edit' : 'admin.centers.new') | transloco }}
-      </h2>
+      <clg-page-header
+        eyebrowKey="admin.centers.title"
+        [titleKey]="id() ? 'admin.centers.edit' : 'admin.centers.new'"
+      />
       @if (loading()) {
         <clg-progress-bar />
       }
       <form
-        class="flex flex-col gap-6 rounded-lg border border-slate-200 bg-white p-4"
+        class="flex flex-col gap-6 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm md:p-6"
         [formGroup]="form"
         (ngSubmit)="save()"
         novalidate
@@ -149,11 +152,11 @@ const required = (max: number) => [Validators.required, Validators.maxLength(max
         </div>
 
         <fieldset class="flex flex-col gap-2">
-          <legend class="mb-1 text-sm font-medium text-slate-700">
+          <legend class="mb-1 text-sm font-medium text-ink-700">
             {{ 'admin.fields.centerSpecialties' | transloco }}
           </legend>
           @if (specialtyOptions().length === 0 && !loading()) {
-            <p class="text-sm text-slate-500" data-testid="no-specialties">
+            <p class="text-sm text-ink-600" data-testid="no-specialties">
               {{ 'admin.centers.noSpecialties' | transloco }}
             </p>
           }
@@ -161,12 +164,12 @@ const required = (max: number) => [Validators.required, Validators.maxLength(max
             @for (s of specialtyOptions(); track s.id) {
               <li>
                 <label
-                  class="flex items-center gap-2 rounded-md border border-slate-200 px-3 py-1.5 text-sm"
-                  [class.text-slate-400]="!s.active"
+                  class="flex items-center gap-2 rounded-md border border-ink-200 bg-surface px-3 py-1.5 text-sm hover:bg-forest-50 has-checked:border-forest-300 has-checked:bg-forest-50"
+                  [class.text-ink-400]="!s.active"
                 >
                   <input
                     type="checkbox"
-                    class="size-4 accent-teal-700"
+                    class="size-4 accent-forest-700"
                     data-testid="center-specialty"
                     [value]="s.id"
                     [checked]="chosen().includes(s.id)"
@@ -185,17 +188,23 @@ const required = (max: number) => [Validators.required, Validators.maxLength(max
             (f.specialtyIds | clgControlError) ?? formErrors.errors()['specialtyIds'];
             as message
           ) {
-            <p class="text-xs text-red-700" role="alert" data-testid="specialties-error">
+            <p class="text-xs text-danger-700" role="alert" data-testid="specialties-error">
               {{ message }}
             </p>
           }
         </fieldset>
 
-        <div class="flex items-center gap-3">
-          <button clgButton type="submit" data-testid="save" [disabled]="saving() || loading()">
+        <div class="flex items-center gap-3 border-t border-ink-200 pt-4">
+          <button
+            clgButton
+            variant="primary"
+            type="submit"
+            data-testid="save"
+            [disabled]="saving() || loading()"
+          >
             {{ 'admin.actions.save' | transloco }}
           </button>
-          <a class="text-sm text-slate-600 hover:underline" routerLink="/admin/centers">
+          <a clgButton variant="ghost" routerLink="/admin/centers">
             {{ 'admin.actions.cancel' | transloco }}
           </a>
         </div>
