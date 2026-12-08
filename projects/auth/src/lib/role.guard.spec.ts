@@ -14,9 +14,9 @@ import { roleGuard } from './role.guard';
 describe('roleGuard', () => {
   let auth: { isAuthenticated: jasmine.Spy; hasRole: jasmine.Spy; login: jasmine.Spy };
 
-  function run(roles: string[]): ReturnType<ReturnType<typeof roleGuard>> {
+  function run(roles: string[], url = '/'): ReturnType<ReturnType<typeof roleGuard>> {
     return TestBed.runInInjectionContext(() =>
-      roleGuard(roles)({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
+      roleGuard(roles)({} as ActivatedRouteSnapshot, { url } as RouterStateSnapshot),
     );
   }
 
@@ -54,5 +54,11 @@ describe('roleGuard', () => {
     auth.isAuthenticated.and.returnValue(false);
     expect(run(['SUPER_USER'])).toBeFalse();
     expect(auth.login).toHaveBeenCalled();
+  });
+
+  it('passes the requested page to the login so the user comes back to it', () => {
+    auth.isAuthenticated.and.returnValue(false);
+    run(['SUPER_USER'], '/organizations/42?tab=centers');
+    expect(auth.login).toHaveBeenCalledWith('/organizations/42?tab=centers');
   });
 });
