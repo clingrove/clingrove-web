@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { LanguageService } from '@clingrove/i18n';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
@@ -5,11 +6,20 @@ import { Observable, firstValueFrom } from 'rxjs';
 
 import { ClingroveUser, TokenClaims, rolesFromClaims, userFromClaims } from './claims';
 
+/** sessionStorage key for the in-app address to open once the login redirect completes. */
+export const RETURN_URL_KEY = 'clingrove.returnUrl';
+
+/** Only addresses inside this app: a single leading slash, so no other origin can be reached. */
+export function isSafeReturnUrl(url: unknown): url is string {
+  return typeof url === 'string' && /^\/(?![/\\])/.test(url);
+}
+
 /** The signed-in user, their roles, and login / logout against Keycloak. */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly oidc = inject(OidcSecurityService);
   private readonly language = inject(LanguageService);
+  private readonly location = inject(Location);
 
   /** Access token payload; null while signed out. */
   private readonly accessClaims = signal<TokenClaims | null>(null);
@@ -32,6 +42,7 @@ export class AuthService {
       if (result.isAuthenticated) {
         await this.loadClaims();
         this.language.usePreferred(this.user()?.locale);
+        this.restoreReturnUrl();
       }
     } catch (error) {
       console.error('Login check failed', error);
@@ -51,8 +62,16 @@ export class AuthService {
     return this.roles().includes(role);
   }
 
-  /** Redirects to Keycloak (Authorization Code + PKCE). */
-  login(): void {
+  /**
+   * Redirects to Keycloak (Authorization Code + PKCE). `returnUrl` is the in-app address to open
+   * after the login, e.g. the deep link that sent the user here.
+   */
+  login(returnUrl?: string): void {
+    if (isSafeReturnUrl(returnUrl) && returnUrl !== '/') {
+      sessionStorage.setItem(RETURN_URL_KEY, returnUrl);
+    } else {
+      sessionStorage.removeItem(RETURN_URL_KEY);
+    }
     this.oidc.authorize();
   }
 
@@ -63,6 +82,18 @@ export class AuthService {
 
   accessToken(): Observable<string> {
     return this.oidc.getAccessToken();
+  }
+
+  /**
+   * Puts the address saved by login() back in the address bar. init() runs before the router's
+   * first navigation, which then opens it instead of the app's default page.
+   */
+  private restoreReturnUrl(): void {
+    const returnUrl = sessionStorage.getItem(RETURN_URL_KEY);
+    sessionStorage.removeItem(RETURN_URL_KEY);
+    if (isSafeReturnUrl(returnUrl)) {
+      this.location.replaceState(returnUrl);
+    }
   }
 
   private async loadClaims(): Promise<void> {
