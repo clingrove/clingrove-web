@@ -20,6 +20,14 @@ export function rolesFromClaims(claims: TokenClaims | null): string[] {
     : [];
 }
 
+/** The user's centers from the access token's "center_ids" claim (a JSON array, K3). */
+export function centerIdsFromClaims(claims: TokenClaims | null): string[] {
+  const ids = claims?.['center_ids'];
+  return Array.isArray(ids)
+    ? ids.filter((id): id is string => typeof id === 'string' && id.trim() !== '')
+    : [];
+}
+
 export function userFromClaims(claims: TokenClaims): ClingroveUser {
   const username = text(claims['preferred_username']);
   const fullName =
