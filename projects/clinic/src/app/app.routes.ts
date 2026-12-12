@@ -36,6 +36,12 @@ export const routes: Routes = [
     loadComponent: () => import('./patients/patients-page').then((m) => m.PatientsPage),
   },
   {
+    // Phone side of the desk ID scan (LLD-PAT-01 §4.3): public, no login. The pairing token in
+    // the URL only allows uploading two photos to its scan session. Shown without the shell.
+    path: 'scan/:token',
+    loadComponent: () => import('./scan/scan-page').then((m) => m.ScanPage),
+  },
+  {
     path: NO_ACCESS_PATH.slice(1),
     loadComponent: () => import('./no-access/no-access').then((m) => m.NoAccess),
   },

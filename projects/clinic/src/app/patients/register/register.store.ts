@@ -11,9 +11,10 @@ import {
 } from '@angular/forms';
 import { AuthService } from '@clingrove/auth';
 import { egyptianMobileValidator, toNationalPhone } from '@clingrove/ui';
-import { map, merge } from 'rxjs';
+import { map, merge, take } from 'rxjs';
 
 import { cairoToday } from '../../admin/validators';
+import { ID_CARD_FIELDS, IdCardFieldKey, IdCardFields, LOW_CONFIDENCE } from '../../scan/scan-api';
 import {
   isMinor,
   normalizePassport,
@@ -240,6 +241,93 @@ export class RegisterStore {
     });
   }
 
+  /** The form was filled from a desk ID scan (LLD-PAT-01 §4.3): registered via DESK_SCAN. */
+  readonly scanned = signal(false);
+
+  /** Scanned fields read with confidence < 0.8, highlighted until the receptionist edits them. */
+  readonly lowConfidence = signal<ReadonlySet<IdCardFieldKey>>(new Set());
+
+  /** Card expiry from the scan is in the past: a warning only. */
+  readonly cardExpired = computed(() => {
+    const expiry = this.identityValue().cardExpiry;
+    return this.scanned() && !!expiry && expiry < this.today();
+  });
+
+  isLow(field: IdCardFieldKey): boolean {
+    return this.lowConfidence().has(field);
+  }
+
+  /**
+   * Fills the form from the fields read off a National ID. Empty fields leave the form as it is;
+   * a field read with low confidence, or that does not fit the form, is highlighted.
+   */
+  applyScan(fields: IdCardFields): void {
+    const low = new Set<IdCardFieldKey>();
+    const controls = this.scanControls();
+    const read = (key: IdCardFieldKey): string | null => {
+      const field = fields[key];
+      const value = collapse(field?.value);
+      if (value === '') {
+        return null;
+      }
+      if ((field?.confidence ?? 0) < LOW_CONFIDENCE) {
+        low.add(key);
+      }
+      return value;
+    };
+
+    const nationalId = read('nationalId');
+    if (nationalId !== null) {
+      this.identity.controls.choice.setValue('NATIONAL_ID');
+      controls.nationalId.setValue(toAsciiDigits(nationalId));
+    }
+    const expiry = read('cardExpiry');
+    if (expiry !== null) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(expiry)) {
+        controls.cardExpiry.setValue(expiry);
+      } else {
+        low.add('cardExpiry');
+      }
+    }
+    for (const key of ['nameAr', 'address', 'occupation'] as const) {
+      const value = read(key);
+      if (value !== null) {
+        controls[key].setValue(value);
+      }
+    }
+    const printed = read('maritalStatus');
+    if (printed !== null) {
+      const status = maritalStatusOf(printed);
+      if (status) {
+        this.personal.controls.maritalStatus.setValue(status);
+      } else {
+        low.add('maritalStatus');
+      }
+    }
+
+    this.scanned.set(true);
+    this.lowConfidence.set(low);
+    // Editing a highlighted field clears its highlight.
+    for (const key of low) {
+      controls[key].valueChanges.pipe(take(1)).subscribe(() => {
+        const next = new Set(this.lowConfidence());
+        next.delete(key);
+        this.lowConfidence.set(next);
+      });
+    }
+  }
+
+  private scanControls(): Record<IdCardFieldKey, AbstractControl> {
+    return {
+      nameAr: this.personal.controls.nameAr,
+      nationalId: this.identity.controls.nationalId,
+      address: this.contact.controls.address,
+      occupation: this.personal.controls.occupation,
+      maritalStatus: this.personal.controls.maritalStatus,
+      cardExpiry: this.identity.controls.cardExpiry,
+    } satisfies Record<(typeof ID_CARD_FIELDS)[number], AbstractControl>;
+  }
+
   /** Name, mobile and center of the Provisional patient being completed. */
   prefill(prefill: ProvisionalPrefill): void {
     this.personal.patchValue({ nameAr: prefill.nameAr ?? '', nameEn: prefill.nameEn ?? '' });
@@ -431,7 +519,7 @@ export class RegisterStore {
           : []),
       ],
       referralNote: opt(this.coverage.controls.referralNote.value),
-      registeredVia: 'DESK_FORM',
+      registeredVia: this.scanned() ? 'DESK_SCAN' : 'DESK_FORM',
       provisionalPatientId: this.provisionalId() ?? undefined,
       guardians: minor ? this.guardians.getRawValue().map((g, i) => this.guardianInput(g, i)) : [],
       ...extra,
@@ -552,4 +640,22 @@ export class RegisterStore {
 /** Drops undefined members so the body only carries what was entered. */
 function compact<T extends object>(value: T): T {
   return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
+}
+
+/** Marital status as printed on the card (Arabic, male or female form). */
+export function maritalStatusOf(printed: string): MaritalStatus | null {
+  const text = collapse(printed).replace(/[أإآ]/g, 'ا').replace(/ة$/, 'ه');
+  if (/^(اعزب|عزباء|انسه)/.test(text)) {
+    return 'SINGLE';
+  }
+  if (/^متزوج/.test(text)) {
+    return 'MARRIED';
+  }
+  if (/^مطلق/.test(text)) {
+    return 'DIVORCED';
+  }
+  if (/^ارمل/.test(text)) {
+    return 'WIDOWED';
+  }
+  return null;
 }

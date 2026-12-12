@@ -1,6 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 
 import { type } from '../../admin/admin-testing';
+import { SCAN_POLLING, SCAN_SESSIONS_API } from '../../scan/scan-api';
+import {
+  PAIRING_TOKEN,
+  PAIRING_URL,
+  SESSION_ID,
+  lowField,
+  nextRequest,
+  scanFields,
+  waitFor,
+} from '../../scan/scan-testing';
 import { CENTER_A, CENTER_B } from '../patients-testing';
 import { ADULT_NID, MINOR_NID, choose, errorOf, setUpRegister, testId } from './register-testing';
 import { StepIdentity } from './step-identity';
@@ -58,11 +68,96 @@ describe('StepIdentity', () => {
     expect(fixture.componentInstance.validate()).toBeTrue();
   });
 
-  it('leaves a Scan ID slot for the scan task', async () => {
-    const { el, t } = await setUpRegister(StepIdentity);
-    const scan = testId(el, 'scan-id') as HTMLButtonElement;
-    expect(scan.textContent?.trim()).toBe(t('patients.register.identity.scan'));
-    expect(scan.disabled).toBeTrue();
+  describe('Scan ID (LLD-PAT-01 §4.3)', () => {
+    const fast = { provide: SCAN_POLLING, useValue: { intervalMs: 5, maxMs: 400 } };
+
+    async function openScan() {
+      const h = await setUpRegister(StepIdentity, { providers: [fast] });
+      testId(h.el, 'scan-id')!.click();
+      await h.fixture.whenStable();
+      h.backend.expectOne({ method: 'POST', url: SCAN_SESSIONS_API }).flush({
+        id: SESSION_ID,
+        status: 'WAITING',
+        expiresAt: '2026-12-12T10:05:00Z',
+        pairingUrl: PAIRING_URL,
+      });
+      await h.fixture.whenStable();
+      return h;
+    }
+
+    async function poll(h: Awaited<ReturnType<typeof openScan>>, body: object) {
+      (await nextRequest(h.backend, 'GET', `${SCAN_SESSIONS_API}/${SESSION_ID}`)).flush({
+        id: SESSION_ID,
+        expiresAt: '2026-12-12T10:05:00Z',
+        resultExpiresAt: null,
+        fields: null,
+        ...body,
+      });
+      await h.fixture.whenStable();
+    }
+
+    it('shows the pairing QR, never the pairing URL', async () => {
+      const h = await openScan();
+      const qr = testId(h.el, 'scan-qr') as HTMLImageElement;
+      expect(qr.src).toMatch(/^data:image\//);
+      expect(h.el.textContent).not.toContain(PAIRING_TOKEN);
+      expect((testId(h.el, 'scan-id') as HTMLButtonElement).disabled).toBeTrue();
+      testId(h.el, 'scan-cancel')!.click();
+      await h.fixture.whenStable();
+      expect(testId(h.el, 'scan-pairing')).toBeNull();
+    });
+
+    it('polls until the card is read, fills the form and highlights low confidence', async () => {
+      const h = await openScan();
+      await poll(h, { status: 'WAITING' });
+      await poll(h, { status: 'PROCESSING' });
+      expect(testId(h.el, 'scan-processing')).not.toBeNull();
+      await poll(h, {
+        status: 'COMPLETED',
+        fields: scanFields({ nationalId: lowField(ADULT_NID, 0.7) }),
+      });
+      expect(testId(h.el, 'scan-pairing')).toBeNull();
+      expect(h.store().identity.controls.nationalId.value).toBe(ADULT_NID);
+      expect(h.store().personal.controls.nameAr.value).toBe('محمد أحمد علي');
+      const number = h.el.querySelector('[name="identity.number"]')!.closest('clg-input')!;
+      expect(number.hasAttribute('data-scan-low')).toBeTrue();
+      expect(
+        h.el
+          .querySelector('[name="identity.cardExpiry"]')!
+          .closest('clg-input')!
+          .hasAttribute('data-scan-low'),
+      ).toBeFalse();
+      expect(testId(h.el, 'scan-low')?.textContent).toContain(
+        h.t('patients.register.scan.fields.nationalId'),
+      );
+      h.backend.verify();
+    });
+
+    it('a card that could not be read asks for a new QR', async () => {
+      const h = await openScan();
+      await poll(h, { status: 'FAILED' });
+      expect(testId(h.el, 'scan-problem')?.textContent?.trim()).toBe(
+        h.t('patients.register.scan.failed'),
+      );
+      testId(h.el, 'scan-retry')!.click();
+      await h.fixture.whenStable();
+      h.backend.expectOne({ method: 'POST', url: SCAN_SESSIONS_API });
+    });
+
+    it('stops polling after the pairing time', async () => {
+      const h = await openScan();
+      await waitFor(() => {
+        h.backend
+          .match({ method: 'GET', url: `${SCAN_SESSIONS_API}/${SESSION_ID}` })
+          .filter((r) => !r.cancelled)
+          .forEach((r) => r.flush({ id: SESSION_ID, status: 'WAITING', fields: null }));
+        h.fixture.detectChanges();
+        return testId(h.el, 'scan-problem') !== null;
+      });
+      expect(testId(h.el, 'scan-problem')?.textContent?.trim()).toBe(
+        h.t('patients.register.scan.expired'),
+      );
+    });
   });
 
   it('asks for the center only with several', async () => {
