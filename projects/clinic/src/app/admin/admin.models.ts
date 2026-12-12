@@ -213,3 +213,37 @@ export interface DoctorFilters {
   specialtyId?: string;
   centerId?: string;
 }
+
+/* Staff: receptionists and their logins (LLD-PAT-03 §6, LLD-TA-01 §9.2). */
+
+/** A receptionist in the list: never the email or the mobile. */
+export interface StaffItem {
+  id: string;
+  fullNameAr: string;
+  fullNameEn: string;
+  centerIds: string[];
+  active: boolean;
+  loginStatus: LoginStatus;
+}
+
+/** One receptionist, with email (not editable) and mobile (E.164). */
+export interface StaffDetail extends StaffItem {
+  email: string;
+  mobile: string;
+  version: number;
+}
+
+export interface StaffCreateRequest {
+  fullNameAr: string;
+  fullNameEn: string;
+  email: string;
+  mobile: string;
+  centerIds: string[];
+}
+
+/** Names and mobile; the email can't change. */
+export interface StaffUpdateRequest {
+  fullNameAr: string;
+  fullNameEn: string;
+  mobile: string;
+}

@@ -35,4 +35,25 @@ export const ADMIN_ROUTES: Routes = [
     path: 'doctors/:id',
     loadComponent: () => import('./doctors/doctor-form').then((m) => m.DoctorForm),
   },
+  {
+    // Receptionists and their logins (tenant-admin, LLD-PAT-03 §6).
+    path: 'staff',
+    loadComponent: () => import('./staff/staff-page').then((m) => m.StaffPage),
+  },
+  {
+    // patient-service clinic settings (LLD-PAT-03 §6): the page reads `kind` from the data.
+    path: 'payers',
+    data: { kind: 'payers' },
+    loadComponent: () => import('./settings/settings-list-page').then((m) => m.SettingsListPage),
+  },
+  {
+    path: 'referral-sources',
+    data: { kind: 'referral-sources' },
+    loadComponent: () => import('./settings/settings-list-page').then((m) => m.SettingsListPage),
+  },
+  {
+    path: 'check-in-qr',
+    loadComponent: () =>
+      import('./check-in-qr/check-in-qr-admin-page').then((m) => m.CheckInQrAdminPage),
+  },
 ];

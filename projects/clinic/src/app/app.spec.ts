@@ -43,6 +43,10 @@ describe('App', () => {
       'التخصصات',
       'المراكز',
       'الأطباء',
+      'الموظفون',
+      'جهات الدفع',
+      'مصادر الإحالة',
+      'رمز تسجيل الحضور',
     ]);
     expect(items.some((i) => i.getAttribute('aria-disabled') === 'true')).toBeFalse();
 

@@ -13,7 +13,12 @@
     "specialties": "Specialties",
     "centers": "Centers",
     "doctors": "Doctors",
-    "profile": "Organization profile"
+    "profile": "Organization profile",
+    "staff": "Staff",
+    "payers": "Payers",
+    "referralSources": "Referral sources",
+    "checkInQrAdmin": "Check-in QR",
+    "checkInQr": "Check-in QR"
   },
   "admin": {
     "eyebrow": "Organization admin",
@@ -173,6 +178,64 @@
         "login": "The doctor will no longer be offered for appointments and their login will be disabled.",
         "orgAdmin": "If the doctor is also an Org Admin, their login stays active: only the doctor role is removed, and they keep admin access."
       }
+    },
+    "staff": {
+      "title": "Staff",
+      "hint": "Receptionists of your organization. Each works at one or more centers and signs in with the invite email.",
+      "new": "New receptionist",
+      "edit": "Edit receptionist",
+      "empty": "No receptionists yet.",
+      "actions": "Actions",
+      "deactivate": "Deactivate",
+      "reactivate": "Reactivate",
+      "centersButton": "Centers",
+      "centersDialog": "Receptionist centers",
+      "noCenters": "No active centers. Add or reactivate a center first.",
+      "inviteHint": "An invite email is sent to set the password.",
+      "fields": {
+        "name": "Full name",
+        "centers": "Centers"
+      },
+      "deactivateDialog": {
+        "title": "Deactivate receptionist",
+        "login": "The receptionist's login will be disabled. You can reactivate them later."
+      }
+    },
+    "payers": {
+      "title": "Payers",
+      "hint": "Insurance companies and corporate contracts that cover patients. Disabled payers cannot be chosen for a new coverage.",
+      "add": "Add payer",
+      "edit": "Edit payer",
+      "empty": "No payers yet.",
+      "fields": {
+        "name": "Payer name",
+        "type": "Type"
+      },
+      "types": {
+        "INSURANCE": "Insurance",
+        "CORPORATE": "Corporate"
+      }
+    },
+    "referralSources": {
+      "title": "Referral sources",
+      "hint": "How patients heard about you. Disabled sources cannot be chosen for a new patient.",
+      "add": "Add referral source",
+      "edit": "Edit referral source",
+      "empty": "No referral sources yet.",
+      "fields": {
+        "name": "Source name"
+      }
+    },
+    "checkInQr": {
+      "title": "Check-in QR",
+      "hint": "Each center has its own self check-in QR. Rotate it if a printed code was misused: every printed code of that center stops working, and the desk prints the new one.",
+      "empty": "No centers yet.",
+      "rotate": "Rotate QR",
+      "rotated": "New QR (version {{version}}). Ask the desk to print it again.",
+      "rotateDialog": {
+        "title": "Rotate check-in QR",
+        "body": "All printed QR codes of this center will stop working at once. Patients will need the newly printed code."
+      }
     }
   },
   "errors": {
@@ -296,7 +359,12 @@
       "reactivation-not-allowed": "This patient cannot be reactivated.",
       "inactive-reason-invalid": "This reason cannot be used for this patient.",
       "date-of-death-invalid": "The date of death cannot be in the future or before the date of birth.",
-      "doctor-invalid": "Choose an active doctor of the organization."
+      "doctor-invalid": "Choose an active doctor of the organization.",
+      "payer-not-found": "The payer was not found.",
+      "payer-name-taken": "Another payer already has this name.",
+      "referral-source-not-found": "The referral source was not found.",
+      "referral-source-name-taken": "Another referral source already has this name.",
+      "center-not-found": "The center was not found."
     },
     "scan": {
       "not-found": "This scan was not found. Show a new QR code on the desk.",
@@ -307,6 +375,11 @@
       "image-required": "Take a photo of both sides of the card.",
       "session-expired": "The scan expired. Show a new QR code on the desk.",
       "unreadable": "The ID could not be read. Take clearer photos."
+    },
+    "staff": {
+      "center-required": "Choose at least one center for the receptionist.",
+      "inactive": "This receptionist is inactive. Reactivate the receptionist first.",
+      "not-found": "The receptionist was not found."
     }
   },
   "patients": {
@@ -571,6 +644,23 @@
         "done": "Patient set inactive.",
         "noDoctors": "No active doctors in the organization. Ask your organization admin.",
         "doctorsFailed": "The list of doctors could not be loaded. Try again."
+      }
+    },
+    "checkInQr": {
+      "title": "Check-in QR",
+      "print": "Print",
+      "hint": "One A5 page per center you work at. Put it where patients wait.",
+      "empty": "You have no active centers with a check-in QR.",
+      "qrAlt": "Check-in QR code of {{center}}",
+      "sheet": {
+        "title": "Self check-in",
+        "scan": "Scan with your phone camera",
+        "steps": {
+          "1": "Open the page from the QR code.",
+          "2": "Fill in your details and agree to the consents.",
+          "3": "Show the reference number at the desk."
+        },
+        "help": "Need help? Ask the desk."
       }
     }
   },

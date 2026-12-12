@@ -24,6 +24,14 @@ export const routes: Routes = [
     loadComponent: () => import('./patients/register/register-page').then((m) => m.RegisterPage),
   },
   {
+    // Printable check-in QR of the receptionist's active centers (LLD-PAT-03 §6, §7). Before
+    // patients/:id so "check-in-qr" is not read as a patient id.
+    path: 'patients/check-in-qr',
+    canActivate: [roleGuard([RECEPTIONIST])],
+    loadComponent: () =>
+      import('./patients/check-in-qr/check-in-qr-page').then((m) => m.CheckInQrPage),
+  },
+  {
     path: 'patients/:id/register',
     canActivate: [roleGuard([RECEPTIONIST])],
     loadComponent: () => import('./patients/register/register-page').then((m) => m.RegisterPage),
