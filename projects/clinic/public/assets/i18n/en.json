@@ -9,6 +9,7 @@
     }
   },
   "menu": {
+    "patients": "Patients",
     "specialties": "Specialties",
     "centers": "Centers",
     "doctors": "Doctors",
@@ -182,7 +183,8 @@
       "conflict": "This request is still being processed. Try again in a moment.",
       "idempotency-conflict": "This request was already sent with different data. Try again.",
       "precondition-failed": "Someone else changed this while you were editing. Reload and try again.",
-      "precondition-required": "Reload the page and try again."
+      "precondition-required": "Reload the page and try again.",
+      "center-not-allowed": "This is not one of your centers."
     },
     "organization": {
       "duplicate-cr": "An organization with this commercial registration number already exists.",
@@ -245,6 +247,75 @@
       "national-id-century": "The National ID must start with 2 or 3.",
       "national-id-date": "The National ID does not contain a valid date of birth.",
       "identity-both": "Enter both the National ID and the date of birth to change them."
+    },
+    "patient": {
+      "validation": "Some fields are not valid.",
+      "search-one-key": "Search by one value only.",
+      "national-id-invalid": "Enter a valid 14-digit National ID.",
+      "passport-invalid": "Enter a valid passport number.",
+      "passport-nationality-required": "Enter the passport’s nationality.",
+      "nationality-invalid": "Enter a 2-letter country code, e.g. SD.",
+      "mrn-invalid": "Enter a valid MRN, e.g. 0000123-0.",
+      "mobile-invalid": "Enter an Egyptian mobile number, e.g. 01012345678.",
+      "date-of-birth-without-name": "The date of birth is used with the name only.",
+      "name-ar-invalid": "Enter the name in Arabic letters.",
+      "name-ar-too-short": "Enter at least the first and second name.",
+      "name-en-invalid": "Enter the name in English letters.",
+      "center-forbidden": "This is not one of your centers.",
+      "center-unknown": "This center is not ready yet. Try again in a few minutes.",
+      "center-inactive": "This center is inactive.",
+      "provisional-limited": "A provisional patient holds only name, mobile and center."
+    }
+  },
+  "patients": {
+    "eyebrow": "Reception",
+    "title": "Patients",
+    "search": {
+      "by": "Search by",
+      "go": "Search",
+      "empty": "Enter a value to search.",
+      "none": "No patient found.",
+      "kinds": {
+        "nationalId": "National ID",
+        "mobile": "Mobile",
+        "mrn": "MRN",
+        "name": "Arabic name",
+        "passport": "Passport"
+      }
+    },
+    "fields": {
+      "nationalId": "National ID",
+      "passportNumber": "Passport number",
+      "nationality": "Nationality (2 letters)",
+      "mrn": "MRN",
+      "mobile": "Mobile",
+      "nameAr": "Arabic name",
+      "nameEnOptional": "English name (optional)",
+      "dateOfBirthOptional": "Date of birth (optional)",
+      "center": "Center"
+    },
+    "columns": {
+      "name": "Name",
+      "mrn": "MRN",
+      "identity": "ID / passport",
+      "mobile": "Mobile",
+      "dateOfBirth": "Date of birth",
+      "status": "Status"
+    },
+    "status": {
+      "PROVISIONAL": "Provisional",
+      "REGISTERED": "Registered",
+      "INACTIVE": "Inactive"
+    },
+    "provisional": {
+      "new": "New provisional",
+      "title": "New provisional patient",
+      "intro": "For a phone booking: the patient completes registration at the desk.",
+      "save": "Create",
+      "created": "Provisional patient created.",
+      "chooseCenter": "Choose a center",
+      "centerOption": "Center {{n}} · {{id}}",
+      "noCenters": "Your account has no center. Ask your organization admin to assign one."
     }
   }
 }

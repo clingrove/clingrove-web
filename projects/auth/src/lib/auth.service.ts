@@ -4,7 +4,13 @@ import { LanguageService } from '@clingrove/i18n';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
 import { Observable, firstValueFrom } from 'rxjs';
 
-import { ClingroveUser, TokenClaims, rolesFromClaims, userFromClaims } from './claims';
+import {
+  ClingroveUser,
+  TokenClaims,
+  centerIdsFromClaims,
+  rolesFromClaims,
+  userFromClaims,
+} from './claims';
 
 /** sessionStorage key for the in-app address to open once the login redirect completes. */
 export const RETURN_URL_KEY = 'clingrove.returnUrl';
@@ -31,6 +37,8 @@ export class AuthService {
     return access ? userFromClaims({ ...this.idClaims(), ...access }) : null;
   });
   readonly roles = computed(() => rolesFromClaims(this.accessClaims()));
+  /** Ids of the user's centers (token "center_ids"); empty for users without centers. */
+  readonly centerIds = computed(() => centerIdsFromClaims(this.accessClaims()));
 
   /**
    * Completes a login redirect if there is one and restores the session.
