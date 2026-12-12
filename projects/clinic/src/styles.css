@@ -4,3 +4,16 @@
 @import '@angular/cdk/overlay-prebuilt.css';
 @source '../../ui/src';
 @source '../../auth/src';
+
+/* Check-in QR print page (A5, LLD-PAT-02 §4.1): only the QR sheets are printed. */
+@media print {
+  body:has(app-check-in-qr-page) [data-testid='shell-header'],
+  body:has(app-check-in-qr-page) #clg-shell-menu,
+  body:has(app-check-in-qr-page) .cdk-overlay-container {
+    display: none !important;
+  }
+  body:has(app-check-in-qr-page) [data-testid='shell-main'] {
+    padding: 0 !important;
+    background: #fff !important;
+  }
+}

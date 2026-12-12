@@ -15,6 +15,7 @@ import {
   ProvisionalPatient,
   ProvisionalRequest,
 } from './patients.models';
+import { IntakeQr } from '../admin/settings/patient-settings.models';
 import { GuardianInput, RegisterRequest, RegistrationResult } from './register/register.models';
 
 /** Patient API base, same origin through the gateway (app.localhost). */
@@ -100,5 +101,10 @@ export class PatientsApi {
         context: quiet(),
       },
     );
+  }
+
+  /** Check-in QR of each of the receptionist's active centers (LLD-PAT-03 §6, §8). */
+  intakeQr(): Observable<IntakeQr[]> {
+    return this.http.get<IntakeQr[]>(`${PATIENTS_API}/intake-qr`);
   }
 }
