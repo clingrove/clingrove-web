@@ -300,6 +300,106 @@
           }
         }
       }
+    },
+    "intake": {
+      "projectType": "application",
+      "schematics": {},
+      "root": "projects/intake",
+      "sourceRoot": "projects/intake/src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "projects/intake/src/main.ts",
+            "tsConfig": "projects/intake/tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "projects/intake/public"
+              },
+              {
+                "glob": "**/*",
+                "input": "projects/ui/src/assets/brand",
+                "output": "assets/brand"
+              }
+            ],
+            "styles": ["projects/intake/src/styles.css"]
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "outputHashing": "all",
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": true
+              }
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "host": "0.0.0.0",
+            "port": 4202,
+            "allowedHosts": ["intake.localhost", "host.docker.internal"],
+            "proxyConfig": "projects/intake/proxy.conf.json"
+          },
+          "configurations": {
+            "production": {
+              "buildTarget": "intake:build:production"
+            },
+            "development": {
+              "buildTarget": "intake:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "extract-i18n": {
+          "builder": "@angular/build:extract-i18n"
+        },
+        "test": {
+          "builder": "@angular/build:karma",
+          "options": {
+            "tsConfig": "projects/intake/tsconfig.spec.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "projects/intake/public"
+              }
+            ],
+            "styles": ["projects/intake/src/styles.css"]
+          }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": ["projects/intake/**/*.ts", "projects/intake/**/*.html"],
+            "eslintConfig": "projects/intake/eslint.config.js"
+          }
+        }
+      }
     }
   }
 }

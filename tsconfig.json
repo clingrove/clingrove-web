@@ -41,6 +41,12 @@
       "path": "./projects/platform/tsconfig.spec.json"
     },
     {
+      "path": "./projects/intake/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/intake/tsconfig.spec.json"
+    },
+    {
       "path": "./projects/ui/tsconfig.lib.json"
     },
     {

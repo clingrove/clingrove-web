@@ -39,7 +39,7 @@ jobs:
       packages: write
     strategy:
       matrix:
-        app: [clinic, platform]
+        app: [clinic, platform, intake]
     env:
       IMAGE: ghcr.io/clingrove/clingrove-web-${{ matrix.app }}
       PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
