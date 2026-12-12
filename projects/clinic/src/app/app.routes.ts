@@ -29,6 +29,13 @@ export const routes: Routes = [
     loadComponent: () => import('./patients/register/register-page').then((m) => m.RegisterPage),
   },
   {
+    // Patient detail (LLD-PAT-03 §7): receptionists edit; doctors read only. Only the id in the URL.
+    path: 'patients/:id',
+    canActivate: [roleGuard([RECEPTIONIST, DOCTOR])],
+    loadComponent: () =>
+      import('./patients/detail/patient-detail-page').then((m) => m.PatientDetailPage),
+  },
+  {
     // Receptionists search and add Provisional patients; doctors only search (LLD-PAT-01 §4.4).
     // No patient data in this route: search values travel in POST bodies only.
     path: 'patients',

@@ -293,7 +293,10 @@
       "guardian-invalid": "Check the guardian's details.",
       "different-child-not-allowed": "Only a child without ID can be registered as a different child.",
       "inactive": "This patient is inactive.",
-      "reactivation-not-allowed": "This patient cannot be reactivated."
+      "reactivation-not-allowed": "This patient cannot be reactivated.",
+      "inactive-reason-invalid": "This reason cannot be used for this patient.",
+      "date-of-death-invalid": "The date of death cannot be in the future or before the date of birth.",
+      "doctor-invalid": "Choose an active doctor of the organization."
     },
     "scan": {
       "not-found": "This scan was not found. Show a new QR code on the desk.",
@@ -516,6 +519,58 @@
           "maritalStatus": "Marital status",
           "cardExpiry": "Card expiry"
         }
+      }
+    },
+    "detail": {
+      "eyebrow": "Patient",
+      "back": "← Back to patients",
+      "tabsLabel": "Patient record",
+      "tabs": {
+        "demographics": "Demographics",
+        "identifiers": "Identifiers",
+        "guardians": "Guardians",
+        "coverage": "Coverage",
+        "consents": "Consents",
+        "history": "History"
+      },
+      "badges": {
+        "selfCheckIn": "Self check-in",
+        "adultUpdateDue": "Adult update due"
+      },
+      "reasons": {
+        "EXPIRED_PROVISIONAL": "Expired provisional",
+        "DECEASED": "Deceased",
+        "PATIENT_REQUEST": "Patient request",
+        "LINKED_TO_EXISTING": "Linked to existing patient"
+      },
+      "readOnlyDoctor": "Read only: doctors can view the record but not change it.",
+      "readOnlyInactive": "This patient is inactive: the record is read only.",
+      "show": "Show",
+      "hide": "Hide",
+      "revealHint": "Full IDs hide again after 30 seconds.",
+      "cardExpiry": "Card / passport expiry",
+      "city": "City",
+      "address": "Address",
+      "occupation": "Occupation",
+      "later": "Coming in a later release.",
+      "historyEmpty": "No status changes yet.",
+      "history": {
+        "registered": "Registered",
+        "inactive": "Set inactive",
+        "deceased": "Date of death"
+      },
+      "inactive": {
+        "action": "Set inactive",
+        "title": "Set patient inactive",
+        "intro": "The record becomes read only. Future appointments are cancelled and no new invoices are made.",
+        "reason": "Reason",
+        "dateOfDeath": "Date of death",
+        "confirmingDoctor": "Confirming doctor",
+        "note": "Note (e.g. the written request's reference)",
+        "save": "Set inactive",
+        "done": "Patient set inactive.",
+        "noDoctors": "No active doctors in the organization. Ask your organization admin.",
+        "doctorsFailed": "The list of doctors could not be loaded. Try again."
       }
     }
   },

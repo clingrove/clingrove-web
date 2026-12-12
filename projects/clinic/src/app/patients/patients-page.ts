@@ -254,7 +254,13 @@ export function searchRequest(
               @switch (column.key) {
                 @case ('fullNameAr') {
                   <div class="flex flex-col" data-testid="patient-name">
-                    <span class="font-medium text-ink-900">{{ name(row) }}</span>
+                    <a
+                      class="font-medium text-ink-900 hover:underline"
+                      data-testid="open-patient"
+                      [routerLink]="['/patients', row.id]"
+                    >
+                      {{ name(row) }}
+                    </a>
                     @if (otherName(row); as other) {
                       <span class="text-xs text-ink-600" [attr.lang]="ar() ? 'en' : 'ar'">
                         {{ other }}
