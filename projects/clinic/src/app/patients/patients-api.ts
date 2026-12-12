@@ -4,8 +4,13 @@ import { SKIP_ERROR_TOAST } from '@clingrove/ui';
 import { Observable, map } from 'rxjs';
 
 import {
+  DeactivateRequest,
+  DoctorOption,
+  PatientDetail,
+  PatientIdentity,
   PatientSearchRequest,
   PatientSearchResult,
+  PatientStatusView,
   PatientSummary,
   ProvisionalPatient,
   ProvisionalRequest,
@@ -59,7 +64,34 @@ export class PatientsApi {
     });
   }
 
-  /** "Reactivate" on the duplicate card (LLD-PAT-03 §3). */
+  /** Patient detail (LLD-PAT-03 §8): IDs masked. */
+  get(patientId: string): Observable<PatientDetail> {
+    return this.http.get<PatientDetail>(`${PATIENTS_API}/${patientId}`, { context: quiet() });
+  }
+
+  /** "Show" on the identifiers (audited): full IDs. The caller keeps them briefly, never caches. */
+  identity(patientId: string): Observable<PatientIdentity> {
+    return this.http.get<PatientIdentity>(`${PATIENTS_API}/${patientId}/identity`, {
+      context: quiet(),
+      headers: { 'Cache-Control': 'no-store' },
+    });
+  }
+
+  /** "Set inactive" (LLD-PAT-03 §3): receptionists only. */
+  deactivate(patientId: string, body: DeactivateRequest): Observable<PatientStatusView> {
+    return this.http.post<PatientStatusView>(`${PATIENTS_API}/${patientId}/deactivate`, body, {
+      context: quiet(),
+    });
+  }
+
+  /** Active doctors of the org, for the DECEASED confirming-doctor picker. */
+  doctors(): Observable<DoctorOption[]> {
+    return this.http.get<DoctorOption[]>(`${PATIENTS_API}/reference/doctors`, {
+      context: quiet(),
+    });
+  }
+
+  /** "Reactivate" on the duplicate card and the patient detail (LLD-PAT-03 §3). */
   reactivate(patientId: string, note: string): Observable<unknown> {
     return this.http.post(
       `${PATIENTS_API}/${patientId}/reactivate`,
