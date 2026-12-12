@@ -31,7 +31,13 @@ Requires Node.js 22.12+ (or 24) and npm.
 npm ci
 npm run start:clinic     # http://localhost:4200
 npm run start:platform   # http://localhost:4201
+npm run start:intake     # http://intake.localhost:4202/c/<centerToken>
 ```
+
+The self check-in app (`intake`, LLD-PAT-02) has no login. Its dev server proxies `/api` to the
+gateway at `localhost:8080` with `Host: intake.localhost:8080`
+([projects/intake/proxy.conf.json](projects/intake/proxy.conf.json)), so open the center QR's
+link on `intake.localhost:4202`.
 
 ### Run in IDE mode
 

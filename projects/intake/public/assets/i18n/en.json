@@ -1,0 +1,199 @@
+{
+  "app": {
+    "title": "Clingrove check-in"
+  },
+  "intake": {
+    "loading": "Opening the check-in…",
+    "back": "Back",
+    "next": "Next",
+    "welcome": {
+      "at": "Welcome to",
+      "intro": "Register yourself or your children on your phone while you wait. It takes a few minutes; you will get your file number (MRN) at the end.",
+      "start": "Start",
+      "preparing": "Preparing…"
+    },
+    "who": {
+      "title": "Who is registering?",
+      "me": "Me",
+      "children": "My child(ren) — up to {{max}}"
+    },
+    "person": {
+      "me": "Your details",
+      "child": "Child {{n}}",
+      "count": "Person {{n}} of {{total}}",
+      "addChild": "Add another child",
+      "remove": "Remove"
+    },
+    "form": {
+      "identity": "ID",
+      "idType": "ID type",
+      "nationalId": "National ID number",
+      "passport": "Passport number",
+      "nationality": "Nationality",
+      "noIdHint": "For a child without a National ID, enter the gender and date of birth below.",
+      "choices": {
+        "NATIONAL_ID": "National ID (Egyptian)",
+        "PASSPORT": "Passport (foreigner)",
+        "NO_ID_MINOR": "Child without ID"
+      },
+      "personal": "Personal details",
+      "nameAr": "Full name in Arabic",
+      "nameEn": "Full name in English",
+      "suggested": "Suggested from the Arabic name — check and edit if needed.",
+      "locked": "Gender and date of birth come from the National ID.",
+      "gender": "Gender",
+      "genders": {
+        "MALE": "Male",
+        "FEMALE": "Female"
+      },
+      "dateOfBirth": "Date of birth",
+      "maritalStatus": "Marital status",
+      "marital": {
+        "SINGLE": "Single",
+        "MARRIED": "Married",
+        "DIVORCED": "Divorced",
+        "WIDOWED": "Widowed"
+      },
+      "occupation": "Occupation (optional)",
+      "contact": "Contact and address",
+      "mobile": "Mobile number",
+      "governorate": "Governorate",
+      "city": "City (optional)",
+      "address": "Address (optional)",
+      "emergency": "Emergency contact",
+      "emergencyName": "Name",
+      "emergencyRelationship": "Relationship",
+      "emergencyMobile": "Mobile number",
+      "guardian": "Guardian",
+      "guardianHint": "An adult guardian of the child (usually you).",
+      "relationship": "Relationship to the child",
+      "relationships": {
+        "FATHER": "Father",
+        "MOTHER": "Mother",
+        "GRANDFATHER": "Grandfather",
+        "LEGAL_GUARDIAN": "Legal guardian",
+        "OTHER": "Other"
+      },
+      "relationshipNote": "Describe the relationship",
+      "guardianNameAr": "Guardian’s full name in Arabic",
+      "guardianMobile": "Guardian’s mobile number",
+      "guardianIdType": "Guardian’s ID type",
+      "guardianIdCountry": "Passport country",
+      "guardianDateOfBirth": "Guardian’s date of birth",
+      "more": "More (optional)",
+      "referralSource": "How did you hear about us?",
+      "hasInsurance": "I have insurance",
+      "payer": "Insurance company",
+      "memberNo": "Member number",
+      "choose": "Choose…",
+      "optional": "— (optional)"
+    },
+    "consent": {
+      "title": "Consent",
+      "byGuardian": "As the guardian, you give this consent for your children.",
+      "text": "[DRAFT - legal review] I agree that the clinic collects, stores and processes my personal and medical data to provide health care and to manage appointments and billing, in line with Egypt's Personal Data Protection Law No. 151 of 2020. My data is shared only with parties needed to provide the service or as required by law, and I may ask to see or correct it.",
+      "agree": "I have read the text and I agree.",
+      "submit": "Send",
+      "sending": "Sending…",
+      "invalid": "Check the consent and try again."
+    },
+    "result": {
+      "title": "Thank you",
+      "registered": "Registered. Show this file number (MRN) at the desk:",
+      "goToDesk": "Please go to the desk",
+      "finish": "Done"
+    },
+    "desk": {
+      "title": "Please ask the desk",
+      "token": "This QR code cannot be used. Please ask the desk for help.",
+      "expired": "Your check-in has expired. Please ask the desk for help, or scan the QR code again.",
+      "limit": "Self check-in is not available right now. Please ask the desk for help."
+    },
+    "errors": {
+      "network": "No connection. Check your internet and try again.",
+      "server": "Something went wrong. Try again in a moment."
+    }
+  },
+  "errors": {
+    "common": {
+      "validation-failed": "Some fields are not valid.",
+      "forbidden": "You are not allowed to do this.",
+      "not-found": "Not found.",
+      "conflict": "This request is still being processed. Try again in a moment.",
+      "idempotency-conflict": "This request was already sent with different data. Try again.",
+      "precondition-failed": "Someone else changed this while you were editing. Reload and try again.",
+      "precondition-required": "Reload the page and try again.",
+      "center-not-allowed": "This is not one of your centers."
+    },
+    "validation": {
+      "not-blank": "Required.",
+      "not-null": "Required.",
+      "not-empty": "Required.",
+      "size": "Too long.",
+      "email": "Enter a valid email address.",
+      "pattern": "Invalid format.",
+      "egyptian-mobile": "Enter an Egyptian mobile number, e.g. 01012345678.",
+      "egyptian-phone": "Enter an Egyptian phone number, e.g. 0223456789 or 01012345678.",
+      "date-in-past": "The date may not be in the past.",
+      "unknown-reference": "Unknown value; choose it again.",
+      "duplicate-reference": "Chosen twice.",
+      "specialty-form": "Choose a catalog specialty or enter both names.",
+      "cr-number": "Digits only, up to 12.",
+      "tax-number": "Exactly 9 digits.",
+      "eta-activity-code": "Digits only, up to 6.",
+      "syndicate-no": "Digits only, up to 8.",
+      "read-only": "This field cannot be changed here.",
+      "national-id-length": "The National ID must be exactly 14 digits.",
+      "national-id-century": "The National ID must start with 2 or 3.",
+      "national-id-date": "The National ID does not contain a valid date of birth.",
+      "identity-both": "Enter both the National ID and the date of birth to change them.",
+      "national-id-governorate": "The National ID has an unknown governorate code."
+    },
+    "patient": {
+      "validation": "Some fields are not valid.",
+      "search-one-key": "Search by one value only.",
+      "national-id-invalid": "Enter a valid 14-digit National ID.",
+      "passport-invalid": "Enter a valid passport number.",
+      "passport-nationality-required": "Enter the passport’s nationality.",
+      "nationality-invalid": "Enter a 2-letter country code, e.g. SD.",
+      "mrn-invalid": "Enter a valid MRN, e.g. 0000123-0.",
+      "mobile-invalid": "Enter an Egyptian mobile number, e.g. 01012345678.",
+      "date-of-birth-without-name": "The date of birth is used with the name only.",
+      "name-ar-invalid": "Enter the name in Arabic letters.",
+      "name-ar-too-short": "Enter at least the first and second name.",
+      "name-en-invalid": "Enter the name in English letters.",
+      "center-forbidden": "This is not one of your centers.",
+      "center-unknown": "This center is not available yet — try again in a minute.",
+      "center-inactive": "This center is inactive. Choose another center or ask your organization admin.",
+      "provisional-limited": "A provisional patient holds only name, mobile and center.",
+      "duplicate": "This patient is already registered.",
+      "possible-same-child": "A child with the same name and date of birth is already registered.",
+      "not-found": "The patient was not found.",
+      "not-provisional": "This patient is no longer provisional.",
+      "gender-required": "Choose the gender.",
+      "date-of-birth-invalid": "Enter a valid date of birth, not in the future.",
+      "identity-kind-mismatch": "The ID type does not match the age: a child without ID must be under 18.",
+      "identity-kind-unsupported": "This ID type cannot be used here.",
+      "identity-number-required": "Enter the ID number.",
+      "identity-number-not-allowed": "A child without ID has no ID number.",
+      "nationality-required": "Choose the nationality (not Egyptian with a passport).",
+      "governorate-invalid": "Choose a governorate.",
+      "consent-required": "The data processing consent is required to register.",
+      "consent-text-unknown": "The consent text changed. Reload the page.",
+      "consent-duplicate": "A consent was given twice.",
+      "emergency-contact-required": "Add at least one emergency contact.",
+      "payer-unknown": "Unknown payer.",
+      "referral-source-unknown": "Unknown referral source.",
+      "link-without-provisional": "Only a provisional patient can be linked.",
+      "guardian-required": "A minor needs at least one adult guardian.",
+      "guardians-for-adult": "An adult patient has no guardians.",
+      "guardian-not-adult": "The guardian must be 18 or older.",
+      "guardian-relationship-note-required": "Describe the relationship.",
+      "guardian-duplicate": "This guardian is already added.",
+      "guardian-invalid": "Check the guardian's details.",
+      "different-child-not-allowed": "Only a child without ID can be registered as a different child.",
+      "inactive": "This patient is inactive.",
+      "reactivation-not-allowed": "This patient cannot be reactivated."
+    }
+  }
+}
