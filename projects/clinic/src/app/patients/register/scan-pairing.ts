@@ -1,0 +1,185 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  output,
+  signal,
+} from '@angular/core';
+import { ClgButton } from '@clingrove/ui';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import qrcode from 'qrcode-generator';
+import { Subscription, exhaustMap, takeUntil, timer } from 'rxjs';
+
+import { AdminErrors } from '../../admin/admin-errors';
+import { IdCardFields, SCAN_POLLING, ScanApi, ScanSessionView } from '../../scan/scan-api';
+
+type PairingState = 'creating' | 'waiting' | 'processing' | 'expired' | 'failed' | 'error';
+
+/** The pairing URL as a QR image (data URL, so nothing is fetched or stored). */
+export function qrDataUrl(text: string): string {
+  const qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  return qr.createDataURL(6, 4);
+}
+
+/**
+ * Desk side of the ID scan (LLD-PAT-01 §4.3): opens a scan session, shows its pairing QR and
+ * polls the session every 2 s for at most 5 min. The pairing URL holds the phone's secret, so it
+ * is shown only as the QR. Emits the fields once the phone's upload has been read.
+ */
+@Component({
+  selector: 'app-scan-pairing',
+  imports: [TranslocoPipe, ClgButton],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <section
+      class="flex flex-col items-center gap-3 rounded-md border border-ink-200 bg-paper p-4 text-center"
+      data-testid="scan-pairing"
+      [attr.aria-busy]="state() === 'creating'"
+    >
+      <h3 class="font-semibold text-forest-800">
+        {{ 'patients.register.scan.title' | transloco }}
+      </h3>
+      @switch (state()) {
+        @case ('creating') {
+          <p class="text-sm text-ink-600">{{ 'patients.register.scan.creating' | transloco }}</p>
+        }
+        @case ('waiting') {
+          <img
+            class="size-56 [image-rendering:pixelated]"
+            data-testid="scan-qr"
+            [src]="qr()"
+            [alt]="'patients.register.scan.qrAlt' | transloco"
+          />
+          <p class="max-w-sm text-sm text-ink-600" role="status">
+            {{ 'patients.register.scan.waiting' | transloco }}
+          </p>
+        }
+        @case ('processing') {
+          <p class="text-sm text-ink-600" role="status" data-testid="scan-processing">
+            {{ 'patients.register.scan.processing' | transloco }}
+          </p>
+        }
+        @default {
+          <p
+            class="rounded-md border-s-4 border-gold-500 bg-gold-50 px-3 py-2 text-sm text-ink-900"
+            role="alert"
+            data-testid="scan-problem"
+          >
+            {{ problem() }}
+          </p>
+          <button clgButton type="button" data-testid="scan-retry" (click)="start()">
+            {{ 'patients.register.scan.retry' | transloco }}
+          </button>
+        }
+      }
+      <button clgButton variant="ghost" type="button" data-testid="scan-cancel" (click)="cancel()">
+        {{ 'patients.register.scan.cancel' | transloco }}
+      </button>
+    </section>
+  `,
+})
+export class ScanPairing implements OnInit {
+  private readonly api = inject(ScanApi);
+  private readonly polling = inject(SCAN_POLLING);
+  private readonly errors = inject(AdminErrors);
+  private readonly transloco = inject(TranslocoService);
+
+  readonly completed = output<IdCardFields>();
+  readonly closed = output<void>();
+
+  protected readonly state = signal<PairingState>('creating');
+  protected readonly qr = signal('');
+  protected readonly problem = signal('');
+  private session?: Subscription;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.stop());
+  }
+
+  ngOnInit(): void {
+    this.start();
+  }
+
+  start(): void {
+    this.stop();
+    this.state.set('creating');
+    this.session = this.api.create().subscribe({
+      next: (created) => {
+        this.qr.set(qrDataUrl(created.pairingUrl));
+        this.state.set('waiting');
+        this.poll(created.id);
+      },
+      error: (error: unknown) => this.fail('error', error),
+    });
+  }
+
+  protected cancel(): void {
+    this.stop();
+    this.closed.emit();
+  }
+
+  private poll(id: string): void {
+    const { intervalMs, maxMs } = this.polling;
+    let done = false;
+    this.session = timer(intervalMs, intervalMs)
+      .pipe(
+        exhaustMap(() => this.api.get(id)),
+        takeUntil(timer(maxMs)),
+      )
+      .subscribe({
+        next: (view) => {
+          done = this.onView(view);
+          if (done) {
+            this.stop();
+          }
+        },
+        error: (error: unknown) => this.fail('error', error),
+        complete: () => {
+          if (!done) {
+            this.fail('expired');
+          }
+        },
+      });
+  }
+
+  /** True when the session reached its end. */
+  private onView(view: ScanSessionView): boolean {
+    switch (view.status) {
+      case 'WAITING':
+        return false;
+      case 'PROCESSING':
+        this.state.set('processing');
+        return false;
+      case 'COMPLETED':
+        if (view.fields) {
+          this.completed.emit(view.fields);
+        } else {
+          this.fail('expired');
+        }
+        return true;
+      case 'FAILED':
+        this.fail('failed');
+        return true;
+      default:
+        this.fail('expired');
+        return true;
+    }
+  }
+
+  private fail(state: 'expired' | 'failed' | 'error', error?: unknown): void {
+    this.stop();
+    this.qr.set('');
+    const message = state === 'error' ? this.errors.handle(error, { inline: true }).message : null;
+    this.problem.set(message ?? this.transloco.translate(`patients.register.scan.${state}`));
+    this.state.set(state);
+  }
+
+  private stop(): void {
+    this.session?.unsubscribe();
+    this.session = undefined;
+  }
+}

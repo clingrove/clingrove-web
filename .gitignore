@@ -44,3 +44,9 @@ Thumbs.db
 
 # Designer brand source files (portfolio PDF, videos)
 /logo-theme/
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

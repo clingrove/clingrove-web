@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 
 import { CENTER_A, CENTER_B } from '../patients-testing';
-import { RegisterStore } from './register.store';
+import { lowField, scanFields } from '../../scan/scan-testing';
+import { RegisterStore, maritalStatusOf } from './register.store';
 import {
   ADULT_NID,
   GUARDIAN_NID,
@@ -97,5 +98,70 @@ describe('RegisterStore', () => {
     expect(s.stepOf('emergencyContacts[0].mobile')).toBe('contact');
     expect(s.stepOf('consents')).toBe('consent');
     expect(s.stepOf('guardians[0].idNumber')).toBeNull(); // no guardians step for an adult
+  });
+
+  describe('ID scan (LLD-PAT-01 §4.3)', () => {
+    it('fills the form from the card and registers via DESK_SCAN', async () => {
+      const s = await store();
+      s.applyScan(scanFields());
+      expect(s.identity.getRawValue()).toEqual(
+        jasmine.objectContaining({
+          choice: 'NATIONAL_ID',
+          nationalId: ADULT_NID,
+          cardExpiry: '2030-01-31',
+        }),
+      );
+      expect(s.personal.getRawValue()).toEqual(
+        jasmine.objectContaining({
+          nameAr: 'محمد أحمد علي',
+          occupation: 'مهندس',
+          maritalStatus: 'MARRIED',
+          gender: 'MALE',
+          dateOfBirth: '1990-01-15',
+        }),
+      );
+      expect(s.contact.controls.address.value).toBe('١٢ شارع التحرير، الدقي');
+      expect(s.lowConfidence().size).toBe(0);
+      expect(s.toRequest().registeredVia).toBe('DESK_SCAN');
+    });
+
+    it('highlights fields under 0.8 until they are edited', async () => {
+      const s = await store();
+      s.applyScan(scanFields({ nameAr: lowField('محمد احمد علي', 0.79), address: lowField('x') }));
+      expect([...s.lowConfidence()].sort()).toEqual(['address', 'nameAr']);
+      s.personal.controls.nameAr.setValue('محمد أحمد علي');
+      expect([...s.lowConfidence()]).toEqual(['address']);
+    });
+
+    it('leaves the form as it is for fields not read; flags what does not fit', async () => {
+      const s = await store();
+      s.personal.controls.occupation.setValue('طبيب');
+      s.applyScan(
+        scanFields({
+          occupation: { value: null, confidence: 0 },
+          maritalStatus: { value: 'غير معروف', confidence: 0.99 },
+          cardExpiry: { value: '31/01/2030', confidence: 0.99 },
+        }),
+      );
+      expect(s.personal.controls.occupation.value).toBe('طبيب');
+      expect(s.personal.controls.maritalStatus.value).toBe('');
+      expect(s.identity.controls.cardExpiry.value).toBe('');
+      expect([...s.lowConfidence()].sort()).toEqual(['cardExpiry', 'maritalStatus']);
+    });
+
+    it('warns about an expired card', async () => {
+      const s = await store();
+      s.applyScan(scanFields({ cardExpiry: { value: '2001-01-01', confidence: 0.9 } }));
+      expect(s.cardExpired()).toBeTrue();
+    });
+
+    it('reads the marital status as printed, male or female form', () => {
+      expect(maritalStatusOf('أعزب')).toBe('SINGLE');
+      expect(maritalStatusOf('آنسة')).toBe('SINGLE');
+      expect(maritalStatusOf('متزوجة')).toBe('MARRIED');
+      expect(maritalStatusOf('مطلقة')).toBe('DIVORCED');
+      expect(maritalStatusOf('أرملة')).toBe('WIDOWED');
+      expect(maritalStatusOf('؟')).toBeNull();
+    });
   });
 });

@@ -13,6 +13,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
 import { GOVERNORATES } from './reference';
 import { RegisterStore } from './register.store';
+import { ScanMark } from './scan-mark';
 
 /** Step 3 — Contact: mobile, residence, emergency contacts (at least one for an adult). */
 @Component({
@@ -25,6 +26,7 @@ import { RegisterStore } from './register.store';
     ClgInput,
     ClgPhoneInput,
     ClgSelect,
+    ScanMark,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -56,6 +58,7 @@ import { RegisterStore } from './register.store';
             [error]="f.city | clgControlError"
           />
           <clg-input
+            appScanMark="address"
             labelKey="patients.register.contact.address"
             field="address.address"
             [formControl]="f.address"

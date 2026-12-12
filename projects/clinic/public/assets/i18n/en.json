@@ -294,6 +294,16 @@
       "different-child-not-allowed": "Only a child without ID can be registered as a different child.",
       "inactive": "This patient is inactive.",
       "reactivation-not-allowed": "This patient cannot be reactivated."
+    },
+    "scan": {
+      "not-found": "This scan was not found. Show a new QR code on the desk.",
+      "pairing-invalid": "This scan link is not valid. Scan the QR code on the desk screen again.",
+      "pairing-used": "This QR code was already used. Show a new one on the desk.",
+      "pairing-expired": "This QR code expired. Show a new one on the desk.",
+      "ocr-failed": "The ID could not be read. Show a new QR code on the desk and take clearer photos.",
+      "image-required": "Take a photo of both sides of the card.",
+      "session-expired": "The scan expired. Show a new QR code on the desk.",
+      "unreadable": "The ID could not be read. Take clearer photos."
     }
   },
   "patients": {
@@ -374,7 +384,6 @@
       "identity": {
         "type": "ID type",
         "scan": "Scan ID",
-        "scanSoon": "ID scan with the phone camera is coming soon.",
         "cardExpiry": "Card expiry (optional)",
         "passportExpiry": "Passport expiry (optional)",
         "nationality": "Nationality",
@@ -484,7 +493,49 @@
         "intro": "The patient is inactive. Add a note on why the record is reactivated.",
         "note": "Note",
         "done": "Patient reactivated."
+      },
+      "scan": {
+        "title": "Scan the ID with your phone",
+        "creating": "Preparing the QR code…",
+        "qrAlt": "Pairing QR code for the phone",
+        "waiting": "Scan this QR code with your phone camera, then photograph the front and back of the ID. The code works once, for 5 minutes.",
+        "processing": "Reading the ID…",
+        "completed": "The form was filled from the ID. Check the details before you continue.",
+        "check": "Check the highlighted fields:",
+        "cardExpired": "The ID card has expired. You can still register the patient.",
+        "expired": "The QR code expired. Show a new one and scan again.",
+        "failed": "The ID could not be read. Show a new QR code and take clearer photos.",
+        "error": "Could not start the scan. Try again.",
+        "retry": "New QR code",
+        "cancel": "Close",
+        "fields": {
+          "nameAr": "Arabic name",
+          "nationalId": "National ID",
+          "address": "Address",
+          "occupation": "Occupation",
+          "maritalStatus": "Marital status",
+          "cardExpiry": "Card expiry"
+        }
       }
     }
+  },
+  "scan": {
+    "title": "Scan ID",
+    "intro": "Photograph the front and the back of the ID card, check the photos, then send them to the desk.",
+    "front": "Front of the card",
+    "back": "Back of the card",
+    "take": "Take photo",
+    "retake": "Retake",
+    "previewAlt": {
+      "front": "Photo of the front of the card",
+      "back": "Photo of the back of the card"
+    },
+    "send": "Send to the desk",
+    "sending": "Sending…",
+    "doneTitle": "Sent",
+    "doneText": "The photos were sent and are not kept on this phone. Continue on the desk screen.",
+    "invalidLink": "This scan link is not valid. Scan the QR code on the desk screen again.",
+    "network": "No connection. Check the network and try again.",
+    "failed": "The photos could not be sent. Show a new QR code on the desk and try again."
   }
 }

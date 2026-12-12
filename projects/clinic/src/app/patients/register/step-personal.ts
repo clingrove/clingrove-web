@@ -7,6 +7,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { PatientsApi } from '../patients-api';
 import { MARITAL_STATUSES } from './register.models';
 import { RegisterStore, arabicNameValidator, collapse } from './register.store';
+import { ScanMark } from './scan-mark';
 
 /**
  * Step 2 — Personal: Arabic and English names (English suggested from the Arabic by the server's
@@ -15,7 +16,7 @@ import { RegisterStore, arabicNameValidator, collapse } from './register.store';
  */
 @Component({
   selector: 'app-step-personal',
-  imports: [ReactiveFormsModule, TranslocoPipe, ClgControlErrorPipe, ClgInput, ClgSelect],
+  imports: [ReactiveFormsModule, TranslocoPipe, ClgControlErrorPipe, ClgInput, ClgSelect, ScanMark],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let f = store.personal.controls;
@@ -28,6 +29,7 @@ import { RegisterStore, arabicNameValidator, collapse } from './register.store';
     >
       <div class="grid gap-4 sm:grid-cols-2">
         <clg-input
+          appScanMark="nameAr"
           labelKey="patients.fields.nameAr"
           field="nameAr"
           dir="rtl"
@@ -76,6 +78,7 @@ import { RegisterStore, arabicNameValidator, collapse } from './register.store';
       }
       <div class="grid gap-4 sm:grid-cols-2">
         <clg-select
+          appScanMark="maritalStatus"
           labelKey="patients.register.personal.maritalStatus"
           placeholderKey="patients.register.optional"
           field="maritalStatus"
@@ -83,6 +86,7 @@ import { RegisterStore, arabicNameValidator, collapse } from './register.store';
           [formControl]="f.maritalStatus"
         />
         <clg-input
+          appScanMark="occupation"
           labelKey="patients.register.personal.occupation"
           field="occupation"
           [formControl]="f.occupation"

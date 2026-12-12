@@ -26,6 +26,10 @@ jobs:
         run: npm run test:ci
       - name: Build
         run: npm run build
+      - name: E2E (phone viewport, stubbed backend)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run e2e
 
   images:
     runs-on: ubuntu-latest

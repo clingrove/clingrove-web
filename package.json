@@ -11,6 +11,7 @@
     "test": "ng test clinic --watch=false && ng test platform --watch=false && ng test ui --watch=false && ng test i18n --watch=false && ng test auth --watch=false",
     "test:ci": "ng test clinic --watch=false --browsers=ChromeHeadless && ng test platform --watch=false --browsers=ChromeHeadless && ng test ui --watch=false --browsers=ChromeHeadless && ng test i18n --watch=false --browsers=ChromeHeadless && ng test auth --watch=false --browsers=ChromeHeadless",
     "lint": "ng lint",
+    "e2e": "playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -40,6 +41,7 @@
     "@fontsource/manrope": "^5.3.2",
     "@jsverse/transloco": "^8.4.0",
     "angular-auth-oidc-client": "~20.0.3",
+    "qrcode-generator": "^2.0.4",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
@@ -47,6 +49,7 @@
     "@angular/build": "^20.3.43",
     "@angular/cli": "^20.3.43",
     "@angular/compiler-cli": "^20.3.0",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/jasmine": "~5.1.0",
     "angular-eslint": "20.7.0",
