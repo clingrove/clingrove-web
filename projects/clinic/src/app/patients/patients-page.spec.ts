@@ -1,11 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { ClgDialogService } from '@clingrove/ui';
+import { Router } from '@angular/router';
 import { of } from 'rxjs';
 
 import { click, problem, type } from '../admin/admin-testing';
 import { DOCTOR, RECEPTIONIST } from '../menu';
 import { PatientsPage, PatientSearchValues, searchRequest } from './patients-page';
 import { INACTIVE, PROVISIONAL, REGISTERED, setUpPatients, snapshot } from './patients-testing';
+import { RegisterHandoff } from './register/register-handoff';
 
 const URL = '/api/v1/patients/search';
 const EMPTY: PatientSearchValues = {
@@ -181,5 +183,39 @@ describe('PatientsPage', () => {
     expect(snapshot(h.el, '[data-testid="status-badge"]')).toEqual([
       h.t('patients.status.PROVISIONAL'),
     ]);
+  });
+
+  it('receptionists open Register; a Provisional row opens it prefilled, data in memory only', async () => {
+    const h = await render();
+    expect(h.el.querySelector('[data-testid="register-patient"]')?.getAttribute('href')).toBe(
+      '/patients/register',
+    );
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    await searchByNationalId(h);
+    const buttons = h.el.querySelectorAll('[data-testid="complete-registration"]');
+    expect(buttons.length).toBe(1); // the Provisional row only
+    (buttons[0] as HTMLElement).click();
+    expect(navigate).toHaveBeenCalledWith(['/patients', PROVISIONAL.id, 'register']);
+    expect(TestBed.inject(RegisterHandoff).takePrefill(PROVISIONAL.id)).toEqual({
+      id: PROVISIONAL.id,
+      nameAr: PROVISIONAL.fullNameAr,
+      nameEn: PROVISIONAL.fullNameEn,
+      mobile: PROVISIONAL.mobile,
+      centerId: PROVISIONAL.registeredCenterId,
+    });
+  });
+
+  it('doctors get no Register actions', async () => {
+    const h = await render([DOCTOR]);
+    expect(h.el.querySelector('[data-testid="register-patient"]')).toBeNull();
+    await searchByNationalId(h);
+    expect(h.el.querySelector('[data-testid="complete-registration"]')).toBeNull();
+  });
+
+  it('back from Register, shows the patient by MRN', async () => {
+    spyOn(RegisterHandoff.prototype, 'takeSearch').and.returnValue({ mrn: '0000123-0' });
+    const h = await render();
+    const req = h.backend.expectOne(URL);
+    expect(req.request.body).toEqual({ mrn: '0000123-0' });
   });
 });

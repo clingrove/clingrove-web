@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AuthService } from '@clingrove/auth';
 import { LanguageService } from '@clingrove/i18n';
@@ -26,6 +27,7 @@ import { RECEPTIONIST } from '../menu';
 import { PatientsApi } from './patients-api';
 import { PatientSearchRequest, PatientStatus, PatientSummary } from './patients.models';
 import { ProvisionalDialog, ProvisionalDialogResult } from './provisional-dialog';
+import { RegisterHandoff } from './register/register-handoff';
 
 /** What the receptionist searches by (LLD-PAT-01 §4.4); each sends exactly one key. */
 export type PatientSearchKind = 'nationalId' | 'passport' | 'mrn' | 'mobile' | 'name';
@@ -111,22 +113,31 @@ export function searchRequest(
     ClgProgressBar,
     ClgSelect,
     ClgTable,
+    RouterLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto flex max-w-5xl flex-col gap-6">
       <clg-page-header eyebrowKey="patients.eyebrow" titleKey="patients.title">
         @if (canCreate()) {
-          <button
-            clgButton
-            clgPageHeaderActions
-            variant="primary"
-            type="button"
-            data-testid="new-provisional"
-            (click)="newProvisional()"
-          >
-            {{ 'patients.provisional.new' | transloco }}
-          </button>
+          <ng-container clgPageHeaderActions>
+            <button
+              clgButton
+              type="button"
+              data-testid="new-provisional"
+              (click)="newProvisional()"
+            >
+              {{ 'patients.provisional.new' | transloco }}
+            </button>
+            <a
+              clgButton
+              variant="primary"
+              routerLink="/patients/register"
+              data-testid="register-patient"
+            >
+              {{ 'patients.register.action' | transloco }}
+            </a>
+          </ng-container>
         }
       </clg-page-header>
 
@@ -257,9 +268,22 @@ export function searchRequest(
                   </span>
                 }
                 @case ('status') {
-                  <clg-badge [tone]="tone(row.status)" data-testid="status-badge">
-                    {{ 'patients.status.' + row.status | transloco }}
-                  </clg-badge>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <clg-badge [tone]="tone(row.status)" data-testid="status-badge">
+                      {{ 'patients.status.' + row.status | transloco }}
+                    </clg-badge>
+                    @if (canCreate() && row.status === 'PROVISIONAL') {
+                      <button
+                        clgButton
+                        variant="ghost"
+                        type="button"
+                        data-testid="complete-registration"
+                        (click)="completeRegistration(row)"
+                      >
+                        {{ 'patients.register.complete' | transloco }}
+                      </button>
+                    }
+                  </div>
                 }
                 @default {
                   <span dir="ltr">{{ row[column.key] ?? '—' }}</span>
@@ -279,6 +303,8 @@ export class PatientsPage {
   private readonly errors = inject(AdminErrors);
   private readonly formErrors = inject(FormErrorsService);
   private readonly language = inject(LanguageService);
+  private readonly router = inject(Router);
+  private readonly handoff = inject(RegisterHandoff);
 
   readonly form = new FormGroup({
     kind: new FormControl<PatientSearchKind>('nationalId', { nonNullable: true }),
@@ -315,6 +341,27 @@ export class PatientsPage {
   /** Doctors only read (PAT-90 §5): no New provisional. */
   protected readonly canCreate = computed(() => this.auth.roles().includes(RECEPTIONIST));
   protected readonly ar = () => this.language.language() === 'ar';
+
+  constructor() {
+    // Coming back from Register (registered, or "Open" on the duplicate card): show that patient.
+    const pending = this.handoff.takeSearch();
+    if (pending?.mrn) {
+      this.form.patchValue({ kind: 'mrn', mrn: pending.mrn });
+      this.search();
+    }
+  }
+
+  /** Opens Register for this Provisional; its name, mobile and center go in memory, not the URL. */
+  protected completeRegistration(row: PatientSummary): void {
+    this.handoff.givePrefill({
+      id: row.id,
+      nameAr: row.fullNameAr,
+      nameEn: row.fullNameEn,
+      mobile: row.mobile,
+      centerId: row.registeredCenterId,
+    });
+    void this.router.navigate(['/patients', row.id, 'register']);
+  }
 
   search(): void {
     const values = this.form.getRawValue();

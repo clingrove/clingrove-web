@@ -17,6 +17,18 @@ export const routes: Routes = [
     loadChildren: () => import('./admin/admin.routes').then((m) => m.ADMIN_ROUTES),
   },
   {
+    // Register a walk-in, or complete a Provisional (LLD-PAT-01 §4.1, §4.2): receptionists only.
+    // Only the Provisional's id is in the URL; its name and mobile come in memory.
+    path: 'patients/register',
+    canActivate: [roleGuard([RECEPTIONIST])],
+    loadComponent: () => import('./patients/register/register-page').then((m) => m.RegisterPage),
+  },
+  {
+    path: 'patients/:id/register',
+    canActivate: [roleGuard([RECEPTIONIST])],
+    loadComponent: () => import('./patients/register/register-page').then((m) => m.RegisterPage),
+  },
+  {
     // Receptionists search and add Provisional patients; doctors only search (LLD-PAT-01 §4.4).
     // No patient data in this route: search values travel in POST bodies only.
     path: 'patients',
