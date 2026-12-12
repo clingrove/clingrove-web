@@ -246,7 +246,8 @@
       "national-id-length": "The National ID must be exactly 14 digits.",
       "national-id-century": "The National ID must start with 2 or 3.",
       "national-id-date": "The National ID does not contain a valid date of birth.",
-      "identity-both": "Enter both the National ID and the date of birth to change them."
+      "identity-both": "Enter both the National ID and the date of birth to change them.",
+      "national-id-governorate": "The National ID has an unknown governorate code."
     },
     "patient": {
       "validation": "Some fields are not valid.",
@@ -262,9 +263,37 @@
       "name-ar-too-short": "Enter at least the first and second name.",
       "name-en-invalid": "Enter the name in English letters.",
       "center-forbidden": "This is not one of your centers.",
-      "center-unknown": "This center is not ready yet. Try again in a few minutes.",
-      "center-inactive": "This center is inactive.",
-      "provisional-limited": "A provisional patient holds only name, mobile and center."
+      "center-unknown": "This center is not available yet — try again in a minute.",
+      "center-inactive": "This center is inactive. Choose another center or ask your organization admin.",
+      "provisional-limited": "A provisional patient holds only name, mobile and center.",
+      "duplicate": "This patient is already registered.",
+      "possible-same-child": "A child with the same name and date of birth is already registered.",
+      "not-found": "The patient was not found.",
+      "not-provisional": "This patient is no longer provisional.",
+      "gender-required": "Choose the gender.",
+      "date-of-birth-invalid": "Enter a valid date of birth, not in the future.",
+      "identity-kind-mismatch": "The ID type does not match the age: a child without ID must be under 18.",
+      "identity-kind-unsupported": "This ID type cannot be used here.",
+      "identity-number-required": "Enter the ID number.",
+      "identity-number-not-allowed": "A child without ID has no ID number.",
+      "nationality-required": "Choose the nationality (not Egyptian with a passport).",
+      "governorate-invalid": "Choose a governorate.",
+      "consent-required": "The data processing consent is required to register.",
+      "consent-text-unknown": "The consent text changed. Reload the page.",
+      "consent-duplicate": "A consent was given twice.",
+      "emergency-contact-required": "Add at least one emergency contact.",
+      "payer-unknown": "Unknown payer.",
+      "referral-source-unknown": "Unknown referral source.",
+      "link-without-provisional": "Only a provisional patient can be linked.",
+      "guardian-required": "A minor needs at least one adult guardian.",
+      "guardians-for-adult": "An adult patient has no guardians.",
+      "guardian-not-adult": "The guardian must be 18 or older.",
+      "guardian-relationship-note-required": "Describe the relationship.",
+      "guardian-duplicate": "This guardian is already added.",
+      "guardian-invalid": "Check the guardian's details.",
+      "different-child-not-allowed": "Only a child without ID can be registered as a different child.",
+      "inactive": "This patient is inactive.",
+      "reactivation-not-allowed": "This patient cannot be reactivated."
     }
   },
   "patients": {
@@ -316,6 +345,146 @@
       "chooseCenter": "Choose a center",
       "centerOption": "Center {{n}} · {{id}}",
       "noCenters": "Your account has no center. Ask your organization admin to assign one."
+    },
+    "register": {
+      "action": "Register patient",
+      "complete": "Complete registration",
+      "title": "Register patient",
+      "completeTitle": "Complete registration",
+      "prefillMissing": "The booking's name and mobile could not be carried over. Enter them again; the registration still completes this provisional patient.",
+      "choose": "Choose",
+      "optional": "optional",
+      "remove": "Remove",
+      "edit": "Edit",
+      "back": "Back",
+      "next": "Next",
+      "register": "Register",
+      "registering": "Registering…",
+      "registered": "Patient registered · MRN {{mrn}}",
+      "linked": "The booking was moved to the existing patient.",
+      "steps": {
+        "identity": "Identity",
+        "personal": "Personal",
+        "contact": "Contact",
+        "guardians": "Guardians",
+        "coverage": "Coverage",
+        "consent": "Consent",
+        "review": "Review"
+      },
+      "identity": {
+        "type": "ID type",
+        "scan": "Scan ID",
+        "scanSoon": "ID scan with the phone camera is coming soon.",
+        "cardExpiry": "Card expiry (optional)",
+        "passportExpiry": "Passport expiry (optional)",
+        "nationality": "Nationality",
+        "derived": "From the National ID:",
+        "minor": "minor",
+        "noIdHint": "For a child without a National ID: the MRN becomes the main identifier. Enter gender and date of birth in the next step.",
+        "choices": {
+          "NATIONAL_ID": "National ID (Egyptian)",
+          "PASSPORT": "Passport (foreigner)",
+          "NO_ID_MINOR": "Child without ID"
+        },
+        "kinds": {
+          "NATIONAL_ID": "National ID",
+          "PASSPORT": "Passport",
+          "MINOR_OWN_ID": "Child's own National ID",
+          "NO_ID_MINOR": "Child without ID"
+        }
+      },
+      "gender": {
+        "MALE": "Male",
+        "FEMALE": "Female",
+        "none": "—"
+      },
+      "marital": {
+        "SINGLE": "Single",
+        "MARRIED": "Married",
+        "DIVORCED": "Divorced",
+        "WIDOWED": "Widowed"
+      },
+      "personal": {
+        "nameEn": "English name",
+        "suggested": "Suggested from the Arabic name — check and edit if needed.",
+        "locked": "Gender and date of birth come from the National ID and cannot be changed here.",
+        "gender": "Gender",
+        "dateOfBirth": "Date of birth",
+        "maritalStatus": "Marital status",
+        "occupation": "Occupation (optional)"
+      },
+      "contact": {
+        "governorate": "Governorate",
+        "city": "City (optional)",
+        "address": "Address (optional)",
+        "emergency": "Emergency contacts",
+        "name": "Name",
+        "relationship": "Relationship",
+        "add": "Add emergency contact"
+      },
+      "guardians": {
+        "guardian": "Guardian {{n}}",
+        "primary": "primary, gives the consent",
+        "relationship": "Relationship",
+        "relationshipNote": "Describe the relationship",
+        "idType": "Guardian ID type",
+        "add": "Add guardian"
+      },
+      "relationship": {
+        "FATHER": "Father",
+        "MOTHER": "Mother",
+        "GRANDFATHER": "Grandfather",
+        "LEGAL_GUARDIAN": "Legal guardian",
+        "OTHER": "Other"
+      },
+      "coverage": {
+        "selfPay": "No coverage: self-pay.",
+        "payerId": "Payer ID",
+        "memberNo": "Member number",
+        "policyNo": "Policy number (optional)",
+        "planName": "Plan (optional)",
+        "validUntil": "Valid until (optional)",
+        "add": "Add coverage",
+        "referralNote": "Referral note (optional)"
+      },
+      "consent": {
+        "byPatient": "Read the text to the patient; the patient gives the consent.",
+        "byGuardian": "Read the text to the primary guardian; the guardian gives the consent for the child.",
+        "dataProcessing": "[DRAFT - legal review] I agree that the clinic collects, stores and processes my personal and medical data to provide health care and to manage appointments and billing, in line with Egypt's Personal Data Protection Law No. 151 of 2020. My data is shared only with parties needed to provide the service or as required by law, and I may ask to see or correct it.",
+        "idImageStorage": "[DRAFT - legal review] I agree that the clinic keeps an image of my National ID card or passport to verify my identity. The image is stored securely, only authorised staff can view it, and I can withdraw this consent at any time.",
+        "types": {
+          "DATA_PROCESSING": "Data processing",
+          "ID_IMAGE_STORAGE": "ID image storage"
+        }
+      },
+      "review": {
+        "number": "ID number",
+        "consents": "Consents given"
+      },
+      "duplicate": {
+        "title": "This patient is already registered",
+        "intro": "The National ID or passport belongs to an existing patient. A second record cannot be created.",
+        "link": "Move the booking to this patient",
+        "reactivate": "Reactivate",
+        "open": "Open the patient",
+        "back": "Back to the form"
+      },
+      "sameChild": {
+        "title": "Possibly the same child",
+        "intro": "A child without ID with the same name and date of birth is already registered. Is it the same child?",
+        "same": "Same child – add guardian",
+        "different": "Different child – register",
+        "reasonTitle": "Different child",
+        "reasonIntro": "Two children can share the full name and date of birth (e.g. twins). Say why this is a different child; the decision is audited.",
+        "reason": "Reason",
+        "added": "The guardian was added to the existing child."
+      },
+      "reactivate": {
+        "title": "Reactivate patient",
+        "intro": "The patient is inactive. Add a note on why the record is reactivated.",
+        "note": "Note",
+        "done": "Patient reactivated."
+      }
     }
   }
 }
