@@ -115,6 +115,7 @@
       "edit": "تعديل الطبيب",
       "empty": "لا يوجد أطباء بعد",
       "actions": "إجراءات",
+      "moreActions": "إجراءات أخرى لـ {{name}}",
       "deactivate": "إيقاف",
       "reactivate": "إعادة التفعيل",
       "resendInvite": "إعادة إرسال الدعوة",

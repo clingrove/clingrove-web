@@ -1,3 +1,4 @@
+import { Dir } from '@angular/cdk/bidi';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -35,6 +36,7 @@ import { CLG_MENU_ICONS } from './menu-icons';
 @Component({
   selector: 'clg-shell',
   imports: [
+    Dir,
     NgTemplateOutlet,
     RouterOutlet,
     RouterLink,
@@ -112,7 +114,8 @@ import { CLG_MENU_ICONS } from './menu-icons';
       </div>
     </header>
 
-    <div class="relative flex flex-1">
+    <!-- Dir: menus and overlays opened from the pages follow the current direction. -->
+    <div class="relative flex flex-1" [dir]="language.direction()">
       @if (menuOpen()) {
         <!-- Phones: dim the page behind the open menu; a tap outside closes it. -->
         <div

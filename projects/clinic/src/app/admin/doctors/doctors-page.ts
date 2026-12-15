@@ -1,8 +1,11 @@
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { ConnectedPosition } from '@angular/cdk/overlay';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@clingrove/i18n';
 import {
+  ClgAlert,
   ClgBadge,
   ClgBadgeTone,
   ClgButton,
@@ -12,6 +15,8 @@ import {
   ClgProgressBar,
   ClgSelect,
   ClgSelectOption,
+  ClgTable,
+  ClgTableColumn,
   ToastService,
 } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -77,61 +82,77 @@ export function searchCriteria(text: string): DoctorSearchRequest | null {
     ClgPageHeader,
     ClgProgressBar,
     ClgSelect,
+    ClgAlert,
+    ClgTable,
+    CdkMenu,
+    CdkMenuItem,
+    CdkMenuTrigger,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto flex max-w-6xl flex-col gap-6">
-      <clg-page-header eyebrowKey="admin.eyebrow" titleKey="admin.doctors.title">
-        <a
-          clgButton
-          clgPageHeaderActions
-          variant="primary"
-          routerLink="new"
-          data-testid="new-doctor"
+    <section class="mx-auto flex max-w-7xl flex-col gap-6">
+      <clg-page-header eyebrowKey="admin.eyebrow" titleKey="admin.doctors.title" />
+
+      <!-- One toolbar: search, the filters (hidden while a search is shown), New doctor. -->
+      <div class="flex flex-wrap items-end gap-3" data-testid="list-toolbar">
+        <form
+          class="flex w-full flex-wrap items-end gap-2 sm:w-auto"
+          role="search"
+          (submit)="$event.preventDefault(); runSearch()"
         >
-          {{ 'admin.doctors.new' | transloco }}
-        </a>
-      </clg-page-header>
-
-      <form
-        class="flex flex-wrap items-end gap-3 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm"
-        role="search"
-        (submit)="$event.preventDefault(); runSearch()"
-      >
-        <div class="flex min-w-64 flex-1 flex-col gap-1">
-          <label class="text-sm font-medium text-ink-700" for="doctor-search">
-            {{ 'admin.doctors.search.label' | transloco }}
-          </label>
-          <input
-            id="doctor-search"
-            type="search"
-            autocomplete="off"
-            class="rounded-md border border-ink-300 bg-surface px-3 py-2 text-sm text-ink-900 placeholder:text-ink-400 focus-visible:outline-2 focus-visible:outline-forest-700"
-            data-testid="search-input"
-            [placeholder]="'admin.doctors.search.placeholder' | transloco"
-            [value]="searchText()"
-            (input)="searchText.set($any($event.target).value)"
-          />
-        </div>
-        <button clgButton type="submit" data-testid="search">
-          {{ 'admin.doctors.search.go' | transloco }}
-        </button>
-        @if (searching()) {
-          <button clgButton type="button" data-testid="clear-search" (click)="clearSearch()">
-            {{ 'admin.doctors.search.clear' | transloco }}
+          <div class="relative flex w-full flex-col gap-1 sm:w-80">
+            <label class="text-sm font-medium text-ink-700" for="doctor-search">
+              {{ 'admin.doctors.search.label' | transloco }}
+            </label>
+            <input
+              id="doctor-search"
+              type="search"
+              autocomplete="off"
+              class="rounded-md border border-ink-300 bg-surface py-2 ps-9 pe-3 text-sm text-ink-900 placeholder:text-ink-500 focus-visible:outline-2 focus-visible:outline-forest-700"
+              data-testid="search-input"
+              [placeholder]="'admin.doctors.search.placeholder' | transloco"
+              [value]="searchText()"
+              (input)="searchText.set($any($event.target).value)"
+            />
+            <svg
+              class="pointer-events-none absolute start-3 bottom-2.5 size-4 text-ink-500"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z"
+                clip-rule="evenodd"
+              />
+            </svg>
+          </div>
+          <button clgButton type="submit" data-testid="search">
+            {{ 'admin.doctors.search.go' | transloco }}
           </button>
-        }
-      </form>
+          @if (searching()) {
+            <button
+              clgButton
+              variant="ghost"
+              type="button"
+              data-testid="clear-search"
+              (click)="clearSearch()"
+            >
+              {{ 'admin.doctors.search.clear' | transloco }}
+            </button>
+          }
+        </form>
 
-      @if (!searching()) {
-        <div class="grid gap-3 sm:grid-cols-3">
+        @if (!searching()) {
           <clg-select
+            class="w-full sm:w-40"
             labelKey="admin.doctors.filters.status"
             field="filterActive"
             [options]="activeOptions"
             [formControl]="filterActive"
           />
           <clg-select
+            class="w-full sm:w-48"
             labelKey="admin.doctors.fields.specialty"
             placeholderKey="admin.doctors.filters.all"
             field="filterSpecialty"
@@ -139,173 +160,217 @@ export function searchCriteria(text: string): DoctorSearchRequest | null {
             [formControl]="filterSpecialty"
           />
           <clg-select
+            class="w-full sm:w-48"
             labelKey="admin.doctors.filters.center"
             placeholderKey="admin.doctors.filters.all"
             field="filterCenter"
             [options]="centerOptions()"
             [formControl]="filterCenter"
           />
-        </div>
-      }
+        }
 
-      @if (loading()) {
-        <clg-progress-bar />
-      }
-      @if (!loading() && doctors().length === 0) {
-        <clg-empty-state
-          [titleKey]="searching() ? 'admin.doctors.search.none' : 'admin.doctors.empty'"
-        />
-      } @else {
-        <div class="overflow-x-auto rounded-lg border border-ink-200 bg-surface shadow-sm">
-          <table class="w-full text-sm">
-            <thead class="bg-ink-50 text-start text-ink-700">
-              <tr>
-                <th scope="col" class="px-3 py-2 text-start font-semibold">
-                  {{ 'admin.doctors.fields.name' | transloco }}
-                </th>
-                <th scope="col" class="px-3 py-2 text-start font-semibold">
-                  {{ 'admin.doctors.fields.specialty' | transloco }}
-                </th>
-                <th scope="col" class="px-3 py-2 text-start font-semibold">
-                  {{ 'admin.doctors.fields.title' | transloco }}
-                </th>
-                <th scope="col" class="px-3 py-2 text-start font-semibold">
-                  {{ 'admin.doctors.fields.centers' | transloco }}
-                </th>
-                <th scope="col" class="px-3 py-2 text-start font-semibold">
-                  {{ 'admin.doctors.fields.nationalId' | transloco }}
-                </th>
-                <th scope="col" class="px-3 py-2 text-start font-semibold">
-                  {{ 'admin.doctors.fields.loginStatus' | transloco }}
-                </th>
-                <th scope="col" class="px-3 py-2 text-start font-semibold">
-                  {{ 'admin.fields.status' | transloco }}
-                </th>
-                <th class="px-3 py-2">
-                  <span class="sr-only">{{ 'admin.doctors.actions' | transloco }}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (d of doctors(); track d.id) {
-                <tr
-                  class="border-t border-ink-200 align-top hover:bg-forest-50/60"
-                  [class.opacity-70]="!d.active"
-                  data-testid="doctor-row"
-                >
-                  <td class="px-3 py-2 font-medium text-ink-900" data-testid="doctor-name">
-                    {{ lang() === 'ar' ? d.fullNameAr : d.fullNameEn }}
-                  </td>
-                  <td class="px-3 py-2">{{ name(d.specialty) }}</td>
-                  <td class="px-3 py-2">{{ 'admin.doctors.titles.' + d.title | transloco }}</td>
-                  <td class="px-3 py-2">
-                    @for (c of d.centers; track c.id; let last = $last) {
-                      <span [class.line-through]="!c.active">{{ name(c) }}</span>
-                      @if (!last) {
-                        <span>، </span>
-                      }
-                    } @empty {
-                      <span class="text-ink-400">—</span>
-                    }
-                  </td>
-                  <td class="px-3 py-2 font-mono" dir="ltr" data-testid="masked-id">
-                    {{ d.nationalIdMasked }}
-                  </td>
-                  <td class="px-3 py-2">
-                    <clg-badge [tone]="badge(d.loginStatus)" data-testid="login-status">
-                      {{ 'admin.doctors.login.' + d.loginStatus | transloco }}
-                    </clg-badge>
-                  </td>
-                  <td class="px-3 py-2">
-                    <clg-badge [tone]="d.active ? 'success' : 'neutral'">
-                      {{ (d.active ? 'admin.status.active' : 'admin.status.inactive') | transloco }}
-                    </clg-badge>
-                  </td>
-                  <td class="px-3 py-2">
-                    <div class="flex flex-wrap justify-end gap-x-3 gap-y-1">
-                      <a
-                        class="font-medium text-forest-700 hover:underline"
-                        data-testid="edit-doctor"
-                        [routerLink]="d.id"
-                      >
-                        {{ 'admin.actions.edit' | transloco }}
-                      </a>
-                      <button
-                        type="button"
-                        class="font-medium text-forest-700 hover:underline"
-                        data-testid="show-id"
-                        (click)="showId(d)"
-                      >
-                        {{ 'admin.doctors.showId.button' | transloco }}
-                      </button>
-                      @if (d.active) {
-                        <button
-                          type="button"
-                          class="font-medium text-forest-700 hover:underline"
-                          data-testid="assign-centers"
-                          (click)="assign(d)"
-                        >
-                          {{ 'admin.doctors.assign.button' | transloco }}
-                        </button>
-                      }
-                      @if (d.active && d.loginStatus !== 'DISABLED') {
-                        <button
-                          type="button"
-                          class="font-medium text-forest-700 hover:underline"
-                          data-testid="resend-invite"
-                          [disabled]="busy() === d.id"
-                          (click)="resendInvite(d)"
-                        >
-                          {{ 'admin.doctors.resendInvite' | transloco }}
-                        </button>
-                      }
-                      <button
-                        type="button"
-                        class="font-medium hover:underline"
-                        [class]="d.active ? 'text-danger-700' : 'text-forest-700'"
-                        data-testid="toggle-doctor"
-                        [disabled]="busy() === d.id"
-                        (click)="toggle(d)"
-                      >
-                        {{
-                          (d.active ? 'admin.doctors.deactivate' : 'admin.doctors.reactivate')
-                            | transloco
-                        }}
-                      </button>
-                    </div>
-                    @if (rowErrors()[d.id]; as message) {
-                      <p
-                        class="mt-2 rounded-md border-s-4 border-gold-500 bg-gold-50 px-3 py-2 text-ink-900"
-                        role="alert"
-                        data-testid="row-error"
-                      >
-                        {{ message }}
-                      </p>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        @if (totalPages() > 1) {
-          <nav class="flex items-center justify-center gap-3 text-sm">
-            <button clgButton type="button" [disabled]="page() === 0" (click)="go(page() - 1)">
-              {{ 'admin.previous' | transloco }}
-            </button>
-            <span>{{ 'admin.page' | transloco: { page: page() + 1, total: totalPages() } }}</span>
-            <button
-              clgButton
-              type="button"
-              [disabled]="page() + 1 >= totalPages()"
-              (click)="go(page() + 1)"
+        <a clgButton variant="primary" class="ms-auto" routerLink="new" data-testid="new-doctor">
+          {{ 'admin.doctors.new' | transloco }}
+        </a>
+      </div>
+
+      @if (loading() && doctors().length === 0) {
+        <div
+          class="overflow-hidden rounded-lg border border-ink-200 bg-surface shadow-sm"
+          aria-hidden="true"
+          data-testid="list-skeleton"
+        >
+          <div class="h-10 border-b border-ink-200 bg-ink-50"></div>
+          @for (row of skeletonRows; track row) {
+            <div
+              class="flex items-center gap-6 border-t border-ink-200 px-4 py-3.5 first:border-t-0"
             >
-              {{ 'admin.next' | transloco }}
-            </button>
-          </nav>
+              <div
+                class="h-3 w-40 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"
+              ></div>
+              <div
+                class="h-3 w-24 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"
+              ></div>
+              <div
+                class="h-3 flex-1 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"
+              ></div>
+            </div>
+          }
+        </div>
+      } @else {
+        @if (loading()) {
+          <clg-progress-bar />
+        }
+        @if (doctors().length === 0) {
+          @if (searching()) {
+            <clg-empty-state titleKey="admin.doctors.search.none">
+              <button type="button" clgButton class="mt-2" (click)="clearSearch()">
+                {{ 'admin.doctors.search.clear' | transloco }}
+              </button>
+            </clg-empty-state>
+          } @else {
+            <clg-empty-state titleKey="admin.doctors.empty">
+              <a clgButton variant="primary" class="mt-2" routerLink="new">
+                {{ 'admin.doctors.new' | transloco }}
+              </a>
+            </clg-empty-state>
+          }
+        } @else {
+          <clg-table [columns]="columns" [rows]="doctors()" [trackBy]="trackById">
+            <ng-template #cell let-d let-column="column">
+              @switch (column.key) {
+                @case ('fullNameEn') {
+                  <span class="flex flex-col gap-1.5" data-testid="doctor-row">
+                    <!-- The name opens the doctor; the link covers the whole row. -->
+                    <a
+                      class="font-semibold text-forest-700 underline-offset-2 after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:rounded-sm focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-forest-700"
+                      [class.text-ink-600]="!d.active"
+                      data-testid="edit-doctor"
+                      [routerLink]="d.id"
+                    >
+                      <span data-testid="doctor-name">{{
+                        lang() === 'ar' ? d.fullNameAr : d.fullNameEn
+                      }}</span>
+                    </a>
+                    @if (rowErrors()[d.id]; as message) {
+                      <clg-alert class="relative z-10 max-w-md" data-testid="row-error">{{
+                        message
+                      }}</clg-alert>
+                    }
+                  </span>
+                }
+                @case ('specialty') {
+                  {{ name(d.specialty) }}
+                }
+                @case ('title') {
+                  {{ 'admin.doctors.titles.' + d.title | transloco }}
+                }
+                @case ('centers') {
+                  @for (c of d.centers; track c.id; let last = $last) {
+                    <span [class.line-through]="!c.active" [class.text-ink-500]="!c.active">{{
+                      name(c)
+                    }}</span>
+                    @if (!last) {
+                      <span class="text-ink-400" aria-hidden="true"> · </span>
+                    }
+                  } @empty {
+                    <span class="text-ink-400">—</span>
+                  }
+                }
+                @case ('nationalIdMasked') {
+                  <span class="font-mono" dir="ltr" data-testid="masked-id">{{
+                    d.nationalIdMasked
+                  }}</span>
+                }
+                @case ('loginStatus') {
+                  <clg-badge [tone]="badge(d.loginStatus)" data-testid="login-status">
+                    {{ 'admin.doctors.login.' + d.loginStatus | transloco }}
+                  </clg-badge>
+                }
+                @case ('active') {
+                  <clg-badge [tone]="d.active ? 'success' : 'neutral'">
+                    {{ (d.active ? 'admin.status.active' : 'admin.status.inactive') | transloco }}
+                  </clg-badge>
+                }
+                @case ('id') {
+                  <!-- Above the row link, so it opens its own menu. -->
+                  <button
+                    type="button"
+                    class="relative z-10 inline-flex size-9 items-center justify-center rounded-md text-ink-600 transition-colors hover:bg-ink-100 hover:text-ink-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700 aria-expanded:bg-ink-100"
+                    data-testid="row-actions"
+                    [attr.aria-label]="
+                      'admin.doctors.moreActions'
+                        | transloco: { name: lang() === 'ar' ? d.fullNameAr : d.fullNameEn }
+                    "
+                    [cdkMenuTriggerFor]="rowMenu"
+                    [cdkMenuTriggerData]="{ $implicit: d }"
+                    [cdkMenuPosition]="menuPosition"
+                  >
+                    <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                      <path
+                        d="M3 10a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0Zm5.5 0a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0ZM15.5 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"
+                      />
+                    </svg>
+                  </button>
+                }
+              }
+            </ng-template>
+          </clg-table>
+
+          @if (totalPages() > 1) {
+            <nav class="flex items-center justify-end gap-3 text-sm">
+              <button clgButton type="button" [disabled]="page() === 0" (click)="go(page() - 1)">
+                {{ 'admin.previous' | transloco }}
+              </button>
+              <span>{{ 'admin.page' | transloco: { page: page() + 1, total: totalPages() } }}</span>
+              <button
+                clgButton
+                type="button"
+                [disabled]="page() + 1 >= totalPages()"
+                (click)="go(page() + 1)"
+              >
+                {{ 'admin.next' | transloco }}
+              </button>
+            </nav>
+          }
         }
       }
     </section>
+
+    <!-- The row menu: every action but Edit, Deactivate last and set apart. -->
+    <ng-template #rowMenu let-d>
+      <div
+        cdkMenu
+        class="flex w-56 flex-col rounded-lg border border-ink-200 bg-surface p-1.5 text-ink-800 shadow-lg"
+        data-testid="row-menu"
+      >
+        <button
+          type="button"
+          cdkMenuItem
+          class="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-start text-sm outline-none hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+          data-testid="show-id"
+          (cdkMenuItemTriggered)="showId(d)"
+        >
+          {{ 'admin.doctors.showId.button' | transloco }}
+        </button>
+        @if (d.active) {
+          <button
+            type="button"
+            cdkMenuItem
+            class="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-start text-sm outline-none hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+            data-testid="assign-centers"
+            (cdkMenuItemTriggered)="assign(d)"
+          >
+            {{ 'admin.doctors.assign.button' | transloco }}
+          </button>
+        }
+        @if (d.active && d.loginStatus !== 'DISABLED') {
+          <button
+            type="button"
+            cdkMenuItem
+            class="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-start text-sm outline-none hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+            data-testid="resend-invite"
+            [cdkMenuItemDisabled]="busy() === d.id"
+            (cdkMenuItemTriggered)="resendInvite(d)"
+          >
+            {{ 'admin.doctors.resendInvite' | transloco }}
+          </button>
+        }
+        <div class="my-1 border-t border-ink-200" role="separator"></div>
+        <button
+          type="button"
+          cdkMenuItem
+          class="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-start text-sm outline-none hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+          [class.text-danger-700]="d.active"
+          [class.text-ink-800]="!d.active"
+          data-testid="toggle-doctor"
+          [cdkMenuItemDisabled]="busy() === d.id"
+          (cdkMenuItemTriggered)="toggle(d)"
+        >
+          {{ (d.active ? 'admin.doctors.deactivate' : 'admin.doctors.reactivate') | transloco }}
+        </button>
+      </div>
+    </ng-template>
   `,
 })
 export class DoctorsPage {
@@ -336,6 +401,23 @@ export class DoctorsPage {
   protected readonly filterCenter = new FormControl('', { nonNullable: true });
 
   protected readonly lang = computed(() => this.language.language());
+  protected readonly columns: readonly ClgTableColumn<Doctor>[] = [
+    { key: 'fullNameEn', headerKey: 'admin.doctors.fields.name' },
+    { key: 'specialty', headerKey: 'admin.doctors.fields.specialty' },
+    { key: 'title', headerKey: 'admin.doctors.fields.title' },
+    { key: 'centers', headerKey: 'admin.doctors.fields.centers' },
+    { key: 'nationalIdMasked', headerKey: 'admin.doctors.fields.nationalId', nowrap: true },
+    { key: 'loginStatus', headerKey: 'admin.doctors.fields.loginStatus', nowrap: true },
+    { key: 'active', headerKey: 'admin.fields.status', nowrap: true },
+    { key: 'id', headerKey: 'admin.doctors.actions', align: 'end', hiddenHeader: true },
+  ];
+  protected readonly trackById = (d: Doctor): string => d.id;
+  protected readonly skeletonRows = [1, 2, 3, 4, 5];
+  /** The row menu opens under its button, aligned to the end edge. */
+  protected readonly menuPosition: ConnectedPosition[] = [
+    { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 4 },
+    { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -4 },
+  ];
   protected readonly activeOptions: ClgSelectOption[] = [
     { value: 'true', labelKey: 'admin.status.active' },
     { value: 'false', labelKey: 'admin.status.inactive' },

@@ -115,6 +115,7 @@
       "edit": "Edit doctor",
       "empty": "No doctors yet",
       "actions": "Actions",
+      "moreActions": "More actions for {{name}}",
       "deactivate": "Deactivate",
       "reactivate": "Reactivate",
       "resendInvite": "Resend invite",

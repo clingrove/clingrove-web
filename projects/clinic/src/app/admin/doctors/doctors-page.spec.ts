@@ -53,4 +53,23 @@ describe('DoctorsPage', () => {
     await h.fixture.whenStable();
     expect(h.el.textContent).toContain(h.t('admin.doctors.search.none'));
   });
+
+  it('opens the doctor from the row and keeps the other actions in the row menu', async () => {
+    const h = await render();
+    expect(h.el.querySelector('[data-testid="edit-doctor"]')?.getAttribute('href')).toContain(
+      DOCTOR.id,
+    );
+    const trigger = h.el.querySelector<HTMLButtonElement>('[data-testid="row-actions"]')!;
+    expect(trigger.getAttribute('aria-label')).toContain(DOCTOR.fullNameAr);
+
+    trigger.click();
+    await h.fixture.whenStable();
+    const menu = document.querySelector('[data-testid="row-menu"]')!;
+    expect(menu.getAttribute('role')).toBe('menu');
+    const items = Array.from(menu.querySelectorAll('[role="menuitem"]')).map((i) =>
+      i.getAttribute('data-testid'),
+    );
+    expect(items).toEqual(['show-id', 'assign-centers', 'resend-invite', 'toggle-doctor']);
+    document.querySelectorAll('.cdk-overlay-container').forEach((c) => (c.innerHTML = ''));
+  });
 });

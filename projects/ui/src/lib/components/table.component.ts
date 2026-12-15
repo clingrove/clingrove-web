@@ -18,6 +18,8 @@ export interface ClgTableColumn<T> {
   align?: 'start' | 'end';
   /** Keep the cell on one line (badges, codes, dates). */
   nowrap?: boolean;
+  /** Header read by screen readers only (e.g. the row-actions column). */
+  hiddenHeader?: boolean;
 }
 
 /**
@@ -44,7 +46,9 @@ export interface ClgTableColumn<T> {
                   [class.text-end]="column.align === 'end'"
                   [class.whitespace-nowrap]="column.nowrap"
                 >
-                  {{ column.headerKey | transloco }}
+                  <span [class.sr-only]="column.hiddenHeader">{{
+                    column.headerKey | transloco
+                  }}</span>
                 </th>
               }
             </tr>
