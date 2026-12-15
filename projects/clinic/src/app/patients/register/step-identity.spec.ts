@@ -153,6 +153,18 @@ describe('StepIdentity', () => {
       expect(testId(h.el, 'scan-retry')).not.toBeNull();
     });
 
+    it('no card in the photos (CARD_NOT_FOUND) asks for a new QR, focused', async () => {
+      const h = await openScan();
+      await poll(h, { status: 'FAILED', failureReason: 'CARD_NOT_FOUND' });
+      const text = testId(h.el, 'scan-problem')?.textContent?.trim();
+      expect(text).toBe(h.t('patients.register.scan.cardNotFound'));
+      expect(text).not.toBe('patients.register.scan.cardNotFound');
+      const retry = testId(h.el, 'scan-retry');
+      await waitFor(() => document.activeElement === retry);
+      expect(document.activeElement).toBe(retry);
+      expect(testId(h.el, 'scan-qr')).toBeNull();
+    });
+
     it('scanning unavailable asks to type the details, without a new QR', async () => {
       const h = await openScan();
       await poll(h, { status: 'FAILED', failureReason: 'UNAVAILABLE' });

@@ -377,6 +377,9 @@
       "unreadable": "The ID could not be read. Take clearer photos.",
       "ocr-unavailable": "Scanning isn't available right now. The desk can type the details."
     },
+    "ocr": {
+      "card-not-found": "We couldn't find the card in the photo. Put it flat on a dark surface and fill the frame."
+    },
     "staff": {
       "center-required": "Choose at least one center for the receptionist.",
       "inactive": "This receptionist is inactive. Reactivate the receptionist first.",
@@ -582,6 +585,7 @@
         "cardExpired": "The ID card has expired. You can still register the patient.",
         "expired": "The QR code expired. Show a new one and scan again.",
         "failed": "The ID could not be read. Show a new QR code and take clearer photos.",
+        "cardNotFound": "The card wasn't found in the photos. Show a new QR code and fill the frame with the card.",
         "unavailable": "Scanning isn't available right now. Type the details from the card.",
         "error": "Could not start the scan. Try again.",
         "retry": "New QR code",
