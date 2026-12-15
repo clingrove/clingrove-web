@@ -11,6 +11,9 @@ export const PAIRING_TOKEN_HEADER = 'X-Pairing-Token';
 
 export type ScanSessionStatus = 'WAITING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'EXPIRED';
 
+/** Why a scan FAILED: the card could not be read, or the reader (OCR) was down. */
+export type ScanFailureReason = 'UNREADABLE' | 'UNAVAILABLE';
+
 /** One field read from the card: the text (null when nothing was read) and a confidence 0..1. */
 export interface ScanField {
   value: string | null;
@@ -56,6 +59,8 @@ export interface ScanSessionView {
   expiresAt: string;
   resultExpiresAt: string | null;
   fields: IdCardFields | null;
+  /** Set on a FAILED session; older servers leave it out. */
+  failureReason?: ScanFailureReason | null;
 }
 
 export interface ScanUploaded {

@@ -243,7 +243,8 @@ export class ScanPage {
     const text = key ? this.transloco.translate(key) : '';
     const known = text && text !== key;
     // 403 / 409 / 422: the pairing is spent or wrong; a bad photo (400) or the network can retry.
-    const final = [403, 409, 422].includes(response.status);
+    // scan.ocr-unavailable (503): the reader is down, so retaking photos does not help.
+    const final = [403, 409, 422].includes(response.status) || code === 'scan.ocr-unavailable';
     this.final.set(final);
     if (final) {
       this.clear();

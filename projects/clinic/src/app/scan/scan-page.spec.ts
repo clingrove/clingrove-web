@@ -127,6 +127,27 @@ describe('ScanPage', () => {
     expect(h.byId('preview-front')).toBeNull();
   });
 
+  it('scanning unavailable says the desk can type the details, with no retake advice', async () => {
+    const h = await setUp();
+    await h.pick('front');
+    await h.pick('back');
+    h.byId('scan-send')!.click();
+    h.backend.expectOne(UPLOAD).flush(
+      { status: 503, code: 'scan.ocr-unavailable' },
+      {
+        status: 503,
+        statusText: 'Service Unavailable',
+        headers: { 'Content-Type': 'application/problem+json' },
+      },
+    );
+    await h.fixture.whenStable();
+    const text = h.byId('scan-problem')?.textContent?.trim();
+    expect(text).toBe(h.t('errors.scan.ocr-unavailable'));
+    expect(text).not.toBe('errors.scan.ocr-unavailable');
+    expect(h.byId('scan-send')).toBeNull();
+    expect(h.byId('preview-front')).toBeNull();
+  });
+
   it('a network error keeps the photos to try again', async () => {
     const h = await setUp();
     await h.pick('front');
