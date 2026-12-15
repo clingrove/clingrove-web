@@ -8,7 +8,7 @@ import { TranslocoService } from '@jsverse/transloco';
 
 import { translocoTesting } from '../testing';
 import { PAIRING_TOKEN_HEADER, SCAN_SESSIONS_API, sessionIdOf } from './scan-api';
-import { ScanPage } from './scan-page';
+import { CARD_ASPECT, ScanPage } from './scan-page';
 import { PAIRING_TOKEN, SESSION_ID, pngFile, waitFor } from './scan-testing';
 
 const UPLOAD = `${SCAN_SESSIONS_API}/${SESSION_ID}/upload`;
@@ -35,7 +35,14 @@ async function setUp(token = PAIRING_TOKEN) {
     byId,
     backend: TestBed.inject(HttpTestingController),
     t: (key: string) => transloco.translate(key),
+    /** Takes a photo and keeps it ("Use this photo"). */
     async pick(side: 'front' | 'back') {
+      await this.snap(side);
+      byId(`use-${side}`)!.click();
+      await fixture.whenStable();
+    },
+    /** Takes a photo; the preview waits for "Use this photo" or "Retake". */
+    async snap(side: 'front' | 'back') {
       const input = byId(`input-${side}`) as HTMLInputElement;
       const files = new DataTransfer();
       files.items.add(pngFile(`${side}.png`));
@@ -71,10 +78,82 @@ describe('ScanPage', () => {
 
     await h.pick('front');
     expect((h.byId('preview-front') as HTMLImageElement).src).toMatch(/^blob:/);
-    expect(h.byId('take-front')?.textContent?.trim()).toBe(h.t('scan.retake'));
+    expect(h.byId('retake-front')?.textContent?.trim()).toBe(h.t('scan.retake'));
     expect((h.byId('scan-send') as HTMLButtonElement).disabled).toBeTrue();
     await h.pick('back');
     expect((h.byId('scan-send') as HTMLButtonElement).disabled).toBeFalse();
+  });
+
+  it('shows a card-shaped outline with the framing hints before each photo', async () => {
+    const h = await setUp();
+    for (const side of ['front', 'back']) {
+      const frame = h.byId(`frame-${side}`)!;
+      const box = frame.getBoundingClientRect();
+      expect(box.width / box.height).toBeCloseTo(CARD_ASPECT, 1);
+      expect(frame.getAttribute('aria-label')).toBe(h.t('scan.frameLabel'));
+      const hints = Array.from(h.byId(`hints-${side}`)!.querySelectorAll('li'), (li) =>
+        li.textContent?.trim(),
+      );
+      expect(hints).toEqual([
+        h.t('scan.hints.flat'),
+        h.t('scan.hints.fill'),
+        h.t('scan.hints.glare'),
+      ]);
+    }
+  });
+
+  it('after a photo shows the preview, its warnings, Retake and Use this photo', async () => {
+    const h = await setUp();
+    await h.snap('front');
+    expect(h.byId('frame-front')).toBeNull();
+    expect(h.byId('preview-front')).not.toBeNull();
+    // The test photo is 1×1 px: too small, but sending is still allowed.
+    expect(h.byId('warning-front-small')?.textContent?.trim()).toBe(h.t('scan.quality.small'));
+    expect(h.byId('use-front')?.textContent?.trim()).toBe(h.t('scan.use'));
+
+    await h.pick('back');
+    expect((h.byId('scan-send') as HTMLButtonElement).disabled).toBeTrue();
+    h.byId('use-front')!.click();
+    await h.fixture.whenStable();
+    expect(h.byId('use-front')).toBeNull();
+    expect(h.byId('warnings-front')).not.toBeNull();
+    expect((h.byId('scan-send') as HTMLButtonElement).disabled).toBeFalse();
+  });
+
+  it('Retake drops the photo, shows the outline again and opens the camera', async () => {
+    const h = await setUp();
+    await h.pick('front');
+    await h.pick('back');
+    const camera = spyOn(h.byId('input-front') as HTMLInputElement, 'click');
+    h.byId('retake-front')!.click();
+    await h.fixture.whenStable();
+    expect(camera).toHaveBeenCalledTimes(1);
+    expect(h.byId('preview-front')).toBeNull();
+    expect(h.byId('frame-front')).not.toBeNull();
+    expect(h.byId('preview-back')).not.toBeNull();
+    expect((h.byId('scan-send') as HTMLButtonElement).disabled).toBeTrue();
+
+    await h.snap('front');
+    expect(h.byId('use-front')).not.toBeNull();
+  });
+
+  it('lays out right to left in Arabic', async () => {
+    const h = await setUp();
+    expect(h.el.getAttribute('dir')).toBe('rtl');
+    const hints = h.byId('hints-front')!;
+    expect(getComputedStyle(hints).direction).toBe('rtl');
+    await h.snap('front');
+    const retake = h.byId('retake-front')!.getBoundingClientRect();
+    const use = h.byId('use-front')!.getBoundingClientRect();
+    // Retake comes first in reading order, so it sits on the right.
+    expect(retake.left).toBeGreaterThan(use.left);
+
+    TestBed.inject(LanguageService).use('en', false);
+    await h.fixture.whenStable();
+    expect(h.el.getAttribute('dir')).toBe('ltr');
+    expect(h.byId('retake-front')!.getBoundingClientRect().left).toBeLessThan(
+      h.byId('use-front')!.getBoundingClientRect().left,
+    );
   });
 
   it('uploads both photos with the pairing token, then shows the done screen only', async () => {

@@ -22,19 +22,22 @@ async function stubBackend(page: Page): Promise<void> {
   await page.route('**/api/**', (route) => route.fulfill({ status: 404 }));
 }
 
+/** For each side: the card outline and hints, then the photo, its preview and "Use this photo". */
 async function takePhotos(page: Page): Promise<void> {
-  await page.getByTestId('input-front').setInputFiles({
-    name: 'front.png',
-    mimeType: 'image/png',
-    buffer: PNG,
-  });
-  await expect(page.getByTestId('preview-front')).toBeVisible();
-  await page.getByTestId('input-back').setInputFiles({
-    name: 'back.png',
-    mimeType: 'image/png',
-    buffer: PNG,
-  });
-  await expect(page.getByTestId('preview-back')).toBeVisible();
+  for (const side of ['front', 'back']) {
+    await expect(page.getByTestId(`frame-${side}`)).toBeVisible();
+    await expect(page.getByTestId(`hints-${side}`).locator('li')).toHaveCount(3);
+    await page.getByTestId(`input-${side}`).setInputFiles({
+      name: `${side}.png`,
+      mimeType: 'image/png',
+      buffer: PNG,
+    });
+    await expect(page.getByTestId(`preview-${side}`)).toBeVisible();
+    // The 1×1 test photo is too small: a warning, but it can still be used.
+    await expect(page.getByTestId(`warning-${side}-small`)).toBeVisible();
+    await page.getByTestId(`use-${side}`).click();
+  }
+  await expect(page.getByTestId('scan-send')).toBeEnabled();
 }
 
 test.beforeEach(async ({ page }) => stubBackend(page));

@@ -673,6 +673,19 @@
     "back": "Back of the card",
     "take": "Take photo",
     "retake": "Retake",
+    "use": "Use this photo",
+    "frameLabel": "Outline of an ID card: hold the phone so the card fills it",
+    "hints": {
+      "flat": "Card flat on a dark surface",
+      "fill": "Fill the frame with the card",
+      "glare": "No glare"
+    },
+    "quality": {
+      "small": "The photo is small. Move closer so the card fills the frame.",
+      "blurry": "The photo looks blurry. Hold the phone still and retake.",
+      "dark": "The photo is too dark. Use more light.",
+      "bright": "The photo is too bright or has glare. Tilt the card away from the light."
+    },
     "previewAlt": {
       "front": "Photo of the front of the card",
       "back": "Photo of the back of the card"
