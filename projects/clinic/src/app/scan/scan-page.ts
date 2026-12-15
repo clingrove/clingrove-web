@@ -12,6 +12,7 @@ import { LanguageService } from '@clingrove/i18n';
 import { ClgButton, ClgLogo, errorKey, problemDetailsOf } from '@clingrove/ui';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
+import { PhotoWarning, photoQuality } from './photo-quality';
 import { ScanApi, sessionIdOf } from './scan-api';
 
 type Side = 'front' | 'back';
@@ -20,7 +21,14 @@ interface Photo {
   blob: Blob;
   /** Object URL for the preview; revoked when replaced or when the page closes. */
   url: string;
+  /** Size, sharpness and exposure hints for the preview; they never block sending. */
+  warnings: readonly PhotoWarning[];
+  /** The receptionist chose "Use this photo". */
+  accepted: boolean;
 }
+
+/** ID-1 card (85.6 × 53.98 mm) width / height, for the framing outline. */
+export const CARD_ASPECT = 1.585;
 
 /** The server takes at most 4 MB per side; phone photos are scaled down to this before upload. */
 const MAX_EDGE = 1600;
@@ -49,6 +57,20 @@ export async function shrink(file: Blob): Promise<Blob> {
     return blob ?? file;
   } catch {
     return file;
+  }
+}
+
+/** Quality warnings for the original photo; none when the browser cannot decode it. */
+async function checkPhoto(file: Blob): Promise<PhotoWarning[]> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    try {
+      return photoQuality(bitmap);
+    } finally {
+      bitmap.close();
+    }
+  } catch {
+    return [];
   }
 }
 
@@ -112,14 +134,6 @@ export async function shrink(file: Blob): Promise<Blob> {
             [attr.data-testid]="'side-' + side"
           >
             <h2 class="font-semibold">{{ 'scan.' + side | transloco }}</h2>
-            @if (photos()[side]; as photo) {
-              <img
-                class="max-h-56 w-full rounded-md object-contain"
-                [attr.data-testid]="'preview-' + side"
-                [src]="photo.url"
-                [alt]="'scan.previewAlt.' + side | transloco"
-              />
-            }
             <input
               #picker
               class="hidden"
@@ -132,16 +146,78 @@ export async function shrink(file: Blob): Promise<Blob> {
               [attr.name]="side"
               (change)="onPicked(side, $event)"
             />
-            <button
-              clgButton
-              type="button"
-              [variant]="photos()[side] ? 'secondary' : 'primary'"
-              [attr.data-testid]="'take-' + side"
-              [disabled]="sending()"
-              (click)="picker.click()"
-            >
-              {{ (photos()[side] ? 'scan.retake' : 'scan.take') | transloco }}
-            </button>
+            @if (photos()[side]; as photo) {
+              <img
+                class="max-h-56 w-full rounded-md object-contain"
+                [attr.data-testid]="'preview-' + side"
+                [src]="photo.url"
+                [alt]="'scan.previewAlt.' + side | transloco"
+              />
+              @if (photo.warnings.length) {
+                <ul
+                  class="flex flex-col gap-1 rounded-md border-s-4 border-gold-500 bg-gold-50 px-3 py-2 text-sm text-ink-900"
+                  aria-live="polite"
+                  [attr.data-testid]="'warnings-' + side"
+                >
+                  @for (warning of photo.warnings; track warning) {
+                    <li [attr.data-testid]="'warning-' + side + '-' + warning">
+                      {{ 'scan.quality.' + warning | transloco }}
+                    </li>
+                  }
+                </ul>
+              }
+              <div class="flex gap-2" [attr.data-testid]="'actions-' + side">
+                <button
+                  clgButton
+                  class="flex-1"
+                  type="button"
+                  variant="secondary"
+                  [attr.data-testid]="'retake-' + side"
+                  [disabled]="sending()"
+                  (click)="retake(side, picker)"
+                >
+                  {{ 'scan.retake' | transloco }}
+                </button>
+                @if (!photo.accepted) {
+                  <button
+                    clgButton
+                    class="flex-1"
+                    type="button"
+                    variant="primary"
+                    [attr.data-testid]="'use-' + side"
+                    (click)="use(side)"
+                  >
+                    {{ 'scan.use' | transloco }}
+                  </button>
+                }
+              </div>
+            } @else {
+              <div
+                class="flex w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-forest-600 bg-ink-900 px-4 py-3 text-center text-sm text-paper"
+                role="img"
+                [style.aspect-ratio]="cardAspect"
+                [attr.aria-label]="'scan.frameLabel' | transloco"
+                [attr.data-testid]="'frame-' + side"
+              ></div>
+              <ul
+                class="flex flex-col gap-1 ps-5 text-sm text-ink-700 list-disc"
+                [attr.data-testid]="'hints-' + side"
+              >
+                @for (hint of hints; track hint) {
+                  <li>{{ 'scan.hints.' + hint | transloco }}</li>
+                }
+              </ul>
+              <button
+                clgButton
+                type="button"
+                variant="primary"
+                [attr.data-testid]="'take-' + side"
+                [disabled]="sending()"
+                (click)="picker.click()"
+              >
+                {{ 'scan.take' | transloco }}
+              </button>
+            }
           </section>
         }
 
@@ -181,9 +257,13 @@ export class ScanPage {
   readonly token = input('');
 
   protected readonly sides: readonly Side[] = ['front', 'back'];
+  protected readonly hints = ['flat', 'fill', 'glare'] as const;
+  protected readonly cardAspect = CARD_ASPECT;
   protected readonly sessionId = computed(() => sessionIdOf(this.token()));
   protected readonly photos = signal<Partial<Record<Side, Photo>>>({});
-  protected readonly ready = computed(() => !!this.photos().front && !!this.photos().back);
+  protected readonly ready = computed(
+    () => !!this.photos().front?.accepted && !!this.photos().back?.accepted,
+  );
   protected readonly sending = signal(false);
   protected readonly done = signal(false);
   protected readonly problem = signal('');
@@ -203,15 +283,39 @@ export class ScanPage {
       return;
     }
     this.problem.set('');
+    const warnings = await checkPhoto(file);
     const blob = await shrink(file);
-    const previous = this.photos()[side];
-    if (previous) {
-      URL.revokeObjectURL(previous.url);
-    }
+    this.drop(side);
     this.photos.update((photos) => ({
       ...photos,
-      [side]: { blob, url: URL.createObjectURL(blob) },
+      [side]: { blob, url: URL.createObjectURL(blob), warnings, accepted: false },
     }));
+  }
+
+  /** Drops the photo, shows the card outline again and opens the camera. */
+  protected retake(side: Side, picker: HTMLInputElement): void {
+    this.drop(side);
+    picker.click();
+  }
+
+  protected use(side: Side): void {
+    this.photos.update((photos) => {
+      const photo = photos[side];
+      return photo ? { ...photos, [side]: { ...photo, accepted: true } } : photos;
+    });
+  }
+
+  private drop(side: Side): void {
+    const photo = this.photos()[side];
+    if (!photo) {
+      return;
+    }
+    URL.revokeObjectURL(photo.url);
+    this.photos.update((photos) => {
+      const rest = { ...photos };
+      delete rest[side];
+      return rest;
+    });
   }
 
   protected send(): void {
