@@ -144,6 +144,25 @@ describe('StepIdentity', () => {
       h.backend.expectOne({ method: 'POST', url: SCAN_SESSIONS_API });
     });
 
+    it('a card that could not be read (UNREADABLE) asks for a new QR', async () => {
+      const h = await openScan();
+      await poll(h, { status: 'FAILED', failureReason: 'UNREADABLE' });
+      expect(testId(h.el, 'scan-problem')?.textContent?.trim()).toBe(
+        h.t('patients.register.scan.failed'),
+      );
+      expect(testId(h.el, 'scan-retry')).not.toBeNull();
+    });
+
+    it('scanning unavailable asks to type the details, without a new QR', async () => {
+      const h = await openScan();
+      await poll(h, { status: 'FAILED', failureReason: 'UNAVAILABLE' });
+      const text = testId(h.el, 'scan-problem')?.textContent?.trim();
+      expect(text).toBe(h.t('patients.register.scan.unavailable'));
+      expect(text).not.toBe('patients.register.scan.unavailable');
+      expect(testId(h.el, 'scan-retry')).toBeNull();
+      expect(testId(h.el, 'scan-cancel')).not.toBeNull();
+    });
+
     it('stops polling after the pairing time', async () => {
       const h = await openScan();
       await waitFor(() => {

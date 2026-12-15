@@ -15,7 +15,8 @@ import { Subscription, exhaustMap, takeUntil, timer } from 'rxjs';
 import { AdminErrors } from '../../admin/admin-errors';
 import { IdCardFields, SCAN_POLLING, ScanApi, ScanSessionView } from '../../scan/scan-api';
 
-type PairingState = 'creating' | 'waiting' | 'processing' | 'expired' | 'failed' | 'error';
+type PairingState =
+  'creating' | 'waiting' | 'processing' | 'expired' | 'failed' | 'unavailable' | 'error';
 
 /** The pairing URL as a QR image (data URL, so nothing is fetched or stored). */
 export function qrDataUrl(text: string): string {
@@ -71,9 +72,11 @@ export function qrDataUrl(text: string): string {
           >
             {{ problem() }}
           </p>
-          <button clgButton type="button" data-testid="scan-retry" (click)="start()">
-            {{ 'patients.register.scan.retry' | transloco }}
-          </button>
+          @if (state() !== 'unavailable') {
+            <button clgButton type="button" data-testid="scan-retry" (click)="start()">
+              {{ 'patients.register.scan.retry' | transloco }}
+            </button>
+          }
         }
       }
       <button clgButton variant="ghost" type="button" data-testid="scan-cancel" (click)="cancel()">
@@ -162,7 +165,8 @@ export class ScanPairing implements OnInit {
         }
         return true;
       case 'FAILED':
-        this.fail('failed');
+        // The reader was down: a new QR code will not help, the details are typed instead.
+        this.fail(view.failureReason === 'UNAVAILABLE' ? 'unavailable' : 'failed');
         return true;
       default:
         this.fail('expired');
@@ -170,7 +174,7 @@ export class ScanPairing implements OnInit {
     }
   }
 
-  private fail(state: 'expired' | 'failed' | 'error', error?: unknown): void {
+  private fail(state: 'expired' | 'failed' | 'unavailable' | 'error', error?: unknown): void {
     this.stop();
     this.qr.set('');
     const message = state === 'error' ? this.errors.handle(error, { inline: true }).message : null;
