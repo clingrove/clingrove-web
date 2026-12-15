@@ -2,10 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
   OnInit,
+  afterNextRender,
   inject,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { ClgButton } from '@clingrove/ui';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -16,7 +20,16 @@ import { AdminErrors } from '../../admin/admin-errors';
 import { IdCardFields, SCAN_POLLING, ScanApi, ScanSessionView } from '../../scan/scan-api';
 
 type PairingState =
-  'creating' | 'waiting' | 'processing' | 'expired' | 'failed' | 'unavailable' | 'error';
+  | 'creating'
+  | 'waiting'
+  | 'processing'
+  | 'expired'
+  | 'failed'
+  | 'cardNotFound'
+  | 'unavailable'
+  | 'error';
+
+type FailedState = 'expired' | 'failed' | 'cardNotFound' | 'unavailable' | 'error';
 
 /** The pairing URL as a QR image (data URL, so nothing is fetched or stored). */
 export function qrDataUrl(text: string): string {
@@ -24,6 +37,19 @@ export function qrDataUrl(text: string): string {
   qr.addData(text);
   qr.make();
   return qr.createDataURL(6, 4);
+}
+
+/** The desk's state for a FAILED session, by why it failed. */
+function failedState(reason: ScanSessionView['failureReason']): FailedState {
+  switch (reason) {
+    case 'UNAVAILABLE':
+      // The reader was down: a new QR code will not help, the details are typed instead.
+      return 'unavailable';
+    case 'CARD_NOT_FOUND':
+      return 'cardNotFound';
+    default:
+      return 'failed';
+  }
 }
 
 /**
@@ -73,7 +99,7 @@ export function qrDataUrl(text: string): string {
             {{ problem() }}
           </p>
           @if (state() !== 'unavailable') {
-            <button clgButton type="button" data-testid="scan-retry" (click)="start()">
+            <button #retry clgButton type="button" data-testid="scan-retry" (click)="start()">
               {{ 'patients.register.scan.retry' | transloco }}
             </button>
           }
@@ -90,6 +116,8 @@ export class ScanPairing implements OnInit {
   private readonly polling = inject(SCAN_POLLING);
   private readonly errors = inject(AdminErrors);
   private readonly transloco = inject(TranslocoService);
+  private readonly injector = inject(Injector);
+  private readonly retry = viewChild<ElementRef<HTMLButtonElement>>('retry');
 
   readonly completed = output<IdCardFields>();
   readonly closed = output<void>();
@@ -165,8 +193,7 @@ export class ScanPairing implements OnInit {
         }
         return true;
       case 'FAILED':
-        // The reader was down: a new QR code will not help, the details are typed instead.
-        this.fail(view.failureReason === 'UNAVAILABLE' ? 'unavailable' : 'failed');
+        this.fail(failedState(view.failureReason));
         return true;
       default:
         this.fail('expired');
@@ -174,12 +201,16 @@ export class ScanPairing implements OnInit {
     }
   }
 
-  private fail(state: 'expired' | 'failed' | 'unavailable' | 'error', error?: unknown): void {
+  private fail(state: FailedState, error?: unknown): void {
     this.stop();
     this.qr.set('');
     const message = state === 'error' ? this.errors.handle(error, { inline: true }).message : null;
     this.problem.set(message ?? this.transloco.translate(`patients.register.scan.${state}`));
     this.state.set(state);
+    if (state === 'cardNotFound') {
+      // The next step is a new QR code: put the keyboard there.
+      afterNextRender(() => this.retry()?.nativeElement.focus(), { injector: this.injector });
+    }
   }
 
   private stop(): void {

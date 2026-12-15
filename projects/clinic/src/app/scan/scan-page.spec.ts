@@ -227,6 +227,65 @@ describe('ScanPage', () => {
     expect(h.byId('preview-front')).toBeNull();
   });
 
+  function flushCardNotFound(h: Awaited<ReturnType<typeof setUp>>, errors?: object[]) {
+    h.backend.expectOne(UPLOAD).flush(
+      { status: 422, code: 'ocr.card-not-found', ...(errors ? { errors } : {}) },
+      {
+        status: 422,
+        statusText: 'Unprocessable Entity',
+        headers: { 'Content-Type': 'application/problem+json' },
+      },
+    );
+  }
+
+  it('no card found in the photos: says how, and both sides must be retaken', async () => {
+    const h = await setUp();
+    await h.pick('front');
+    await h.pick('back');
+    h.byId('scan-send')!.click();
+    flushCardNotFound(h);
+    await h.fixture.whenStable();
+
+    const text = h.byId('scan-problem')?.textContent?.trim();
+    expect(text).toBe(h.t('errors.ocr.card-not-found'));
+    expect(text).not.toBe('errors.ocr.card-not-found');
+    for (const side of ['front', 'back']) {
+      expect(h.byId(`preview-${side}`)).not.toBeNull();
+      expect(h.byId(`retake-${side}`)).not.toBeNull();
+      expect(h.byId(`use-${side}`)).toBeNull();
+    }
+    expect((h.byId('scan-send') as HTMLButtonElement).disabled).toBeTrue();
+
+    for (const side of ['front', 'back'] as const) {
+      h.byId(`retake-${side}`)!.click();
+      await h.fixture.whenStable();
+      expect(h.byId(`frame-${side}`)).not.toBeNull();
+      await h.pick(side);
+    }
+    expect((h.byId('scan-send') as HTMLButtonElement).disabled).toBeFalse();
+  });
+
+  it('no card found on the side the problem names: only that side is retaken', async () => {
+    const h = await setUp();
+    await h.pick('front');
+    await h.pick('back');
+    h.byId('scan-send')!.click();
+    flushCardNotFound(h, [{ field: 'back', code: 'ocr.card-not-found' }]);
+    await h.fixture.whenStable();
+
+    expect(h.byId('scan-problem')?.textContent?.trim()).toBe(h.t('errors.ocr.card-not-found'));
+    expect(h.byId('use-back')).toBeNull();
+    expect(h.byId('retake-back')).not.toBeNull();
+    expect(h.byId('use-front')).toBeNull(); // still accepted
+    expect(h.byId('preview-front')).not.toBeNull();
+    expect((h.byId('scan-send') as HTMLButtonElement).disabled).toBeTrue();
+
+    h.byId('retake-back')!.click();
+    await h.fixture.whenStable();
+    await h.pick('back');
+    expect((h.byId('scan-send') as HTMLButtonElement).disabled).toBeFalse();
+  });
+
   it('a network error keeps the photos to try again', async () => {
     const h = await setUp();
     await h.pick('front');

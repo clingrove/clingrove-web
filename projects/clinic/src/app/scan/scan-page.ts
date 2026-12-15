@@ -25,7 +25,12 @@ interface Photo {
   warnings: readonly PhotoWarning[];
   /** The receptionist chose "Use this photo". */
   accepted: boolean;
+  /** The reader found no card in it: only Retake is offered. */
+  noCard?: boolean;
 }
+
+/** clingrove-ocr found no card in a photo (422): retake it, the pairing can still be used. */
+const CARD_NOT_FOUND = 'ocr.card-not-found';
 
 /** ID-1 card (85.6 × 53.98 mm) width / height, for the framing outline. */
 export const CARD_ASPECT = 1.585;
@@ -178,7 +183,7 @@ async function checkPhoto(file: Blob): Promise<PhotoWarning[]> {
                 >
                   {{ 'scan.retake' | transloco }}
                 </button>
-                @if (!photo.accepted) {
+                @if (!photo.accepted && !photo.noCard) {
                   <button
                     clgButton
                     class="flex-1"
@@ -346,6 +351,12 @@ export class ScanPage {
     const key = code ? errorKey(code) : '';
     const text = key ? this.transloco.translate(key) : '';
     const known = text && text !== key;
+    if (code === CARD_NOT_FOUND) {
+      this.final.set(false);
+      this.markNoCard(problem.errors?.map((e) => e.field) ?? []);
+      this.problem.set(text);
+      return;
+    }
     // 403 / 409 / 422: the pairing is spent or wrong; a bad photo (400) or the network can retry.
     // scan.ocr-unavailable (503): the reader is down, so retaking photos does not help.
     const final = [403, 409, 422].includes(response.status) || code === 'scan.ocr-unavailable';
@@ -358,6 +369,22 @@ export class ScanPage {
         ? text
         : this.transloco.translate(response.status === 0 ? 'scan.network' : 'scan.failed'),
     );
+  }
+
+  /** The sides the problem names, or both: kept, but they must be retaken before sending. */
+  private markNoCard(fields: readonly string[]): void {
+    const named = this.sides.filter((side) => fields.includes(side));
+    const failed = named.length ? named : this.sides;
+    this.photos.update((photos) => {
+      const next = { ...photos };
+      for (const side of failed) {
+        const photo = next[side];
+        if (photo) {
+          next[side] = { ...photo, accepted: false, noCard: true };
+        }
+      }
+      return next;
+    });
   }
 
   /** Drops the photos and their preview URLs. */
