@@ -16,7 +16,7 @@ import { CLINIC_MENU } from './menu';
     @if (bare()) {
       <router-outlet />
     } @else {
-      <clg-shell [menu]="menu" [roles]="auth.roles()">
+      <clg-shell [menu]="menu" [languageInHeader]="!auth.isAuthenticated()" [roles]="auth.roles()">
         @if (auth.isAuthenticated()) {
           <clg-user-menu clgShellActions />
         }

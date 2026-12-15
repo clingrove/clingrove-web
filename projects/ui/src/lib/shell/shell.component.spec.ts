@@ -12,9 +12,14 @@ import { ClgShell } from './shell.component';
 class Blank {}
 
 const MENU: ClgMenuItem[] = [
-  { labelKey: 'menu.all', route: '/all' },
-  { labelKey: 'menu.admin', route: '/admin', roles: ['ORG_ADMIN'] },
-  { labelKey: 'menu.centers', roles: ['ORG_ADMIN', 'CENTER_ADMIN'], disabled: true },
+  { labelKey: 'menu.all', route: '/all', icon: 'patients' },
+  { labelKey: 'menu.admin', route: '/admin', roles: ['ORG_ADMIN'], groupKey: 'menu.setup' },
+  {
+    labelKey: 'menu.centers',
+    roles: ['ORG_ADMIN', 'CENTER_ADMIN'],
+    disabled: true,
+    groupKey: 'menu.setup',
+  },
 ];
 
 @Component({
@@ -27,8 +32,14 @@ class Host {
 }
 
 const menuTexts = {
-  ar: { app: { title: 'كلينغروف' }, menu: { all: 'الكل', admin: 'إدارة', centers: 'مراكز' } },
-  en: { app: { title: 'Clingrove' }, menu: { all: 'All', admin: 'Admin', centers: 'Centers' } },
+  ar: {
+    app: { title: 'كلينغروف' },
+    menu: { all: 'الكل', admin: 'إدارة', centers: 'مراكز', setup: 'الإعداد' },
+  },
+  en: {
+    app: { title: 'Clingrove' },
+    menu: { all: 'All', admin: 'Admin', centers: 'Centers', setup: 'Setup' },
+  },
 };
 
 describe('ClgShell', () => {
@@ -71,8 +82,8 @@ describe('ClgShell', () => {
     const el = fixture.nativeElement as HTMLElement;
     const shell = el.querySelector('clg-shell') as HTMLElement;
     const items = () =>
-      Array.from(el.querySelectorAll('[data-testid="menu-item"]')).map(
-        (i) => i.textContent?.trim().split(/\s+/)[0],
+      Array.from(el.querySelectorAll('[data-testid="menu-item"]')).map((i) =>
+        i.querySelector('[data-testid="menu-label"]')?.textContent?.trim(),
       );
     return { fixture, el, shell, items };
   }
@@ -101,15 +112,20 @@ describe('ClgShell', () => {
     expect(el.querySelector('[data-testid="shell-product-label"]')).toBeNull();
   });
 
-  it('uses the brand layout: white header, forest menu with paper text, paper main area', async () => {
-    const { el } = await render();
+  it('uses the layout: white header, light side menu with icons and group headings, paper main area', async () => {
+    const { el } = await render(['ORG_ADMIN']);
     const header = el.querySelector('[data-testid="shell-header"]') as HTMLElement;
     const menu = el.querySelector('[data-testid="shell-menu"]') as HTMLElement;
     const main = el.querySelector('[data-testid="shell-main"]') as HTMLElement;
     expect(header.classList).toContain('bg-surface');
-    expect(menu.classList).toContain('bg-forest-700');
-    expect(menu.classList).toContain('text-paper');
+    expect(menu.classList).toContain('bg-surface');
+    expect(menu.classList).toContain('border-e');
     expect(main.classList).toContain('bg-paper');
+
+    expect(el.querySelectorAll('[data-testid="menu-icon"]').length).toBe(1);
+    const heading = el.querySelector('[data-testid="menu-group"]')!;
+    expect(heading.textContent?.trim()).toBe('الإعداد');
+    expect(el.querySelector(`ul[aria-labelledby="${heading.id}"]`)?.children.length).toBe(2);
   });
 
   it('marks the active item with aria-current and a gold start edge', async () => {
@@ -123,19 +139,27 @@ describe('ClgShell', () => {
     expect(links.every((a) => a.className.includes('border-s-4'))).toBeTrue();
   });
 
-  it('opens the menu from the toggle and closes it with Escape', async () => {
+  it('opens the menu from the toggle over a backdrop and closes it with Escape or a tap outside', async () => {
     const { fixture, el } = await render();
     const toggle = el.querySelector<HTMLButtonElement>('[data-testid="menu-toggle"]')!;
     const menu = el.querySelector('[data-testid="shell-menu"]') as HTMLElement;
     expect(menu.classList).toContain('hidden');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('[data-testid="menu-backdrop"]')).toBeNull();
 
     toggle.click();
     await fixture.whenStable();
     expect(menu.classList).not.toContain('hidden');
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
 
-    toggle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await fixture.whenStable();
+    expect(menu.classList).toContain('hidden');
+    expect(document.activeElement).toBe(toggle);
+
+    toggle.click();
+    await fixture.whenStable();
+    el.querySelector<HTMLElement>('[data-testid="menu-backdrop"]')!.click();
     await fixture.whenStable();
     expect(menu.classList).toContain('hidden');
   });

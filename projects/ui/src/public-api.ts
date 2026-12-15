@@ -4,11 +4,14 @@
 
 export * from './lib/brand/brand-logos';
 export * from './lib/brand/logo.component';
+export * from './lib/components/alert.component';
 export * from './lib/components/badge.component';
 export * from './lib/components/button.directive';
+export * from './lib/components/check-chip.directive';
 export * from './lib/components/empty-state.component';
 export * from './lib/components/input.component';
 export * from './lib/components/progress-bar.component';
+export * from './lib/components/section-card.component';
 export * from './lib/components/select.component';
 export * from './lib/components/table.component';
 export * from './lib/dialog/dialog';
@@ -22,6 +25,7 @@ export * from './lib/http/form-errors.service';
 export * from './lib/http/problem-details';
 export * from './lib/http/problem-details.interceptor';
 export * from './lib/shell/menu';
+export * from './lib/shell/menu-icons';
 export * from './lib/shell/page-header.component';
 export * from './lib/shell/shell.component';
 export * from './lib/stepper/stepper.component';

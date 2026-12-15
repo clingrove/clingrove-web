@@ -18,7 +18,13 @@
     "payers": "جهات الدفع",
     "referralSources": "مصادر الإحالة",
     "checkInQrAdmin": "رمز تسجيل الحضور",
-    "checkInQr": "رمز تسجيل الحضور"
+    "checkInQr": "رمز تسجيل الحضور",
+    "groups": {
+      "frontDesk": "الاستقبال",
+      "organization": "المؤسسة",
+      "people": "الفريق",
+      "settings": "الإعدادات"
+    }
   },
   "admin": {
     "eyebrow": "إدارة المؤسسة",

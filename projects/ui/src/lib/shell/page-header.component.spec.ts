@@ -12,6 +12,9 @@ import { ClgPageHeader } from './page-header.component';
       <button clgPageHeaderActions type="button">New</button>
     </clg-page-header>
     <clg-page-header titleKey="page.title" />
+    <clg-page-header eyebrowKey="page.eyebrow">
+      <span clgPageHeaderTitle data-testid="name">منشأة العرض</span>
+    </clg-page-header>
   `,
 })
 class Host {}
@@ -30,7 +33,7 @@ describe('ClgPageHeader', () => {
     });
     const fixture = TestBed.createComponent(Host);
     await fixture.whenStable();
-    const [full, bare] = Array.from(
+    const [full, bare, projected] = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('clg-page-header'),
     );
 
@@ -48,5 +51,10 @@ describe('ClgPageHeader', () => {
 
     expect(bare.querySelector('[data-testid="page-header-eyebrow"]')).toBeNull();
     expect(bare.querySelector('h2')?.textContent?.trim()).toBe('الأطباء');
+
+    expect(projected.querySelector('h2 [data-testid="name"]')?.textContent?.trim()).toBe(
+      'منشأة العرض',
+    );
+    expect(projected.querySelector('h2')?.textContent?.trim()).toBe('منشأة العرض');
   });
 });

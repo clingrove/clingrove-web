@@ -20,6 +20,9 @@
       "status": "Status",
       "allStatuses": "All statuses",
       "empty": "No organizations found",
+      "noMatches": "No organizations match your search",
+      "clearFilters": "Clear filters",
+      "count": "Organizations: {{count}}",
       "previous": "Previous",
       "next": "Next",
       "page": "Page {{page}} of {{total}}"
@@ -148,7 +151,9 @@
       "back": "Back to organizations",
       "orgAdmin": "Org Admin",
       "resendInvite": "Resend invite",
-      "resent": "The invite will be sent again."
+      "noInvite": "This organization has no Org Admin invite to resend.",
+      "resent": "The invite will be sent again.",
+      "retry": "Try again"
     }
   },
   "errors": {

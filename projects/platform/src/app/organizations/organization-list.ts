@@ -6,6 +6,7 @@ import { LanguageService } from '@clingrove/i18n';
 import {
   ClgBadge,
   ClgButton,
+  ClgEmptyState,
   ClgInput,
   ClgPageHeader,
   ClgProgressBar,
@@ -33,6 +34,7 @@ export const PAGE_SIZE = 20;
     TranslocoPipe,
     ClgBadge,
     ClgButton,
+    ClgEmptyState,
     ClgInput,
     ClgPageHeader,
     ClgProgressBar,
@@ -41,87 +43,160 @@ export const PAGE_SIZE = 20;
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto flex max-w-6xl flex-col gap-6">
+    <section class="mx-auto flex max-w-7xl flex-col gap-6">
       <clg-page-header
         eyebrowKey="organizations.list.productLabel"
         titleKey="organizations.list.title"
-      >
-        <a
-          clgButton
-          clgPageHeaderActions
-          variant="primary"
-          routerLink="/organizations/new"
-          data-testid="new-organization"
-        >
-          {{ 'organizations.list.new' | transloco }}
-        </a>
-      </clg-page-header>
+      />
 
-      <div
-        class="grid gap-4 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm sm:grid-cols-[1fr_16rem]"
-      >
-        <clg-input
-          type="text"
-          labelKey="organizations.list.search"
-          data-testid="search"
-          [formControl]="search"
-        />
+      <div class="flex flex-wrap items-end gap-3" data-testid="list-toolbar">
+        <div class="relative w-full sm:w-96 [&_input]:ps-9">
+          <clg-input
+            type="text"
+            labelKey="organizations.list.search"
+            data-testid="search"
+            [formControl]="search"
+          />
+          <svg
+            class="pointer-events-none absolute start-3 bottom-2.5 size-4 text-ink-500"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z"
+              clip-rule="evenodd"
+            />
+          </svg>
+        </div>
         <clg-select
+          class="w-full sm:w-56"
           labelKey="organizations.list.status"
           placeholderKey="organizations.list.allStatuses"
           data-testid="status-filter"
           [options]="statusOptions"
           [formControl]="status"
         />
+        <!-- The list's main action sits next to the list it adds to, after the filters. -->
+        <div class="ms-auto flex items-center gap-4">
+          @if (organizations.hasValue() && organizations.value().totalElements > 0) {
+            <p class="text-sm text-ink-600" data-testid="result-count">
+              {{
+                'organizations.list.count'
+                  | transloco: { count: organizations.value().totalElements }
+              }}
+            </p>
+          }
+          <a
+            clgButton
+            variant="primary"
+            routerLink="/organizations/new"
+            data-testid="new-organization"
+          >
+            {{ 'organizations.list.new' | transloco }}
+          </a>
+        </div>
       </div>
 
       @if (organizations.isLoading()) {
         <clg-progress-bar />
+        @if (!organizations.hasValue()) {
+          <div
+            class="flex flex-col divide-y divide-ink-200 rounded-lg border border-ink-200 bg-surface shadow-sm"
+            aria-hidden="true"
+            data-testid="list-skeleton"
+          >
+            <div class="h-10 rounded-t-lg bg-ink-50"></div>
+            @for (row of skeletonRows; track row) {
+              <div class="flex items-center gap-6 px-4 py-3.5">
+                <div
+                  class="h-3 w-1/4 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"
+                ></div>
+                <div
+                  class="h-3 w-1/6 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"
+                ></div>
+                <div
+                  class="h-3 w-1/12 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"
+                ></div>
+                <div
+                  class="h-3 w-1/12 animate-pulse rounded-full bg-ink-100 motion-reduce:animate-none"
+                ></div>
+                <div
+                  class="ms-auto h-3 w-1/12 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"
+                ></div>
+              </div>
+            }
+          </div>
+        }
       }
       @if (organizations.hasValue()) {
         @let page = organizations.value();
-        <clg-table
-          emptyKey="organizations.list.empty"
-          [columns]="columns"
-          [rows]="page.content"
-          [trackBy]="trackById"
-        >
-          <ng-template #cell let-row let-column="column">
-            @switch (column.key) {
-              @case ('legalNameEn') {
-                <a
-                  class="font-medium text-forest-700 hover:underline"
-                  [routerLink]="['/organizations', row.id]"
-                >
-                  {{ ar() ? row.legalNameAr : row.legalNameEn }}
-                </a>
+        @if (page.content.length === 0) {
+          @if (hasFilters()) {
+            <clg-empty-state titleKey="organizations.list.noMatches" data-testid="no-matches">
+              <button
+                type="button"
+                clgButton
+                class="mt-2"
+                data-testid="clear-filters"
+                (click)="clearFilters()"
+              >
+                {{ 'organizations.list.clearFilters' | transloco }}
+              </button>
+            </clg-empty-state>
+          } @else {
+            <clg-empty-state titleKey="organizations.list.empty">
+              <a clgButton variant="primary" class="mt-2" routerLink="/organizations/new">
+                {{ 'organizations.list.new' | transloco }}
+              </a>
+            </clg-empty-state>
+          }
+        } @else {
+          <clg-table
+            emptyKey="organizations.list.empty"
+            [columns]="columns"
+            [rows]="page.content"
+            [trackBy]="trackById"
+          >
+            <ng-template #cell let-row let-column="column">
+              @switch (column.key) {
+                @case ('legalNameEn') {
+                  <!-- The link covers the whole row (after:inset-0 on a relative <tr>): click anywhere. -->
+                  <a
+                    class="font-semibold text-forest-700 underline-offset-2 after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:rounded-sm focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-forest-700"
+                    [routerLink]="['/organizations', row.id]"
+                  >
+                    {{ ar() ? row.legalNameAr : row.legalNameEn }}
+                  </a>
+                }
+                @case ('commercialRegistrationNo') {
+                  <span dir="ltr">{{ row.commercialRegistrationNo }}</span>
+                }
+                @case ('subscriptionPlan') {
+                  {{ 'organizations.plan.' + row.subscriptionPlan | transloco }}
+                }
+                @case ('status') {
+                  <clg-badge [tone]="statusTone(row.status)">
+                    {{ 'organizations.status.' + row.status | transloco }}
+                  </clg-badge>
+                }
+                @case ('orgAdminLoginStatus') {
+                  <clg-badge [tone]="inviteTone(row.orgAdminLoginStatus)">
+                    {{ 'organizations.invite.' + (row.orgAdminLoginStatus ?? 'NONE') | transloco }}
+                  </clg-badge>
+                }
+                @case ('createdAt') {
+                  {{ date(row.createdAt) }}
+                }
               }
-              @case ('commercialRegistrationNo') {
-                <span dir="ltr">{{ row.commercialRegistrationNo }}</span>
-              }
-              @case ('subscriptionPlan') {
-                {{ 'organizations.plan.' + row.subscriptionPlan | transloco }}
-              }
-              @case ('status') {
-                <clg-badge [tone]="statusTone(row.status)">
-                  {{ 'organizations.status.' + row.status | transloco }}
-                </clg-badge>
-              }
-              @case ('orgAdminLoginStatus') {
-                <clg-badge [tone]="inviteTone(row.orgAdminLoginStatus)">
-                  {{ 'organizations.invite.' + (row.orgAdminLoginStatus ?? 'NONE') | transloco }}
-                </clg-badge>
-              }
-              @case ('createdAt') {
-                {{ date(row.createdAt) }}
-              }
-            }
-          </ng-template>
-        </clg-table>
+            </ng-template>
+          </clg-table>
+        }
 
         @if (page.totalPages > 1) {
           <nav
-            class="flex flex-wrap items-center justify-center gap-3 text-sm text-ink-700"
+            class="flex flex-wrap items-center justify-end gap-3 text-sm text-ink-700"
             data-testid="pagination"
           >
             <button
@@ -177,12 +252,18 @@ export class OrganizationList {
   }));
   protected readonly columns: ClgTableColumn<OrganizationSummary>[] = [
     { key: 'legalNameEn', headerKey: 'organizations.fields.name' },
-    { key: 'commercialRegistrationNo', headerKey: 'organizations.fields.commercialRegistrationNo' },
-    { key: 'subscriptionPlan', headerKey: 'organizations.fields.subscriptionPlan' },
-    { key: 'status', headerKey: 'organizations.fields.status' },
-    { key: 'orgAdminLoginStatus', headerKey: 'organizations.fields.inviteStatus' },
-    { key: 'createdAt', headerKey: 'organizations.fields.createdAt' },
+    {
+      key: 'commercialRegistrationNo',
+      headerKey: 'organizations.fields.commercialRegistrationNo',
+      nowrap: true,
+    },
+    { key: 'subscriptionPlan', headerKey: 'organizations.fields.subscriptionPlan', nowrap: true },
+    { key: 'status', headerKey: 'organizations.fields.status', nowrap: true },
+    { key: 'orgAdminLoginStatus', headerKey: 'organizations.fields.inviteStatus', nowrap: true },
+    { key: 'createdAt', headerKey: 'organizations.fields.createdAt', align: 'end', nowrap: true },
   ];
+  /** Placeholder rows while the first page loads. */
+  protected readonly skeletonRows = [1, 2, 3, 4, 5];
 
   protected readonly organizations = rxResource({
     params: () => ({
@@ -198,6 +279,14 @@ export class OrganizationList {
     // A new filter starts again at the first page.
     this.search.valueChanges.subscribe(() => this.pageIndex.set(0));
     this.status.valueChanges.subscribe(() => this.pageIndex.set(0));
+  }
+
+  /** A search or status filter is set: an empty page means "no matches", not "no organizations". */
+  protected readonly hasFilters = computed(() => !!this.query() || !!this.statusValue());
+
+  protected clearFilters(): void {
+    this.search.setValue('');
+    this.status.setValue('');
   }
 
   protected readonly statusTone = statusTone;

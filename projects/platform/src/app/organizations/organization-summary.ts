@@ -1,8 +1,19 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LanguageService } from '@clingrove/i18n';
-import { ClgBadge, ClgButton, ClgPageHeader, ClgProgressBar, ToastService } from '@clingrove/ui';
+import {
+  ClgBadge,
+  ClgButton,
+  ClgEmptyState,
+  ClgPageHeader,
+  ClgProgressBar,
+  ClgSectionCard,
+  NETWORK_ERROR_KEY,
+  SERVER_ERROR_KEY,
+  ToastService,
+} from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { finalize, map } from 'rxjs';
 
@@ -13,78 +24,156 @@ import { inviteTone, statusTone } from './tones';
 /** Organization summary (LLD-TA-01 §14.1): registry fields, Org Admin invite, resend. */
 @Component({
   selector: 'app-organization-summary',
-  imports: [RouterLink, TranslocoPipe, ClgBadge, ClgButton, ClgPageHeader, ClgProgressBar],
+  imports: [
+    RouterLink,
+    TranslocoPipe,
+    ClgBadge,
+    ClgButton,
+    ClgEmptyState,
+    ClgPageHeader,
+    ClgProgressBar,
+    ClgSectionCard,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto flex max-w-4xl flex-col gap-6">
-      <a
-        routerLink="/organizations"
-        class="self-start text-sm font-medium text-forest-700 hover:underline"
-      >
-        {{ 'organizations.summary.back' | transloco }}
-      </a>
-      @if (organization.isLoading()) {
-        <clg-progress-bar />
-      }
+    <section class="mx-auto flex max-w-7xl flex-col gap-6">
+      <clg-page-header eyebrowKey="organizations.list.title" titleKey="organizations.summary.title">
+        <!-- One root element per branch, so either one lands in the title slot. -->
+        @if (organization.hasValue()) {
+          <span clgPageHeaderTitle data-testid="org-name">
+            {{ ar() ? organization.value().legalNameAr : organization.value().legalNameEn }}
+          </span>
+        } @else {
+          <span clgPageHeaderTitle>{{ 'organizations.summary.title' | transloco }}</span>
+        }
+        @if (organization.hasValue()) {
+          <p class="flex items-center gap-2">
+            <clg-badge [tone]="statusTone(organization.value().status)" data-testid="org-status">
+              {{ 'organizations.status.' + organization.value().status | transloco }}
+            </clg-badge>
+          </p>
+        }
+        <a clgButton clgPageHeaderActions variant="secondary" routerLink="/organizations">
+          <svg
+            class="size-4 shrink-0 rtl:rotate-180"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z"
+              clip-rule="evenodd"
+            />
+          </svg>
+          {{ 'organizations.summary.back' | transloco }}
+        </a>
+      </clg-page-header>
+
       @if (organization.hasValue()) {
         @let org = organization.value();
-        <clg-page-header
-          eyebrowKey="organizations.list.title"
-          titleKey="organizations.summary.title"
-        >
-          <p class="text-lg text-ink-700" data-testid="org-name">
-            {{ ar() ? org.legalNameAr : org.legalNameEn }}
-          </p>
-        </clg-page-header>
-        <dl
-          class="grid gap-x-6 gap-y-3 rounded-lg border border-ink-200 bg-surface p-4 text-sm shadow-sm sm:grid-cols-[max-content_1fr] md:p-6"
-        >
-          <dt class="text-ink-600">{{ 'organizations.fields.legalName' | transloco }}</dt>
-          <dd>
-            {{ org.legalNameAr }} · <span lang="en">{{ org.legalNameEn }}</span>
-          </dd>
-          <dt class="text-ink-600">
-            {{ 'organizations.fields.commercialRegistrationNo' | transloco }}
-          </dt>
-          <dd dir="ltr" class="text-start">{{ org.commercialRegistrationNo }}</dd>
-          <dt class="text-ink-600">{{ 'organizations.fields.governorate' | transloco }}</dt>
-          <dd>{{ governorate(org.governorateCode) }}</dd>
-          <dt class="text-ink-600">{{ 'organizations.fields.subscriptionPlan' | transloco }}</dt>
-          <dd>{{ 'organizations.plan.' + org.subscriptionPlan | transloco }}</dd>
-          <dt class="text-ink-600">{{ 'organizations.fields.status' | transloco }}</dt>
-          <dd>
-            <clg-badge [tone]="statusTone(org.status)">
-              {{ 'organizations.status.' + org.status | transloco }}
-            </clg-badge>
-          </dd>
-          <dt class="text-ink-600">{{ 'organizations.fields.createdAt' | transloco }}</dt>
-          <dd>{{ date(org.createdAt) }}</dd>
-        </dl>
+        @if (organization.isLoading()) {
+          <clg-progress-bar />
+        }
+        <div class="grid items-start gap-6 xl:grid-cols-3">
+          <clg-section-card class="text-sm xl:col-span-2" titleKey="organizations.summary.title">
+            <dl class="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+              <div class="flex flex-col gap-1 sm:col-span-2">
+                <dt class="text-ink-600">{{ 'organizations.fields.legalName' | transloco }}</dt>
+                <dd>
+                  <span class="block">{{ org.legalNameAr }}</span>
+                  <span class="block text-ink-600" lang="en">{{ org.legalNameEn }}</span>
+                </dd>
+              </div>
+              <div class="flex flex-col gap-1">
+                <dt class="text-ink-600">
+                  {{ 'organizations.fields.commercialRegistrationNo' | transloco }}
+                </dt>
+                <dd>
+                  <span dir="ltr">{{ org.commercialRegistrationNo }}</span>
+                </dd>
+              </div>
+              <div class="flex flex-col gap-1">
+                <dt class="text-ink-600">{{ 'organizations.fields.governorate' | transloco }}</dt>
+                <dd>{{ governorate(org.governorateCode) }}</dd>
+              </div>
+              <div class="flex flex-col gap-1">
+                <dt class="text-ink-600">
+                  {{ 'organizations.fields.subscriptionPlan' | transloco }}
+                </dt>
+                <dd>{{ 'organizations.plan.' + org.subscriptionPlan | transloco }}</dd>
+              </div>
+              <div class="flex flex-col gap-1">
+                <dt class="text-ink-600">{{ 'organizations.fields.createdAt' | transloco }}</dt>
+                <dd>{{ date(org.createdAt) }}</dd>
+              </div>
+            </dl>
+          </clg-section-card>
 
-        <section
-          class="flex flex-col gap-3 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm md:p-6"
-        >
-          <h3 class="text-lg leading-snug">
-            {{ 'organizations.summary.orgAdmin' | transloco }}
-          </h3>
-          <p class="flex items-center gap-2 text-sm text-ink-700" data-testid="invite-status">
-            {{ 'organizations.fields.inviteStatus' | transloco }}:
-            <clg-badge [tone]="inviteTone(org.orgAdminLoginStatus)">
-              {{ 'organizations.invite.' + (org.orgAdminLoginStatus ?? 'NONE') | transloco }}
-            </clg-badge>
-          </p>
-          <div>
-            <button
-              type="button"
-              clgButton
-              data-testid="resend-invite"
-              [disabled]="resending() || !org.orgAdminLoginStatus"
-              (click)="resend(org.id)"
-            >
-              {{ 'organizations.summary.resendInvite' | transloco }}
+          <clg-section-card class="text-sm" titleKey="organizations.summary.orgAdmin">
+            <dl class="flex flex-col gap-1" data-testid="invite-status">
+              <dt class="text-ink-600">{{ 'organizations.fields.inviteStatus' | transloco }}</dt>
+              <dd>
+                <clg-badge [tone]="inviteTone(org.orgAdminLoginStatus)">
+                  {{ 'organizations.invite.' + (org.orgAdminLoginStatus ?? 'NONE') | transloco }}
+                </clg-badge>
+              </dd>
+            </dl>
+            <div class="flex flex-col items-start gap-2 border-t border-ink-200 pt-4">
+              <button
+                type="button"
+                clgButton
+                data-testid="resend-invite"
+                [attr.aria-describedby]="org.orgAdminLoginStatus ? null : 'no-invite-hint'"
+                [disabled]="resending() || !org.orgAdminLoginStatus"
+                (click)="resend(org.id)"
+              >
+                {{ 'organizations.summary.resendInvite' | transloco }}
+              </button>
+              @if (!org.orgAdminLoginStatus) {
+                <p id="no-invite-hint" class="text-ink-600" data-testid="no-invite-hint">
+                  {{ 'organizations.summary.noInvite' | transloco }}
+                </p>
+              }
+            </div>
+          </clg-section-card>
+        </div>
+      } @else if (organization.error()) {
+        <clg-empty-state [titleKey]="errorKey()" data-testid="load-error">
+          @if (!notFound()) {
+            <button type="button" clgButton class="mt-2" (click)="organization.reload()">
+              {{ 'organizations.summary.retry' | transloco }}
             </button>
+          }
+        </clg-empty-state>
+      } @else if (organization.isLoading()) {
+        <div
+          class="grid items-start gap-6 xl:grid-cols-3"
+          data-testid="summary-skeleton"
+          aria-hidden="true"
+        >
+          <div
+            class="flex h-56 flex-col gap-4 rounded-lg border border-ink-200 bg-surface p-6 shadow-sm xl:col-span-2"
+          >
+            <div
+              class="h-4 w-1/3 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"
+            ></div>
+            <div
+              class="h-4 w-2/3 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"
+            ></div>
+            <div
+              class="h-4 w-1/2 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"
+            ></div>
           </div>
-        </section>
+          <div
+            class="flex h-40 flex-col gap-4 rounded-lg border border-ink-200 bg-surface p-6 shadow-sm"
+          >
+            <div
+              class="h-4 w-1/2 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"
+            ></div>
+            <div class="h-8 w-32 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"></div>
+          </div>
+        </div>
       }
     </section>
   `,
@@ -107,6 +196,19 @@ export class OrganizationSummaryPage {
   protected readonly organization = rxResource({
     params: () => this.orgId() || undefined,
     stream: ({ params }) => this.api.get(params),
+  });
+
+  /** Status of the failed load: 0 offline, 404 unknown organization, anything else the server. */
+  private readonly errorStatus = computed(() => {
+    // The resource wraps errors that are not an Error (HttpErrorResponse) and keeps them as cause.
+    const error = this.organization.error();
+    const http = error instanceof HttpErrorResponse ? error : error?.cause;
+    return http instanceof HttpErrorResponse ? http.status : undefined;
+  });
+  protected readonly notFound = computed(() => this.errorStatus() === 404);
+  protected readonly errorKey = computed(() => {
+    if (this.notFound()) return 'errors.organization.not-found';
+    return this.errorStatus() === 0 ? NETWORK_ERROR_KEY : SERVER_ERROR_KEY;
   });
 
   protected governorate(code: string): string {

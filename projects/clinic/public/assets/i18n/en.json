@@ -18,7 +18,13 @@
     "payers": "Payers",
     "referralSources": "Referral sources",
     "checkInQrAdmin": "Check-in QR",
-    "checkInQr": "Check-in QR"
+    "checkInQr": "Check-in QR",
+    "groups": {
+      "frontDesk": "Front desk",
+      "organization": "Organization",
+      "people": "People",
+      "settings": "Settings"
+    }
   },
   "admin": {
     "eyebrow": "Organization admin",

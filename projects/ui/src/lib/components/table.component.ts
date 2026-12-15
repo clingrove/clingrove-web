@@ -14,6 +14,10 @@ export interface ClgTableColumn<T> {
   /** Property shown in the cell, unless a cell template is given. */
   key: keyof T & string;
   headerKey: string;
+  /** Cell alignment; 'end' suits dates and amounts. Default 'start'. */
+  align?: 'start' | 'end';
+  /** Keep the cell on one line (badges, codes, dates). */
+  nowrap?: boolean;
 }
 
 /**
@@ -28,12 +32,18 @@ export interface ClgTableColumn<T> {
     @if (rows().length === 0) {
       <clg-empty-state [titleKey]="emptyKey()" />
     } @else {
-      <div class="overflow-x-auto rounded-md border border-ink-200 bg-surface">
-        <table class="w-full text-start text-sm">
+      <div class="overflow-x-auto rounded-lg border border-ink-200 bg-surface shadow-sm">
+        <table class="w-full text-start text-sm tabular-nums">
           <thead class="bg-ink-50 text-ink-700">
             <tr>
               @for (column of columns(); track column.key) {
-                <th scope="col" class="px-4 py-2 text-start font-semibold">
+                <th
+                  scope="col"
+                  class="px-4 py-2.5 font-semibold"
+                  [class.text-start]="column.align !== 'end'"
+                  [class.text-end]="column.align === 'end'"
+                  [class.whitespace-nowrap]="column.nowrap"
+                >
                   {{ column.headerKey | transloco }}
                 </th>
               }
@@ -41,9 +51,16 @@ export interface ClgTableColumn<T> {
           </thead>
           <tbody>
             @for (row of rows(); track trackBy()(row, $index)) {
-              <tr class="border-t border-ink-200 hover:bg-forest-50/60" data-testid="table-row">
+              <tr
+                class="relative border-t border-ink-200 transition-colors hover:bg-forest-50/60"
+                data-testid="table-row"
+              >
                 @for (column of columns(); track column.key) {
-                  <td class="px-4 py-2">
+                  <td
+                    class="px-4 py-2.5"
+                    [class.text-end]="column.align === 'end'"
+                    [class.whitespace-nowrap]="column.nowrap"
+                  >
                     @if (cell(); as tpl) {
                       <ng-container
                         *ngTemplateOutlet="tpl; context: { $implicit: row, column: column }"

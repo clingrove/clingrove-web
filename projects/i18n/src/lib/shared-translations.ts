@@ -9,12 +9,14 @@ export const SHARED_TRANSLATIONS: Record<Language, Translation> = {
       language: {
         switch: 'English',
         current: 'العربية',
+        label: 'اللغة',
       },
       brand: {
         logoAlt: 'كلينغروف',
       },
       auth: {
         logout: 'تسجيل الخروج',
+        accountMenu: 'قائمة الحساب',
       },
       actions: {
         close: 'إغلاق',
@@ -40,12 +42,14 @@ export const SHARED_TRANSLATIONS: Record<Language, Translation> = {
       language: {
         switch: 'العربية',
         current: 'English',
+        label: 'Language',
       },
       brand: {
         logoAlt: 'Clingrove',
       },
       auth: {
         logout: 'Log out',
+        accountMenu: 'Account menu',
       },
       actions: {
         close: 'Close',

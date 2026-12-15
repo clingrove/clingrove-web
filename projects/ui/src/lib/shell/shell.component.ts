@@ -1,4 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { LanguageService } from '@clingrove/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -6,20 +18,24 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { ClgLogo } from '../brand/logo.component';
 import { ClgButton } from '../components/button.directive';
 import { ClgToasts } from '../toast/toasts.component';
-import { ClgMenuItem, visibleMenuItems } from './menu';
+import { ClgMenuItem, groupMenuItems, visibleMenuItems } from './menu';
+import { CLG_MENU_ICONS } from './menu-icons';
 
 /**
  * App layout: header (title, language switch, projected `[clgShellActions]` such as the user
  * menu), side menu filtered by the user's roles, the routed page, and the toasts.
  * Sets dir/lang on itself from the active language, so the whole layout flips for Arabic.
  *
- * Look (brand portfolio p.10): white header with the horizontal logo (the icon below md, never
- * mirrored), forest side menu with paper text, the active item marked by a gold start edge and
- * aria-current="page", pages on paper. Below md the menu opens over the page; Escape closes it.
+ * Look: white header with the horizontal logo (the icon below md, never mirrored), a light side
+ * menu (icons, optional group headings) that stays in view while the page scrolls, the active
+ * item marked by a gold start edge, a pale green fill and aria-current="page", pages on paper.
+ * Below md the menu opens over a dimmed page: focus moves into it, a tap outside or Escape
+ * closes it (Escape returns focus to the menu button).
  */
 @Component({
   selector: 'clg-shell',
   imports: [
+    NgTemplateOutlet,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -33,7 +49,7 @@ import { ClgMenuItem, visibleMenuItems } from './menu';
     class: 'flex min-h-screen flex-col bg-paper text-ink-900',
     '[attr.dir]': 'language.direction()',
     '[attr.lang]': 'language.language()',
-    '(keydown.escape)': 'menuOpen.set(false)',
+    '(document:keydown.escape)': 'closeMenu(true)',
   },
   template: `
     <header
@@ -41,13 +57,14 @@ import { ClgMenuItem, visibleMenuItems } from './menu';
       data-testid="shell-header"
     >
       <button
+        #toggle
         type="button"
         class="rounded-md p-2 text-forest-700 hover:bg-forest-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700 md:hidden"
         data-testid="menu-toggle"
         [attr.aria-expanded]="menuOpen()"
         aria-controls="clg-shell-menu"
         [attr.aria-label]="'common.menu.toggle' | transloco"
-        (click)="menuOpen.set(!menuOpen())"
+        (click)="toggleMenu()"
       >
         <svg class="block size-5" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
           <path
@@ -81,56 +98,113 @@ import { ClgMenuItem, visibleMenuItems } from './menu';
       </div>
       <div class="ms-auto flex items-center gap-2 md:gap-3">
         <ng-content select="[clgShellActions]" />
-        <button
-          clgButton
-          variant="ghost"
-          type="button"
-          data-testid="language"
-          (click)="language.toggle()"
-        >
-          {{ 'common.language.switch' | transloco }}
-        </button>
+        @if (languageInHeader()) {
+          <button
+            clgButton
+            variant="ghost"
+            type="button"
+            data-testid="language"
+            (click)="language.toggle()"
+          >
+            {{ 'common.language.switch' | transloco }}
+          </button>
+        }
       </div>
     </header>
 
     <div class="relative flex flex-1">
+      @if (menuOpen()) {
+        <!-- Phones: dim the page behind the open menu; a tap outside closes it. -->
+        <div
+          class="fixed inset-0 top-16 z-10 bg-ink-900/30 md:hidden"
+          aria-hidden="true"
+          data-testid="menu-backdrop"
+          (click)="closeMenu()"
+        ></div>
+      }
       <nav
+        #nav
         id="clg-shell-menu"
-        class="absolute inset-y-0 start-0 z-20 w-64 shrink-0 bg-forest-700 px-3 py-4 text-paper shadow-lg md:static md:block md:w-60 md:shadow-none"
+        class="fixed start-0 top-16 bottom-0 z-20 w-72 max-w-[85vw] shrink-0 overflow-y-auto border-e border-ink-200 bg-surface shadow-lg md:static md:block md:w-60 md:overflow-visible md:shadow-none"
         [class.hidden]="!menuOpen()"
         [attr.aria-label]="'common.menu.label' | transloco"
         data-testid="shell-menu"
       >
-        <ul class="flex flex-col gap-1">
-          @for (item of items(); track item.labelKey) {
-            <li>
-              @if (item.route && !item.disabled) {
-                <a
-                  class="block rounded-e-md border-s-4 border-transparent px-3 py-2 text-sm text-paper/85 transition-colors hover:bg-forest-600 hover:text-paper focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold-400 aria-[current=page]:border-gold-400 aria-[current=page]:bg-forest-800 aria-[current=page]:font-semibold aria-[current=page]:text-paper"
-                  routerLinkActive
-                  ariaCurrentWhenActive="page"
-                  [routerLink]="item.route"
-                  data-testid="menu-item"
-                  (click)="menuOpen.set(false)"
+        <!-- Stays in view below the header while the page scrolls. -->
+        <div
+          class="flex flex-col gap-4 px-3 py-4 md:sticky md:top-17 md:max-h-[calc(100dvh-4.25rem)] md:overflow-y-auto"
+        >
+          @for (group of groups(); track $index) {
+            <div class="flex flex-col gap-1">
+              @if (group.groupKey; as groupKey) {
+                <p
+                  class="px-4 pb-1 text-xs font-semibold tracking-wide text-ink-600"
+                  [id]="'clg-menu-group-' + $index"
+                  data-testid="menu-group"
                 >
-                  {{ item.labelKey | transloco }}
-                </a>
-              } @else {
-                <span
-                  class="flex items-center justify-between gap-2 border-s-4 border-transparent px-3 py-2 text-sm text-paper/70"
-                  aria-disabled="true"
-                  data-testid="menu-item"
-                >
-                  {{ item.labelKey | transloco }}
-                  <span class="rounded-full border border-paper/30 px-2 text-xs">
-                    {{ 'common.menu.soon' | transloco }}
-                  </span>
-                </span>
+                  {{ groupKey | transloco }}
+                </p>
               }
-            </li>
+              <ul
+                class="flex flex-col gap-0.5"
+                [attr.aria-labelledby]="group.groupKey ? 'clg-menu-group-' + $index : null"
+              >
+                @for (item of group.items; track item.labelKey) {
+                  <li>
+                    @if (item.route && !item.disabled) {
+                      <a
+                        class="group flex items-center gap-3 rounded-e-md border-s-4 border-transparent px-3 py-2 text-sm text-ink-700 transition-colors hover:bg-ink-50 hover:text-ink-900 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 aria-[current=page]:border-gold-400 aria-[current=page]:bg-forest-50 aria-[current=page]:font-semibold aria-[current=page]:text-forest-800"
+                        routerLinkActive
+                        ariaCurrentWhenActive="page"
+                        [routerLink]="item.route"
+                        data-testid="menu-item"
+                        (click)="closeMenu()"
+                      >
+                        <ng-container *ngTemplateOutlet="icon; context: { $implicit: item.icon }" />
+                        <span data-testid="menu-label">{{ item.labelKey | transloco }}</span>
+                      </a>
+                    } @else {
+                      <span
+                        class="flex items-center gap-3 border-s-4 border-transparent px-3 py-2 text-sm text-ink-500"
+                        aria-disabled="true"
+                        data-testid="menu-item"
+                      >
+                        <ng-container *ngTemplateOutlet="icon; context: { $implicit: item.icon }" />
+                        <span class="flex-1" data-testid="menu-label">{{
+                          item.labelKey | transloco
+                        }}</span>
+                        <span
+                          class="rounded-full border border-ink-200 bg-ink-50 px-2 text-xs text-ink-600"
+                        >
+                          {{ 'common.menu.soon' | transloco }}
+                        </span>
+                      </span>
+                    }
+                  </li>
+                }
+              </ul>
+            </div>
           }
-        </ul>
+        </div>
       </nav>
+
+      <ng-template #icon let-name>
+        @if (name) {
+          <svg
+            class="size-5 shrink-0 text-ink-500 group-hover:text-ink-700 group-aria-[current=page]:text-forest-700"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            data-testid="menu-icon"
+          >
+            <path [attr.d]="icons[name]" />
+          </svg>
+        }
+      </ng-template>
 
       <main class="min-w-0 flex-1 bg-paper px-4 py-6 md:px-8 md:py-8" data-testid="shell-main">
         <router-outlet />
@@ -147,10 +221,40 @@ export class ClgShell {
   readonly titleKey = input('app.title');
   /** Optional translation key of a small label after the logo (e.g. "Platform"). */
   readonly productLabelKey = input<string>();
+  /** Show the language switch in the header; turn off when the account menu holds it. */
+  readonly languageInHeader = input(true);
   readonly menu = input<readonly ClgMenuItem[]>([]);
   /** Roles of the signed-in user; items needing other roles are hidden. */
   readonly roles = input<readonly string[]>([]);
 
   protected readonly menuOpen = signal(false);
   protected readonly items = computed(() => visibleMenuItems(this.menu(), this.roles()));
+  protected readonly groups = computed(() => groupMenuItems(this.items()));
+  protected readonly icons: Readonly<Record<string, string>> = CLG_MENU_ICONS;
+
+  private readonly injector = inject(Injector);
+  private readonly nav = viewChild.required<ElementRef<HTMLElement>>('nav');
+  private readonly toggle = viewChild.required<ElementRef<HTMLButtonElement>>('toggle');
+
+  protected toggleMenu(): void {
+    if (this.menuOpen()) {
+      this.closeMenu();
+      return;
+    }
+    this.menuOpen.set(true);
+    // Phones: move focus to the first link once the menu is shown.
+    afterNextRender(() => this.nav().nativeElement.querySelector<HTMLElement>('a')?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  protected closeMenu(returnFocus = false): void {
+    if (!this.menuOpen()) {
+      return;
+    }
+    this.menuOpen.set(false);
+    if (returnFocus) {
+      this.toggle().nativeElement.focus();
+    }
+  }
 }

@@ -31,7 +31,7 @@ describe('App', () => {
 
   afterEach(() => localStorage.removeItem('clingrove.lang'));
 
-  it('renders the shell with the user, the role menu and the language switch', async () => {
+  it('renders the shell with the user, the role menu and the language switch in the account menu', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
@@ -41,7 +41,11 @@ describe('App', () => {
     expect(items.map((i) => i.textContent?.trim())).toEqual(['المؤسسات']);
     expect(items[0].getAttribute('href')).toBe('/organizations');
 
-    el.querySelector<HTMLButtonElement>('[data-testid="language"]')?.click();
+    // Signed in, the language switch is in the account menu (opened in the CDK overlay).
+    expect(el.querySelector('[data-testid="language"]')).toBeNull();
+    el.querySelector<HTMLButtonElement>('[data-testid="user-menu-trigger"]')?.click();
+    await fixture.whenStable();
+    document.querySelector<HTMLButtonElement>('[data-testid="language-en"]')?.click();
     await fixture.whenStable();
     expect(el.querySelector('h1')?.textContent?.trim()).toBe('Clingrove Platform');
     expect(el.querySelector('clg-shell')?.getAttribute('dir')).toBe('ltr');

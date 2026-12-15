@@ -8,7 +8,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="flex flex-col items-center gap-2 rounded-md border border-dashed border-ink-300 bg-surface px-6 py-10 text-center"
+      class="flex flex-col items-center gap-2 rounded-lg border border-dashed border-ink-300 bg-surface px-6 py-10 text-center"
       data-testid="empty-state"
     >
       <p class="font-medium text-ink-800">{{ titleKey() | transloco }}</p>

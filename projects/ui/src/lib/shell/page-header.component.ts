@@ -6,6 +6,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
  * a gold edge at the start side, a small eyebrow, the page title (Fraunces, IBM Plex Sans Arabic
  * in Arabic) and an actions slot at the end: `<button clgPageHeaderActions ...>`.
  * Default projected content (e.g. a one-line description) goes under the title.
+ * A page whose title is data rather than a fixed text (an organization's name) projects it:
+ * `<span clgPageHeaderTitle>{{ name }}</span>`; without it the title is `titleKey`, translated.
  */
 @Component({
   selector: 'clg-page-header',
@@ -27,7 +29,11 @@ import { TranslocoPipe } from '@jsverse/transloco';
           </p>
         }
         <h2 class="text-2xl leading-tight md:text-3xl" data-testid="page-header-title">
-          {{ titleKey() | transloco }}
+          <ng-content select="[clgPageHeaderTitle]">
+            @if (titleKey(); as key) {
+              {{ key | transloco }}
+            }
+          </ng-content>
         </h2>
         <ng-content />
       </div>
@@ -38,8 +44,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
   `,
 })
 export class ClgPageHeader {
-  /** Translation key of the page title. */
-  readonly titleKey = input.required<string>();
+  /** Translation key of the page title; leave it out when the title is projected. */
+  readonly titleKey = input<string>();
   /** Optional translation key of the small label above the title (section or product). */
   readonly eyebrowKey = input<string>();
 }
