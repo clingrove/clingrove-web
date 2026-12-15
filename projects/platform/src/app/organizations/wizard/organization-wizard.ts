@@ -63,12 +63,24 @@ interface WizardStep {
   providers: [OrganizationWizardStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto flex max-w-5xl flex-col gap-6">
+    <section class="mx-auto flex max-w-6xl flex-col gap-6">
       <clg-page-header
         eyebrowKey="organizations.wizard.productLabel"
         titleKey="organizations.wizard.title"
       >
-        <a clgButton clgPageHeaderActions variant="ghost" routerLink="/organizations">
+        <a clgButton clgPageHeaderActions variant="secondary" routerLink="/organizations">
+          <svg
+            class="size-4 shrink-0 rtl:rotate-180"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z"
+              clip-rule="evenodd"
+            />
+          </svg>
           {{ 'organizations.wizard.cancel' | transloco }}
         </a>
       </clg-page-header>
@@ -104,13 +116,16 @@ interface WizardStep {
         </cdk-step>
         <cdk-step [label]="'organizations.wizard.steps.review' | transloco">
           <app-step-review />
-          <div class="mt-6 flex flex-wrap gap-2 border-t border-ink-200 pt-4">
+          <div
+            class="sticky bottom-0 z-10 mt-6 flex flex-wrap items-center gap-2 border-t border-ink-200 bg-paper py-4"
+          >
             <button type="button" clgButton (click)="stepper().previous()">
               {{ 'organizations.wizard.back' | transloco }}
             </button>
             <button
               type="button"
               clgButton
+              class="ms-auto"
               variant="accent"
               data-testid="create"
               [disabled]="submitting()"
@@ -127,13 +142,22 @@ interface WizardStep {
     </section>
 
     <ng-template #actions let-step="step">
-      <div class="mt-6 flex flex-wrap gap-2 border-t border-ink-200 pt-4">
+      <div
+        class="sticky bottom-0 z-10 mt-6 flex flex-wrap items-center gap-2 border-t border-ink-200 bg-paper py-4"
+      >
         @if (stepper().selectedIndex > 0) {
           <button type="button" clgButton (click)="stepper().previous()">
             {{ 'organizations.wizard.back' | transloco }}
           </button>
         }
-        <button type="button" clgButton variant="primary" data-testid="next" (click)="next(step)">
+        <button
+          type="button"
+          clgButton
+          class="ms-auto"
+          variant="primary"
+          data-testid="next"
+          (click)="next(step)"
+        >
           {{ 'organizations.wizard.next' | transloco }}
         </button>
       </div>

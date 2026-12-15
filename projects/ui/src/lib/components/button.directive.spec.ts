@@ -48,6 +48,7 @@ describe('ClgButton', () => {
     accent: ['bg-gold-400', 'text-forest-900'],
     ghost: ['border-transparent', 'text-forest-700'],
     danger: ['bg-danger-700', 'text-surface'],
+    'danger-ghost': ['border-transparent', 'text-danger-700'],
   };
 
   for (const [variant, classes] of Object.entries(expected) as [ClgButtonVariant, string[]][]) {

@@ -33,12 +33,12 @@ let nextId = 0;
   template: `
     <div class="flex flex-col gap-1">
       @if (labelKey()) {
-        <label class="text-sm font-medium text-ink-700" [for]="id">
+        <label class="text-sm font-medium text-ink-700" dir="auto" [for]="id">
           {{ labelKey() | transloco }}
         </label>
       }
       <select
-        class="rounded-md border bg-surface px-3 py-2 text-sm text-ink-900 disabled:bg-ink-100 disabled:text-ink-600 focus-visible:outline-2 focus-visible:outline-forest-700"
+        class="rounded-md border bg-surface px-3 py-2 text-sm dense:py-1.5 text-ink-900 disabled:bg-ink-100 disabled:text-ink-600 focus-visible:outline-2 focus-visible:outline-forest-700"
         [class.border-danger-600]="shownError()"
         [class.border-ink-400]="!shownError()"
         [id]="id"
@@ -59,8 +59,25 @@ let nextId = 0;
         }
       </select>
       @if (shownError(); as message) {
-        <p class="text-xs text-danger-700" [id]="id + '-error'" data-testid="select-error">
-          {{ message }}
+        <p
+          class="flex items-start gap-1.5 text-sm text-danger-700"
+          dir="auto"
+          [id]="id + '-error'"
+          data-testid="select-error"
+        >
+          <svg
+            class="mt-0.5 size-4 shrink-0"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
+              clip-rule="evenodd"
+            />
+          </svg>
+          <span>{{ message }}</span>
         </p>
       }
     </div>

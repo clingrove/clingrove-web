@@ -14,35 +14,47 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col gap-6">
-      <ol class="flex flex-wrap gap-2" role="tablist">
-        @for (step of steps; track $index; let i = $index) {
-          <li class="flex items-center gap-2">
+      <ol
+        class="flex items-center gap-2 overflow-x-auto rounded-lg border border-ink-200 bg-surface p-2 shadow-sm"
+        role="tablist"
+      >
+        @for (step of steps; track $index; let i = $index; let last = $last) {
+          @let current = selectedIndex === i;
+          @let done = step.completed && !current;
+          <li class="flex shrink-0 items-center gap-2" [class.flex-1]="!last">
             <button
               type="button"
               role="tab"
-              class="flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-forest-700"
+              class="flex shrink-0 items-center gap-2 rounded-md px-2 py-1.5 text-sm whitespace-nowrap transition-colors hover:bg-ink-50 focus-visible:outline-2 focus-visible:outline-forest-700"
               data-testid="step-header"
-              [class.bg-forest-700]="selectedIndex === i"
-              [class.text-paper]="selectedIndex === i"
-              [class.text-ink-600]="selectedIndex !== i"
-              [class.hover:bg-ink-100]="selectedIndex !== i"
-              [attr.aria-selected]="selectedIndex === i"
-              [attr.aria-current]="selectedIndex === i ? 'step' : null"
+              [class.font-semibold]="current"
+              [class.font-medium]="!current"
+              [class.text-forest-700]="current || done"
+              [class.text-ink-600]="!current && !done"
+              [attr.aria-selected]="current"
+              [attr.aria-current]="current ? 'step' : null"
               (click)="step.select()"
             >
               <span
-                class="inline-flex size-6 items-center justify-center rounded-full border text-xs font-semibold"
-                [class.border-paper]="selectedIndex === i"
-                [class.border-forest-700]="selectedIndex !== i && step.completed"
-                [class.bg-forest-50]="selectedIndex !== i && step.completed"
-                [class.border-ink-400]="selectedIndex !== i && !step.completed"
+                class="inline-flex size-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold"
+                [class.border-forest-700]="current || done"
+                [class.bg-forest-700]="current"
+                [class.text-paper]="current"
+                [class.bg-forest-50]="done"
+                [class.border-ink-400]="!current && !done"
+                [class.bg-surface]="!current && !done"
               >
-                {{ step.completed && selectedIndex !== i ? '✓' : i + 1 }}
+                {{ done ? '✓' : i + 1 }}
               </span>
               <span>{{ step.label }}</span>
             </button>
-            @if (i < steps.length - 1) {
-              <span class="text-ink-300" aria-hidden="true">—</span>
+            @if (!last) {
+              <span
+                class="h-0.5 min-w-4 flex-1 rounded-full"
+                [class.bg-forest-700]="step.completed"
+                [class.bg-ink-200]="!step.completed"
+                aria-hidden="true"
+              ></span>
             }
           </li>
         }

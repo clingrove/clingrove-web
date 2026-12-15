@@ -17,7 +17,7 @@ import { ClgControlErrorPipe } from './control-error';
   template: `
     <fieldset class="flex flex-col gap-1">
       <legend class="mb-1 text-sm font-medium text-ink-700">{{ labelKey() | transloco }}</legend>
-      <div class="grid gap-3 sm:grid-cols-2">
+      <div class="grid gap-4 sm:grid-cols-2">
         <div class="flex flex-col gap-1">
           <span class="text-xs text-ink-600" lang="ar">عربي</span>
           <clg-input
