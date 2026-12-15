@@ -7,6 +7,13 @@ describe('proof-of-work CAPTCHA', () => {
     expect(await solveChallenge(challenge)).toBe(1234);
   });
 
+  it('solves it without crypto.subtle (plain HTTP on a phone)', async () => {
+    const challenge = await challengeFor(1234);
+    spyOnProperty(Crypto.prototype, 'subtle', 'get').and.returnValue(undefined as never);
+    expect(globalThis.crypto.subtle).toBeUndefined();
+    expect(await solveChallenge(challenge)).toBe(1234);
+  });
+
   it('gives up outside maxnumber, on another algorithm or when cancelled', async () => {
     const challenge = await challengeFor(1500, 1000);
     expect(await solveChallenge(challenge)).toBeNull();
