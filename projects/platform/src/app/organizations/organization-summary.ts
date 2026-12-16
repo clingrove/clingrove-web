@@ -36,7 +36,7 @@ import { inviteTone, statusTone } from './tones';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto flex max-w-7xl flex-col gap-6">
+    <section class="mx-auto flex max-w-screen-2xl flex-col gap-6">
       <clg-page-header eyebrowKey="organizations.list.title" titleKey="organizations.summary.title">
         <!-- One root element per branch, so either one lands in the title slot. -->
         @if (organization.hasValue()) {

@@ -19,11 +19,13 @@ import { LanguageService } from '@clingrove/i18n';
 import {
   ClgBilingualField,
   ClgButton,
+  ClgCheckChip,
   ClgControlErrorPipe,
   ClgInput,
   ClgPhoneInput,
   ClgPageHeader,
   ClgProgressBar,
+  ClgSectionCard,
   ClgSelect,
   ClgSelectOption,
   FormErrorsService,
@@ -70,143 +72,188 @@ const required = (max: number) => [Validators.required, Validators.maxLength(max
     TranslocoPipe,
     ClgBilingualField,
     ClgButton,
+    ClgCheckChip,
     ClgControlErrorPipe,
     ClgInput,
     ClgPhoneInput,
     ClgPageHeader,
     ClgProgressBar,
+    ClgSectionCard,
     ClgSelect,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto flex max-w-4xl flex-col gap-6">
+    <section class="mx-auto flex max-w-screen-2xl flex-col gap-6">
       <clg-page-header
         eyebrowKey="admin.centers.title"
         [titleKey]="id() ? 'admin.centers.edit' : 'admin.centers.new'"
-      />
+      >
+        <a clgButton clgPageHeaderActions variant="secondary" routerLink="/admin/centers">
+          <svg
+            class="size-4 shrink-0 rtl:rotate-180"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z"
+              clip-rule="evenodd"
+            />
+          </svg>
+          {{ 'admin.centers.title' | transloco }}
+        </a>
+      </clg-page-header>
       @if (loading()) {
         <clg-progress-bar />
       }
-      <form
-        class="flex flex-col gap-6 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm md:p-6"
-        [formGroup]="form"
-        (ngSubmit)="save()"
-        novalidate
-      >
+      <form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="save()" novalidate>
         @let f = form.controls;
-        <clg-bilingual-field
-          labelKey="admin.fields.centerName"
-          arField="nameAr"
-          enField="nameEn"
-          [ar]="f.nameAr"
-          [en]="f.nameEn"
-        />
-        <div class="grid gap-4 sm:grid-cols-3">
-          <clg-input
-            labelKey="admin.fields.mohLicenseNo"
-            field="mohLicenseNo"
-            dir="ltr"
-            formControlName="mohLicenseNo"
-            [error]="f.mohLicenseNo | clgControlError"
-          />
-          <clg-input
-            type="date"
-            labelKey="admin.fields.mohLicenseExpiry"
-            field="mohLicenseExpiry"
-            formControlName="mohLicenseExpiry"
-            [error]="f.mohLicenseExpiry | clgControlError"
-          />
-          <clg-input
-            labelKey="admin.fields.etaBranchCode"
-            field="etaBranchCode"
-            dir="ltr"
-            formControlName="etaBranchCode"
-            [error]="f.etaBranchCode | clgControlError"
-          />
-          <clg-select
-            labelKey="admin.fields.governorate"
-            placeholderKey="admin.choose"
-            field="governorateCode"
-            [options]="governorateOptions()"
-            formControlName="governorateCode"
-            [error]="f.governorateCode | clgControlError"
-          />
-          <clg-input
-            labelKey="admin.fields.city"
-            field="city"
-            formControlName="city"
-            [error]="f.city | clgControlError"
-          />
-          <clg-input
-            labelKey="admin.fields.address"
-            field="address"
-            formControlName="address"
-            [error]="f.address | clgControlError"
-          />
-          <clg-phone-input
-            kind="any"
-            labelKey="admin.fields.phone"
-            field="phone"
-            [control]="f.phone"
-          />
-        </div>
 
-        <fieldset class="flex flex-col gap-2">
-          <legend class="mb-1 text-sm font-medium text-ink-700">
-            {{ 'admin.fields.centerSpecialties' | transloco }}
-          </legend>
-          @if (specialtyOptions().length === 0 && !loading()) {
-            <p class="text-sm text-ink-600" data-testid="no-specialties">
-              {{ 'admin.centers.noSpecialties' | transloco }}
-            </p>
-          }
-          <ul class="flex flex-wrap gap-2">
-            @for (s of specialtyOptions(); track s.id) {
-              <li>
-                <label
-                  class="flex items-center gap-2 rounded-md border border-ink-200 bg-surface px-3 py-1.5 text-sm hover:bg-forest-50 has-checked:border-forest-300 has-checked:bg-forest-50"
-                  [class.text-ink-400]="!s.active"
-                >
-                  <input
-                    type="checkbox"
-                    class="size-4 accent-forest-700"
-                    data-testid="center-specialty"
-                    [value]="s.id"
-                    [checked]="chosen().includes(s.id)"
-                    [disabled]="!s.active && !chosen().includes(s.id)"
-                    (change)="toggle(s.id, $event)"
-                  />
-                  <span>{{ name(s) }}</span>
-                  @if (!s.active) {
-                    <span class="text-xs">({{ 'admin.status.inactive' | transloco }})</span>
-                  }
-                </label>
-              </li>
+        <clg-section-card titleKey="admin.centers.sections.center">
+          <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <clg-bilingual-field
+              class="md:col-span-2"
+              labelKey="admin.fields.centerName"
+              arField="nameAr"
+              enField="nameEn"
+              [ar]="f.nameAr"
+              [en]="f.nameEn"
+            />
+          </div>
+        </clg-section-card>
+
+        <clg-section-card titleKey="admin.centers.sections.license">
+          <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <clg-input
+              labelKey="admin.fields.mohLicenseNo"
+              field="mohLicenseNo"
+              dir="ltr"
+              formControlName="mohLicenseNo"
+              [error]="f.mohLicenseNo | clgControlError"
+            />
+            <clg-input
+              type="date"
+              labelKey="admin.fields.mohLicenseExpiry"
+              field="mohLicenseExpiry"
+              formControlName="mohLicenseExpiry"
+              [error]="f.mohLicenseExpiry | clgControlError"
+            />
+            <clg-input
+              labelKey="admin.fields.etaBranchCode"
+              field="etaBranchCode"
+              dir="ltr"
+              formControlName="etaBranchCode"
+              [error]="f.etaBranchCode | clgControlError"
+            />
+          </div>
+        </clg-section-card>
+
+        <clg-section-card titleKey="admin.centers.sections.location">
+          <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <clg-select
+              labelKey="admin.fields.governorate"
+              placeholderKey="admin.choose"
+              field="governorateCode"
+              [options]="governorateOptions()"
+              formControlName="governorateCode"
+              [error]="f.governorateCode | clgControlError"
+            />
+            <clg-input
+              labelKey="admin.fields.city"
+              field="city"
+              formControlName="city"
+              [error]="f.city | clgControlError"
+            />
+            <clg-input
+              class="md:col-span-2"
+              labelKey="admin.fields.address"
+              field="address"
+              formControlName="address"
+              [error]="f.address | clgControlError"
+            />
+            <clg-phone-input
+              kind="any"
+              labelKey="admin.fields.phone"
+              field="phone"
+              [control]="f.phone"
+            />
+          </div>
+        </clg-section-card>
+
+        <clg-section-card titleKey="admin.fields.centerSpecialties">
+          <fieldset class="flex flex-col gap-2">
+            <!-- The section card shows the title; the legend still names the group. -->
+            <legend class="sr-only">{{ 'admin.fields.centerSpecialties' | transloco }}</legend>
+            @if (specialtyOptions().length === 0 && !loading()) {
+              <p class="text-sm text-ink-600" data-testid="no-specialties">
+                {{ 'admin.centers.noSpecialties' | transloco }}
+              </p>
             }
-          </ul>
-          @if (
-            (f.specialtyIds | clgControlError) ?? formErrors.errors()['specialtyIds'];
-            as message
-          ) {
-            <p class="text-xs text-danger-700" role="alert" data-testid="specialties-error">
-              {{ message }}
-            </p>
-          }
-        </fieldset>
+            <ul class="flex flex-wrap gap-2">
+              @for (s of specialtyOptions(); track s.id) {
+                <li>
+                  <label clgCheckChip [class.text-ink-500]="!s.active">
+                    <input
+                      type="checkbox"
+                      data-testid="center-specialty"
+                      [value]="s.id"
+                      [checked]="chosen().includes(s.id)"
+                      [disabled]="!s.active && !chosen().includes(s.id)"
+                      (change)="toggle(s.id, $event)"
+                    />
+                    <span>{{ name(s) }}</span>
+                    @if (!s.active) {
+                      <span class="text-xs">({{ 'admin.status.inactive' | transloco }})</span>
+                    }
+                  </label>
+                </li>
+              }
+            </ul>
+            @if (
+              (f.specialtyIds | clgControlError) ?? formErrors.errors()['specialtyIds'];
+              as message
+            ) {
+              <p
+                class="flex items-start gap-1.5 text-sm text-danger-700"
+                role="alert"
+                data-testid="specialties-error"
+              >
+                <svg
+                  class="mt-0.5 size-4 shrink-0"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill-rule="evenodd"
+                    d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
+                    clip-rule="evenodd"
+                  />
+                </svg>
+                <span>{{ message }}</span>
+              </p>
+            }
+          </fieldset>
+        </clg-section-card>
 
-        <div class="flex items-center gap-3 border-t border-ink-200 pt-4">
+        <!-- Stays in view at the bottom of a long form. -->
+        <div
+          class="sticky bottom-0 z-10 mt-2 flex flex-wrap items-center gap-2 border-t border-ink-200 bg-paper py-4"
+        >
+          <a clgButton variant="ghost" routerLink="/admin/centers">
+            {{ 'admin.actions.cancel' | transloco }}
+          </a>
           <button
             clgButton
             variant="primary"
             type="submit"
+            class="ms-auto"
             data-testid="save"
             [disabled]="saving() || loading()"
           >
             {{ 'admin.actions.save' | transloco }}
           </button>
-          <a clgButton variant="ghost" routerLink="/admin/centers">
-            {{ 'admin.actions.cancel' | transloco }}
-          </a>
         </div>
       </form>
     </section>

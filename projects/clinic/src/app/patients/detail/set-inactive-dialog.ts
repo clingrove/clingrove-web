@@ -18,6 +18,7 @@ import {
 } from '@angular/forms';
 import { LanguageService } from '@clingrove/i18n';
 import {
+  ClgAlert,
   ClgButton,
   ClgControlErrorPipe,
   ClgDialog,
@@ -67,6 +68,7 @@ export function cairoToday(now: Date = new Date()): string {
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
+    ClgAlert,
     ClgButton,
     ClgControlErrorPipe,
     ClgDialog,
@@ -78,13 +80,15 @@ export function cairoToday(now: Date = new Date()): string {
     <clg-dialog titleKey="patients.detail.inactive.title">
       <form
         id="set-inactive-form"
-        class="flex flex-col gap-4"
+        class="flex flex-col gap-5"
         novalidate
         autocomplete="off"
         [formGroup]="form"
         (ngSubmit)="save()"
       >
-        <p class="text-sm text-ink-600">{{ 'patients.detail.inactive.intro' | transloco }}</p>
+        <clg-alert tone="warning" data-testid="intro">
+          {{ 'patients.detail.inactive.intro' | transloco }}
+        </clg-alert>
         <clg-select
           labelKey="patients.detail.inactive.reason"
           placeholderKey="patients.register.choose"
@@ -103,13 +107,13 @@ export function cairoToday(now: Date = new Date()): string {
             [error]="form.controls.dateOfDeath | clgControlError"
           />
           @if (doctorsFailed()) {
-            <p class="text-sm text-ink-700" role="alert" data-testid="doctors-failed">
+            <clg-alert data-testid="doctors-failed">
               {{ 'patients.detail.inactive.doctorsFailed' | transloco }}
-            </p>
+            </clg-alert>
           } @else if (doctors() && doctorOptions().length === 0) {
-            <p class="text-sm text-ink-700" role="alert" data-testid="no-doctors">
+            <clg-alert data-testid="no-doctors">
               {{ 'patients.detail.inactive.noDoctors' | transloco }}
-            </p>
+            </clg-alert>
           } @else {
             <clg-select
               labelKey="patients.detail.inactive.confirmingDoctor"
@@ -125,6 +129,7 @@ export function cairoToday(now: Date = new Date()): string {
         <clg-input
           labelKey="patients.detail.inactive.note"
           field="note"
+          hintKey="patients.detail.inactive.noteHint"
           formControlName="note"
           [error]="form.controls.note | clgControlError"
         />
@@ -135,7 +140,7 @@ export function cairoToday(now: Date = new Date()): string {
         </button>
         <button
           clgButton
-          variant="primary"
+          variant="danger"
           type="submit"
           form="set-inactive-form"
           data-testid="save"

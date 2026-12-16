@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { LanguageService } from '@clingrove/i18n';
+import { ClgCheckChip } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { Center, DoctorRef } from '../admin.models';
@@ -30,11 +31,12 @@ interface PickerOption {
 /** Checkbox list of the centers a doctor can work at; `assigned` ones that left stay removable. */
 @Component({
   selector: 'app-center-picker',
-  imports: [TranslocoPipe],
+  imports: [ClgCheckChip, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fieldset class="flex flex-col gap-2">
-      <legend class="mb-1 text-sm font-medium text-ink-700">
+      <!-- The section card shows the title; the legend still names the group. -->
+      <legend class="sr-only">
         {{ 'admin.doctors.fields.centers' | transloco }}
       </legend>
       @if (options().length === 0) {
@@ -48,13 +50,9 @@ interface PickerOption {
       <ul class="flex flex-wrap gap-2">
         @for (c of options(); track c.id) {
           <li>
-            <label
-              class="flex items-center gap-2 rounded-md border border-ink-200 bg-surface px-3 py-1.5 text-sm hover:bg-forest-50 has-checked:border-forest-300 has-checked:bg-forest-50"
-              [class.text-ink-400]="c.kept"
-            >
+            <label clgCheckChip [class.text-ink-500]="c.kept">
               <input
                 type="checkbox"
-                class="size-4 accent-forest-700"
                 data-testid="center-option"
                 [value]="c.id"
                 [checked]="value().includes(c.id)"

@@ -81,6 +81,16 @@ function typeIn(field: string, value: string): void {
   input.dispatchEvent(new Event('blur'));
 }
 
+/** Opens the row menu of row `index` and returns its items' test ids and texts. */
+async function openRowMenu(h: AdminHarness<StaffPage>, index: number) {
+  h.el.querySelectorAll<HTMLButtonElement>('[data-testid="row-actions"]')[index].click();
+  await h.fixture.whenStable();
+  // The menu just opened is the last one (an earlier one may still be leaving).
+  const menus = overlay().querySelectorAll('[data-testid="row-menu"]');
+  const menu = menus[menus.length - 1];
+  return Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+}
+
 describe('StaffPage', () => {
   let h: AdminHarness<StaffPage>;
 
@@ -101,12 +111,20 @@ describe('StaffPage', () => {
     await render();
     expect(texts(h.el, 'staff-name')).toEqual(['سارة محمود', 'منى علي']);
     expect(texts(h.el, 'staff-centers')[0]).toBe('المعادي، الزمالك');
-    // An inactive receptionist can only be reactivated.
+    // The name opens Edit; an inactive receptionist can only be reactivated.
     expect(texts(h.el, 'edit-staff').length).toBe(1);
-    expect(texts(h.el, 'toggle-staff')).toEqual([
-      h.t('admin.staff.deactivate'),
-      h.t('admin.staff.reactivate'),
+    const active = await openRowMenu(h, 0);
+    expect(active.map((i) => i.dataset['testid'])).toEqual([
+      'staff-centers-button',
+      'resend-invite',
+      'toggle-staff',
     ]);
+    expect(active[2].textContent?.trim()).toBe(h.t('admin.staff.deactivate'));
+    TestBed.inject(ClgDialogService).closeAll();
+    overlay().innerHTML = '';
+    const inactive = await openRowMenu(h, 1);
+    expect(inactive.map((i) => i.textContent?.trim())).toEqual([h.t('admin.staff.reactivate')]);
+    overlay().innerHTML = '';
   });
 
   it('shows English names and labels in English', async () => {
@@ -171,7 +189,8 @@ describe('StaffPage', () => {
 
   it('deactivates after confirming', async () => {
     await render();
-    h.el.querySelectorAll<HTMLButtonElement>('[data-testid="toggle-staff"]')[0].click();
+    await openRowMenu(h, 0);
+    inOverlay('toggle-staff').click();
     await h.fixture.whenStable();
     inOverlay('confirm-deactivate').click();
     await h.fixture.whenStable();
@@ -179,12 +198,15 @@ describe('StaffPage', () => {
       .expectOne(`${URL}/u1/deactivate`)
       .flush({ ...DETAIL, active: false, loginStatus: 'DISABLED' });
     await h.fixture.whenStable();
-    expect(texts(h.el, 'toggle-staff')[0]).toBe(h.t('admin.staff.reactivate'));
+    const items = await openRowMenu(h, 0);
+    expect(items.map((i) => i.textContent?.trim())).toEqual([h.t('admin.staff.reactivate')]);
+    overlay().innerHTML = '';
   });
 
   it('resend invite refused for an inactive receptionist: the reason under the row', async () => {
     await render();
-    h.el.querySelector<HTMLButtonElement>('[data-testid="resend-invite"]')!.click();
+    await openRowMenu(h, 0);
+    inOverlay('resend-invite').click();
     const { body, opts } = problem(422, 'staff.inactive');
     h.backend.expectOne(`${URL}/u1/resend-invite`).flush(body, opts);
     await h.fixture.whenStable();

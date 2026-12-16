@@ -12,14 +12,16 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { LanguageService } from '@clingrove/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { filter, map } from 'rxjs';
 
 import { ClgLogo } from '../brand/logo.component';
 import { ClgButton } from '../components/button.directive';
 import { ClgToasts } from '../toast/toasts.component';
-import { ClgMenuItem, groupMenuItems, visibleMenuItems } from './menu';
+import { ClgMenuItem, activeMenuRoute, groupMenuItems, visibleMenuItems } from './menu';
 import { CLG_MENU_ICONS } from './menu-icons';
 
 /**
@@ -40,7 +42,6 @@ import { CLG_MENU_ICONS } from './menu-icons';
     NgTemplateOutlet,
     RouterOutlet,
     RouterLink,
-    RouterLinkActive,
     TranslocoPipe,
     ClgButton,
     ClgLogo,
@@ -157,8 +158,7 @@ import { CLG_MENU_ICONS } from './menu-icons';
                     @if (item.route && !item.disabled) {
                       <a
                         class="group flex items-center gap-3 rounded-e-md border-s-4 border-transparent px-3 py-2 text-sm text-ink-700 transition-colors hover:bg-ink-50 hover:text-ink-900 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 aria-[current=page]:border-gold-400 aria-[current=page]:bg-forest-50 aria-[current=page]:font-semibold aria-[current=page]:text-forest-800"
-                        routerLinkActive
-                        ariaCurrentWhenActive="page"
+                        [attr.aria-current]="item.route === activeRoute() ? 'page' : null"
                         [routerLink]="item.route"
                         data-testid="menu-item"
                         (click)="closeMenu()"
@@ -233,6 +233,17 @@ export class ClgShell {
   protected readonly menuOpen = signal(false);
   protected readonly items = computed(() => visibleMenuItems(this.menu(), this.roles()));
   protected readonly groups = computed(() => groupMenuItems(this.items()));
+  private readonly router = inject(Router);
+  /** Current URL, updated after each navigation. */
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+  /** Only the most specific matching item is current (not every parent route). */
+  protected readonly activeRoute = computed(() => activeMenuRoute(this.items(), this.url()));
   protected readonly icons: Readonly<Record<string, string>> = CLG_MENU_ICONS;
 
   private readonly injector = inject(Injector);

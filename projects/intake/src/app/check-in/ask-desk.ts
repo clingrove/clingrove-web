@@ -11,11 +11,23 @@ import { DeskReason } from './intake.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="flex flex-col gap-2 rounded-md border-s-4 border-gold-500 bg-gold-50 px-4 py-4"
+      class="flex flex-col items-center gap-3 rounded-lg border border-gold-300 bg-surface px-6 py-8 text-center shadow-sm"
       role="alert"
       data-testid="ask-desk"
       [attr.data-reason]="reason()"
     >
+      <span
+        class="flex size-14 items-center justify-center rounded-full bg-gold-50 text-gold-700"
+        aria-hidden="true"
+      >
+        <svg class="size-7" viewBox="0 0 20 20" fill="currentColor">
+          <path
+            fill-rule="evenodd"
+            d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
+            clip-rule="evenodd"
+          />
+        </svg>
+      </span>
       <h1 class="font-display text-2xl text-forest-800">{{ 'intake.desk.title' | transloco }}</h1>
       <p class="text-ink-800">{{ 'intake.desk.' + reason() | transloco }}</p>
     </div>

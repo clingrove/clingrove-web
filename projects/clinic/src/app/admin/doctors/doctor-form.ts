@@ -26,6 +26,7 @@ import {
   ClgPageHeader,
   ClgPhoneInput,
   ClgProgressBar,
+  ClgSectionCard,
   ClgSelect,
   ClgSelectOption,
   FormErrorsService,
@@ -101,117 +102,141 @@ function identityBothValidator(group: AbstractControl): ValidationErrors | null 
     ClgProgressBar,
     ClgSelect,
     CenterPicker,
+    ClgSectionCard,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto flex max-w-4xl flex-col gap-6">
+    <section class="mx-auto flex max-w-screen-2xl flex-col gap-6">
       <clg-page-header
         eyebrowKey="admin.doctors.title"
         [titleKey]="id() ? 'admin.doctors.edit' : 'admin.doctors.new'"
-      />
+      >
+        <a clgButton clgPageHeaderActions variant="secondary" routerLink="/admin/doctors">
+          <svg
+            class="size-4 shrink-0 rtl:rotate-180"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z"
+              clip-rule="evenodd"
+            />
+          </svg>
+          {{ 'admin.doctors.title' | transloco }}
+        </a>
+      </clg-page-header>
       @if (loading()) {
         <clg-progress-bar />
       }
-      <form
-        class="flex flex-col gap-6 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm md:p-6"
-        [formGroup]="form"
-        (ngSubmit)="save()"
-        novalidate
-      >
+      <form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="save()" novalidate>
         @let f = form.controls;
-        <clg-bilingual-field
-          labelKey="admin.doctors.fields.name"
-          arField="fullNameAr"
-          enField="fullNameEn"
-          [ar]="f.fullNameAr"
-          [en]="f.fullNameEn"
-        />
-        <div class="grid gap-4 sm:grid-cols-3">
-          <clg-select
-            labelKey="admin.doctors.fields.gender"
-            placeholderKey="admin.choose"
-            field="gender"
-            [options]="genderOptions"
-            formControlName="gender"
-            [error]="f.gender | clgControlError"
-          />
-          <clg-select
-            labelKey="admin.doctors.fields.title"
-            placeholderKey="admin.choose"
-            field="title"
-            [options]="titleOptions"
-            formControlName="title"
-            [error]="f.title | clgControlError"
-          />
-          <div class="flex flex-col gap-1">
-            <clg-select
-              labelKey="admin.doctors.fields.specialty"
-              placeholderKey="admin.choose"
-              field="specialtyId"
-              [options]="specialtyOptions()"
-              formControlName="specialtyId"
-              [error]="f.specialtyId | clgControlError"
-            />
-            @if (specialtyLocked()) {
-              <p class="text-xs text-ink-600" data-testid="specialty-locked">
-                {{ 'admin.doctors.specialtyLocked' | transloco }}
-              </p>
-            }
-          </div>
-          <clg-input
-            labelKey="admin.doctors.fields.syndicateNo"
-            field="syndicateNo"
-            dir="ltr"
-            inputmode="numeric"
-            formControlName="syndicateNo"
-            [error]="f.syndicateNo | clgControlError"
-          />
-          <clg-input
-            type="date"
-            labelKey="admin.doctors.fields.syndicateCardExpiry"
-            field="syndicateCardExpiry"
-            formControlName="syndicateCardExpiry"
-            [error]="f.syndicateCardExpiry | clgControlError"
-          />
-          <span class="hidden sm:block"></span>
-          <clg-input
-            labelKey="admin.doctors.fields.practiceLicenseNo"
-            field="practiceLicenseNo"
-            dir="ltr"
-            formControlName="practiceLicenseNo"
-            [error]="f.practiceLicenseNo | clgControlError"
-          />
-          <clg-input
-            type="date"
-            labelKey="admin.doctors.fields.practiceLicenseExpiry"
-            field="practiceLicenseExpiry"
-            formControlName="practiceLicenseExpiry"
-            [error]="f.practiceLicenseExpiry | clgControlError"
-          />
-          <span class="hidden sm:block"></span>
-          <clg-input
-            type="email"
-            labelKey="admin.fields.email"
-            field="email"
-            dir="ltr"
-            autocomplete="off"
-            formControlName="email"
-            [error]="f.email | clgControlError"
-          />
-          <clg-phone-input labelKey="admin.fields.mobile" field="mobile" [control]="f.mobile" />
-        </div>
 
-        <fieldset class="flex flex-col gap-3 rounded-md border border-ink-200 bg-ink-50 p-3">
-          <legend class="px-1 text-sm font-semibold text-forest-700">
-            {{ 'admin.doctors.identity' | transloco }}
-          </legend>
+        <clg-section-card titleKey="admin.doctors.sections.doctor">
+          <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <clg-bilingual-field
+              class="md:col-span-2"
+              labelKey="admin.doctors.fields.name"
+              arField="fullNameAr"
+              enField="fullNameEn"
+              [ar]="f.fullNameAr"
+              [en]="f.fullNameEn"
+            />
+          </div>
+          <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <clg-select
+              labelKey="admin.doctors.fields.gender"
+              placeholderKey="admin.choose"
+              field="gender"
+              [options]="genderOptions"
+              formControlName="gender"
+              [error]="f.gender | clgControlError"
+            />
+            <clg-select
+              labelKey="admin.doctors.fields.title"
+              placeholderKey="admin.choose"
+              field="title"
+              [options]="titleOptions"
+              formControlName="title"
+              [error]="f.title | clgControlError"
+            />
+            <div class="flex flex-col gap-1 md:col-span-2 lg:col-span-1">
+              <clg-select
+                labelKey="admin.doctors.fields.specialty"
+                placeholderKey="admin.choose"
+                field="specialtyId"
+                [options]="specialtyOptions()"
+                formControlName="specialtyId"
+                [error]="f.specialtyId | clgControlError"
+              />
+              @if (specialtyLocked()) {
+                <p class="text-sm text-ink-600" data-testid="specialty-locked">
+                  {{ 'admin.doctors.specialtyLocked' | transloco }}
+                </p>
+              }
+            </div>
+          </div>
+        </clg-section-card>
+
+        <clg-section-card titleKey="admin.doctors.sections.license">
+          <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <clg-input
+              labelKey="admin.doctors.fields.syndicateNo"
+              field="syndicateNo"
+              dir="ltr"
+              inputmode="numeric"
+              formControlName="syndicateNo"
+              [error]="f.syndicateNo | clgControlError"
+            />
+            <clg-input
+              type="date"
+              labelKey="admin.doctors.fields.syndicateCardExpiry"
+              field="syndicateCardExpiry"
+              formControlName="syndicateCardExpiry"
+              [error]="f.syndicateCardExpiry | clgControlError"
+            />
+            <clg-input
+              labelKey="admin.doctors.fields.practiceLicenseNo"
+              field="practiceLicenseNo"
+              dir="ltr"
+              formControlName="practiceLicenseNo"
+              [error]="f.practiceLicenseNo | clgControlError"
+            />
+            <clg-input
+              type="date"
+              labelKey="admin.doctors.fields.practiceLicenseExpiry"
+              field="practiceLicenseExpiry"
+              formControlName="practiceLicenseExpiry"
+              [error]="f.practiceLicenseExpiry | clgControlError"
+            />
+          </div>
+        </clg-section-card>
+
+        <clg-section-card titleKey="admin.doctors.sections.contact">
+          <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <clg-input
+              class="xl:col-span-2"
+              type="email"
+              labelKey="admin.fields.email"
+              field="email"
+              dir="ltr"
+              autocomplete="off"
+              formControlName="email"
+              [error]="f.email | clgControlError"
+            />
+            <clg-phone-input labelKey="admin.fields.mobile" field="mobile" [control]="f.mobile" />
+          </div>
+        </clg-section-card>
+
+        <clg-section-card titleKey="admin.doctors.identity">
           @if (doctor(); as d) {
-            <p class="text-xs text-ink-600" data-testid="identity-hint">
+            <p class="text-sm text-ink-600" data-testid="identity-hint">
               {{ 'admin.doctors.identityKeep' | transloco }}
               <span dir="ltr" class="font-mono">{{ d.nationalIdMasked }}</span>
             </p>
           }
-          <div class="grid gap-4 sm:grid-cols-2">
+          <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <clg-input
               labelKey="admin.doctors.fields.nationalId"
               field="nationalId"
@@ -230,54 +255,73 @@ function identityBothValidator(group: AbstractControl): ValidationErrors | null 
               [error]="f.dateOfBirth | clgControlError"
             />
           </div>
-        </fieldset>
+        </clg-section-card>
 
-        @if (id()) {
-          <div class="flex flex-col gap-1 text-sm" data-testid="assigned-centers">
-            <span class="font-medium text-ink-700">
-              {{ 'admin.doctors.fields.centers' | transloco }}
-            </span>
-            <span>
-              @for (c of doctor()?.centers ?? []; track c.id; let last = $last) {
-                {{ name(c) }}
-                @if (!last) {
-                  <span>، </span>
+        <clg-section-card titleKey="admin.doctors.fields.centers">
+          @if (id()) {
+            <div class="flex flex-col gap-1 text-sm" data-testid="assigned-centers">
+              <span>
+                @for (c of doctor()?.centers ?? []; track c.id; let last = $last) {
+                  {{ name(c) }}
+                  @if (!last) {
+                    <span class="text-ink-400" aria-hidden="true"> · </span>
+                  }
+                } @empty {
+                  <span class="text-ink-400">—</span>
                 }
-              } @empty {
-                <span class="text-ink-400">—</span>
+              </span>
+              <span class="text-ink-600">{{ 'admin.doctors.centersHint' | transloco }}</span>
+            </div>
+          } @else {
+            <div class="flex flex-col gap-2">
+              <app-center-picker
+                [centers]="centers()"
+                [specialtyId]="specialtyId()"
+                [value]="centerIds()"
+                (valueChange)="setCenters($event)"
+              />
+              @if (formErrors.errors()['centerIds']; as message) {
+                <p
+                  class="flex items-start gap-1.5 text-sm text-danger-700"
+                  role="alert"
+                  data-testid="centers-error"
+                >
+                  <svg
+                    class="mt-0.5 size-4 shrink-0"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      fill-rule="evenodd"
+                      d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
+                      clip-rule="evenodd"
+                    />
+                  </svg>
+                  <span>{{ message }}</span>
+                </p>
               }
-            </span>
-            <span class="text-xs text-ink-600">{{ 'admin.doctors.centersHint' | transloco }}</span>
-          </div>
-        } @else {
-          <div class="flex flex-col gap-1">
-            <app-center-picker
-              [centers]="centers()"
-              [specialtyId]="specialtyId()"
-              [value]="centerIds()"
-              (valueChange)="setCenters($event)"
-            />
-            @if (formErrors.errors()['centerIds']; as message) {
-              <p class="text-xs text-danger-700" role="alert" data-testid="centers-error">
-                {{ message }}
-              </p>
-            }
-          </div>
-        }
+            </div>
+          }
+        </clg-section-card>
 
-        <div class="flex items-center gap-3 border-t border-ink-200 pt-4">
+        <!-- Stays in view at the bottom of a long form. -->
+        <div
+          class="sticky bottom-0 z-10 mt-2 flex flex-wrap items-center gap-2 border-t border-ink-200 bg-paper py-4"
+        >
+          <a clgButton variant="ghost" routerLink="/admin/doctors">
+            {{ 'admin.actions.cancel' | transloco }}
+          </a>
           <button
             clgButton
             variant="primary"
             type="submit"
+            class="ms-auto"
             data-testid="save"
             [disabled]="saving() || loading()"
           >
             {{ 'admin.actions.save' | transloco }}
           </button>
-          <a clgButton variant="ghost" routerLink="/admin/doctors">
-            {{ 'admin.actions.cancel' | transloco }}
-          </a>
         </div>
       </form>
     </section>

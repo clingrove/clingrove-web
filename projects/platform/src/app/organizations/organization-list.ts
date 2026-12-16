@@ -43,7 +43,7 @@ export const PAGE_SIZE = 20;
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto flex max-w-7xl flex-col gap-6">
+    <section class="mx-auto flex max-w-screen-2xl flex-col gap-6">
       <clg-page-header
         eyebrowKey="organizations.list.productLabel"
         titleKey="organizations.list.title"

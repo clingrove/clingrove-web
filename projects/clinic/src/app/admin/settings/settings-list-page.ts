@@ -9,12 +9,14 @@ import {
 } from '@angular/core';
 import { LanguageService } from '@clingrove/i18n';
 import {
+  ClgAlert,
   ClgBadge,
   ClgButton,
   ClgDialogService,
   ClgEmptyState,
   ClgPageHeader,
   ClgProgressBar,
+  ClgSwitch,
 } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -31,89 +33,129 @@ type Entry = Payer | ReferralSource;
  */
 @Component({
   selector: 'app-settings-list-page',
-  imports: [TranslocoPipe, ClgBadge, ClgButton, ClgEmptyState, ClgPageHeader, ClgProgressBar],
+  imports: [
+    TranslocoPipe,
+    ClgAlert,
+    ClgBadge,
+    ClgButton,
+    ClgEmptyState,
+    ClgPageHeader,
+    ClgProgressBar,
+    ClgSwitch,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto flex max-w-4xl flex-col gap-6">
-      <clg-page-header eyebrowKey="admin.eyebrow" [titleKey]="prefix() + '.title'">
-        <button
-          clgButton
-          clgPageHeaderActions
-          variant="primary"
-          type="button"
-          data-testid="add"
-          (click)="add()"
-        >
-          {{ prefix() + '.add' | transloco }}
-        </button>
-      </clg-page-header>
-      <p class="text-sm text-ink-600">{{ prefix() + '.hint' | transloco }}</p>
-      @if (loading()) {
-        <clg-progress-bar />
-      }
-      @if (!loading() && entries().length === 0) {
-        <clg-empty-state [titleKey]="prefix() + '.empty'" />
-      } @else {
-        <ul
-          class="flex flex-col divide-y divide-ink-200 rounded-lg border border-ink-200 bg-surface shadow-sm"
-        >
-          @for (e of entries(); track e.id) {
-            <li class="flex flex-col gap-2 px-4 py-3" data-testid="settings-row">
-              <div class="flex flex-wrap items-center gap-3">
-                <div class="flex flex-1 flex-col">
-                  <span
-                    class="font-medium text-ink-900"
-                    [class.text-ink-400]="!e.active"
-                    data-testid="entry-name"
-                  >
-                    {{ ar() ? e.nameAr : e.nameEn }}
-                  </span>
-                  <span class="text-xs text-ink-600" [attr.lang]="ar() ? 'en' : 'ar'">
-                    {{ ar() ? e.nameEn : e.nameAr }}
-                  </span>
+    <section class="mx-auto flex max-w-screen-2xl flex-col gap-6">
+      <clg-page-header eyebrowKey="admin.eyebrow" [titleKey]="prefix() + '.title'" />
+
+      <div class="flex flex-col gap-4">
+        <div class="flex flex-wrap items-center gap-3" data-testid="list-toolbar">
+          <p class="max-w-2xl flex-1 text-sm text-ink-600">{{ prefix() + '.hint' | transloco }}</p>
+          <button
+            clgButton
+            variant="primary"
+            type="button"
+            class="ms-auto"
+            data-testid="add"
+            (click)="add()"
+          >
+            {{ prefix() + '.add' | transloco }}
+          </button>
+        </div>
+
+        @if (loading() && entries().length === 0) {
+          <ul
+            class="flex flex-col divide-y divide-ink-200 rounded-lg border border-ink-200 bg-surface shadow-sm"
+            aria-hidden="true"
+            data-testid="list-skeleton"
+          >
+            @for (row of skeletonRows; track row) {
+              <li class="flex items-center gap-4 px-4 py-4">
+                <div class="flex flex-1 flex-col gap-2">
+                  <div
+                    class="h-3 w-40 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"
+                  ></div>
+                  <div
+                    class="h-2.5 w-24 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"
+                  ></div>
                 </div>
-                @if (typeOf(e); as type) {
-                  <clg-badge
-                    [tone]="type === 'INSURANCE' ? 'info' : 'neutral'"
-                    data-testid="payer-type"
-                  >
-                    {{ 'admin.payers.types.' + type | transloco }}
-                  </clg-badge>
-                }
-                <button
-                  type="button"
-                  class="text-sm font-medium text-forest-700 hover:underline"
-                  data-testid="edit"
-                  (click)="edit(e)"
-                >
-                  {{ 'admin.actions.edit' | transloco }}
-                </button>
-                <label class="flex items-center gap-2 text-sm text-ink-700">
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    class="size-4 accent-forest-700"
-                    data-testid="active-toggle"
-                    [checked]="e.active"
-                    [disabled]="busy() === e.id"
-                    (change)="toggle(e, $event)"
-                  />
-                  {{ (e.active ? 'admin.status.active' : 'admin.status.inactive') | transloco }}
-                </label>
-              </div>
-              @if (rowErrors()[e.id]; as message) {
-                <p
-                  class="rounded-md border-s-4 border-gold-500 bg-gold-50 px-3 py-2 text-sm text-ink-900"
-                  role="alert"
-                  data-testid="row-error"
-                >
-                  {{ message }}
-                </p>
-              }
-            </li>
+                <div
+                  class="h-6 w-11 animate-pulse rounded-full bg-ink-100 motion-reduce:animate-none"
+                ></div>
+              </li>
+            }
+          </ul>
+        } @else {
+          @if (loading()) {
+            <clg-progress-bar />
           }
-        </ul>
-      }
+          @if (entries().length === 0) {
+            <clg-empty-state [titleKey]="prefix() + '.empty'">
+              <button type="button" clgButton variant="primary" class="mt-2" (click)="add()">
+                {{ prefix() + '.add' | transloco }}
+              </button>
+            </clg-empty-state>
+          } @else {
+            <ul
+              class="flex flex-col divide-y divide-ink-200 overflow-hidden rounded-lg border border-ink-200 bg-surface shadow-sm"
+            >
+              @for (e of entries(); track e.id) {
+                <li
+                  class="relative flex flex-col gap-2 px-4 py-3 transition-colors hover:bg-forest-50/60"
+                  data-testid="settings-row"
+                >
+                  <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <div class="flex min-w-0 flex-1 flex-col">
+                      <!-- The name opens edit; the button covers the whole row. -->
+                      <button
+                        type="button"
+                        class="text-start font-semibold text-forest-800 underline-offset-2 after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:rounded-sm focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-forest-700"
+                        [class.text-ink-600]="!e.active"
+                        [id]="'entry-name-' + e.id"
+                        data-testid="edit"
+                        (click)="edit(e)"
+                      >
+                        <span data-testid="entry-name">{{ ar() ? e.nameAr : e.nameEn }}</span>
+                      </button>
+                      <span class="text-sm text-ink-600" [attr.lang]="ar() ? 'en' : 'ar'">
+                        {{ ar() ? e.nameEn : e.nameAr }}
+                      </span>
+                    </div>
+                    @if (typeOf(e); as type) {
+                      <clg-badge
+                        [tone]="type === 'INSURANCE' ? 'info' : 'neutral'"
+                        data-testid="payer-type"
+                      >
+                        {{ 'admin.payers.types.' + type | transloco }}
+                      </clg-badge>
+                    }
+                    <!-- Above the row button; named "Active" and described by the row's name. -->
+                    <label
+                      class="relative z-10 flex min-h-9 cursor-pointer items-center gap-2 text-sm text-ink-700"
+                    >
+                      <input
+                        type="checkbox"
+                        clgSwitch
+                        data-testid="active-toggle"
+                        [attr.aria-describedby]="'entry-name-' + e.id"
+                        [checked]="e.active"
+                        [disabled]="busy() === e.id"
+                        (change)="toggle(e, $event)"
+                      />
+                      {{ 'admin.status.active' | transloco }}
+                    </label>
+                  </div>
+                  @if (rowErrors()[e.id]; as message) {
+                    <clg-alert class="relative z-10" data-testid="row-error">{{
+                      message
+                    }}</clg-alert>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        }
+      </div>
     </section>
   `,
 })
@@ -133,6 +175,7 @@ export class SettingsListPage implements OnInit {
   protected readonly entries = signal<Entry[]>([]);
   protected readonly busy = signal<string | null>(null);
   protected readonly rowErrors = signal<Readonly<Record<string, string>>>({});
+  protected readonly skeletonRows = [1, 2, 3, 4];
   protected readonly ar = () => this.language.language() === 'ar';
 
   ngOnInit(): void {

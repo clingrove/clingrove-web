@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { ClgButton } from '@clingrove/ui';
+import { ClgAlert, ClgButton } from '@clingrove/ui';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import qrcode from 'qrcode-generator';
 import { Subscription, exhaustMap, takeUntil, timer } from 'rxjs';
@@ -59,11 +59,11 @@ function failedState(reason: ScanSessionView['failureReason']): FailedState {
  */
 @Component({
   selector: 'app-scan-pairing',
-  imports: [TranslocoPipe, ClgButton],
+  imports: [TranslocoPipe, ClgAlert, ClgButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
-      class="flex flex-col items-center gap-3 rounded-md border border-ink-200 bg-paper p-4 text-center"
+      class="flex flex-col items-center gap-3 rounded-lg border border-ink-200 bg-surface p-4 text-center shadow-sm md:p-6"
       data-testid="scan-pairing"
       [attr.aria-busy]="state() === 'creating'"
     >
@@ -72,7 +72,13 @@ function failedState(reason: ScanSessionView['failureReason']): FailedState {
       </h3>
       @switch (state()) {
         @case ('creating') {
-          <p class="text-sm text-ink-600">{{ 'patients.register.scan.creating' | transloco }}</p>
+          <p class="flex items-center gap-2 text-sm text-ink-600">
+            <span
+              class="size-4 shrink-0 animate-spin rounded-full border-2 border-forest-200 border-t-forest-700 motion-reduce:animate-none"
+              aria-hidden="true"
+            ></span>
+            {{ 'patients.register.scan.creating' | transloco }}
+          </p>
         }
         @case ('waiting') {
           <img
@@ -86,18 +92,22 @@ function failedState(reason: ScanSessionView['failureReason']): FailedState {
           </p>
         }
         @case ('processing') {
-          <p class="text-sm text-ink-600" role="status" data-testid="scan-processing">
+          <p
+            class="flex items-center gap-2 text-sm text-ink-600"
+            role="status"
+            data-testid="scan-processing"
+          >
+            <span
+              class="size-4 shrink-0 animate-spin rounded-full border-2 border-forest-200 border-t-forest-700 motion-reduce:animate-none"
+              aria-hidden="true"
+            ></span>
             {{ 'patients.register.scan.processing' | transloco }}
           </p>
         }
         @default {
-          <p
-            class="rounded-md border-s-4 border-gold-500 bg-gold-50 px-3 py-2 text-sm text-ink-900"
-            role="alert"
-            data-testid="scan-problem"
-          >
-            {{ problem() }}
-          </p>
+          <div class="w-full max-w-md text-start" role="alert">
+            <clg-alert tone="warning" data-testid="scan-problem">{{ problem() }}</clg-alert>
+          </div>
           @if (state() !== 'unavailable') {
             <button #retry clgButton type="button" data-testid="scan-retry" (click)="start()">
               {{ 'patients.register.scan.retry' | transloco }}

@@ -87,6 +87,10 @@ describe('RegisterPage', () => {
       // Review → Register.
       expect(testId(h.el, 'review')).not.toBeNull();
       expect(testId(h.el, 'review-identity')?.textContent).not.toContain(ADULT_NID);
+      // The words follow the language (translated in the template, not built once in code).
+      await h.useLanguage('en');
+      expect(testId(h.el, 'review-personal')?.textContent).toContain('Male');
+      expect(testId(h.el, 'review')?.textContent).not.toContain('patients.register.');
       click(h.el, 'register');
       const req = h.backend.expectOne(URL);
       expect(req.request.method).toBe('POST');
@@ -185,6 +189,8 @@ describe('RegisterPage', () => {
       const card = testId(h.el, 'duplicate-card')!;
       expect(card.textContent).toContain(h.t('patients.register.duplicate.title'));
       expect(testId(h.el, 'existing-patient')?.textContent).toContain('0000123-0');
+      // Register is gone: the card's title takes the focus (and is scrolled into view).
+      expect(document.activeElement).toBe(testId(h.el, 'duplicate-title'));
       expect(testId(h.el, 'link-existing')).toBeNull();
       expect(testId(h.el, 'reactivate')).toBeNull();
       expect(testId(h.el, 'register')).toBeNull();

@@ -3,9 +3,14 @@
     "title": "Clingrove",
     "subtitle": "Clinic workspace",
     "direction": "Text direction: left to right",
+    "home": {
+      "title": "Welcome",
+      "hint": "Choose a section from the menu to start."
+    },
     "noAccess": {
       "title": "No access",
-      "message": "You do not have the role this page needs. Log out and sign in with another account."
+      "message": "You do not have the role this page needs. Log out and sign in with another account.",
+      "home": "Go to the start page"
     }
   },
   "menu": {
@@ -34,6 +39,7 @@
     "previous": "Previous",
     "next": "Next",
     "page": "Page {{page}} of {{total}}",
+    "moreActions": "More actions for {{name}}",
     "actions": {
       "save": "Save",
       "cancel": "Cancel",
@@ -56,7 +62,13 @@
     },
     "profile": {
       "title": "Organization profile",
-      "representative": "Authorized representative"
+      "representative": "Authorized representative",
+      "sections": {
+        "registration": "Registration",
+        "organization": "Organization",
+        "license": "Facility license",
+        "contact": "Address and contact"
+      }
     },
     "specialties": {
       "title": "Specialties",
@@ -80,6 +92,11 @@
       "license": {
         "expired": "License expired",
         "expiring": "Expires within 30 days"
+      },
+      "sections": {
+        "center": "Center",
+        "license": "Licenses and registration",
+        "location": "Location and contact"
       }
     },
     "fields": {
@@ -115,7 +132,6 @@
       "edit": "Edit doctor",
       "empty": "No doctors yet",
       "actions": "Actions",
-      "moreActions": "More actions for {{name}}",
       "deactivate": "Deactivate",
       "reactivate": "Reactivate",
       "resendInvite": "Resend invite",
@@ -184,6 +200,11 @@
         "title": "Deactivate doctor",
         "login": "The doctor will no longer be offered for appointments and their login will be disabled.",
         "orgAdmin": "If the doctor is also an Org Admin, their login stays active: only the doctor role is removed, and they keep admin access."
+      },
+      "sections": {
+        "doctor": "Doctor",
+        "license": "Syndicate and license",
+        "contact": "Login and contact"
       }
     },
     "staff": {
@@ -395,6 +416,7 @@
   },
   "patients": {
     "eyebrow": "Reception",
+    "listEyebrow": "Clinic",
     "title": "Patients",
     "search": {
       "by": "Search by",
@@ -407,7 +429,9 @@
         "mrn": "MRN",
         "name": "Arabic name",
         "passport": "Passport"
-      }
+      },
+      "start": "Search for a patient by National ID, passport, MRN, mobile or Arabic name.",
+      "count": "Patients: {{count}}"
     },
     "fields": {
       "nationalId": "National ID",
@@ -438,6 +462,7 @@
       "title": "New provisional patient",
       "intro": "For a phone booking: the patient completes registration at the desk.",
       "save": "Create",
+      "creating": "Creating…",
       "created": "Provisional patient created.",
       "chooseCenter": "Choose a center",
       "centerOption": "Center {{n}} · {{id}}",
@@ -610,6 +635,7 @@
     "detail": {
       "eyebrow": "Patient",
       "back": "← Back to patients",
+      "age": "{{n}} years",
       "tabsLabel": "Patient record",
       "tabs": {
         "demographics": "Demographics",
@@ -653,6 +679,7 @@
         "dateOfDeath": "Date of death",
         "confirmingDoctor": "Confirming doctor",
         "note": "Note (e.g. the written request's reference)",
+        "noteHint": "Required, up to 500 characters.",
         "save": "Set inactive",
         "done": "Patient set inactive.",
         "noDoctors": "No active doctors in the organization. Ask your organization admin.",
@@ -664,6 +691,9 @@
       "print": "Print",
       "hint": "One A5 page per center you work at. Put it where patients wait.",
       "empty": "You have no active centers with a check-in QR.",
+      "emptyHint": "Ask your admin to turn on check-in for your center.",
+      "preview": "Print preview",
+      "pages": "{{n}} pages · A5",
       "qrAlt": "Check-in QR code of {{center}}",
       "sheet": {
         "title": "Self check-in",
@@ -685,6 +715,7 @@
     "take": "Take photo",
     "retake": "Retake",
     "use": "Use this photo",
+    "ready": "Ready",
     "frameLabel": "Outline of an ID card: hold the phone so the card fills it",
     "hints": {
       "flat": "Card flat on a dark surface",
@@ -703,6 +734,7 @@
     },
     "send": "Send to the desk",
     "sending": "Sending…",
+    "progress": "{{n}} of 2 photos ready",
     "doneTitle": "Sent",
     "doneText": "The photos were sent and are not kept on this phone. Continue on the desk screen.",
     "invalidLink": "This scan link is not valid. Scan the QR code on the desk screen again.",

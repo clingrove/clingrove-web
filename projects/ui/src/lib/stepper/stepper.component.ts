@@ -21,7 +21,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
         @for (step of steps; track $index; let i = $index; let last = $last) {
           @let current = selectedIndex === i;
           @let done = step.completed && !current;
-          <li class="flex shrink-0 items-center gap-2" [class.flex-1]="!last">
+          <li class="flex shrink-0 items-center gap-2" role="presentation" [class.flex-1]="!last">
             <button
               type="button"
               role="tab"

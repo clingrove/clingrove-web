@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ClgDialogService } from '@clingrove/ui';
+import { TranslocoService } from '@jsverse/transloco';
 import { Router } from '@angular/router';
 import { of } from 'rxjs';
 
@@ -79,6 +80,13 @@ describe('PatientsPage', () => {
     expect(sessionStorage.length).toBe(storage.session);
     expect(h.el.querySelector('[data-testid="no-results"]')).not.toBeNull();
     h.backend.verify();
+  });
+
+  it('uses a role-neutral eyebrow (doctors use this page too)', async () => {
+    const h = await render();
+    const eyebrow = h.el.querySelector('[data-testid="page-header-eyebrow"]')?.textContent ?? '';
+    expect(eyebrow).not.toContain('patients.');
+    expect(eyebrow.trim()).toBe(TestBed.inject(TranslocoService).translate('patients.listEyebrow'));
   });
 
   it('asks for a value instead of sending an empty search', async () => {

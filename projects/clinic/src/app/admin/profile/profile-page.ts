@@ -15,6 +15,7 @@ import {
   ClgInput,
   ClgPhoneInput,
   ClgProgressBar,
+  ClgSectionCard,
   ClgSelect,
   ClgPageHeader,
   ClgSelectOption,
@@ -56,178 +57,204 @@ const required = (max: number) => [Validators.required, Validators.maxLength(max
     ClgInput,
     ClgPhoneInput,
     ClgProgressBar,
+    ClgSectionCard,
     ClgSelect,
     ClgPageHeader,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto flex max-w-4xl flex-col gap-6">
+    <section class="mx-auto flex max-w-screen-2xl flex-col gap-6">
       <clg-page-header eyebrowKey="admin.eyebrow" titleKey="admin.profile.title" />
-      @if (loading()) {
-        <clg-progress-bar />
-      }
       @if (profile(); as p) {
-        <dl
-          class="grid gap-4 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm sm:grid-cols-3"
-          data-testid="read-only"
-        >
-          <div>
-            <dt class="text-xs font-medium text-ink-600">
-              {{ 'admin.fields.commercialRegistrationNo' | transloco }}
-            </dt>
-            <dd class="font-medium" dir="ltr">{{ p.commercialRegistrationNo }}</dd>
-          </div>
-          <div>
-            <dt class="text-xs font-medium text-ink-600">
-              {{ 'admin.fields.subscriptionPlan' | transloco }}
-            </dt>
-            <dd class="font-medium">{{ 'admin.plan.' + p.subscriptionPlan | transloco }}</dd>
-          </div>
-          <div>
-            <dt class="text-xs font-medium text-ink-600">
-              {{ 'admin.fields.status' | transloco }}
-            </dt>
-            <dd>
-              <clg-badge [tone]="p.status === 'ACTIVE' ? 'success' : 'danger'">
-                {{ 'admin.orgStatus.' + p.status | transloco }}
-              </clg-badge>
-            </dd>
-          </div>
-        </dl>
+        @if (loading()) {
+          <clg-progress-bar />
+        }
+        <!-- Set by the platform: shown, never edited here. -->
+        <clg-section-card titleKey="admin.profile.sections.registration">
+          <dl
+            class="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+            data-testid="read-only"
+          >
+            <div class="flex flex-col gap-1">
+              <dt class="text-sm text-ink-600">
+                {{ 'admin.fields.commercialRegistrationNo' | transloco }}
+              </dt>
+              <dd class="font-medium text-ink-900">
+                <span dir="ltr">{{ p.commercialRegistrationNo }}</span>
+              </dd>
+            </div>
+            <div class="flex flex-col gap-1">
+              <dt class="text-sm text-ink-600">
+                {{ 'admin.fields.subscriptionPlan' | transloco }}
+              </dt>
+              <dd class="font-medium text-ink-900">
+                {{ 'admin.plan.' + p.subscriptionPlan | transloco }}
+              </dd>
+            </div>
+            <div class="flex flex-col items-start gap-1">
+              <dt class="text-sm text-ink-600">{{ 'admin.fields.status' | transloco }}</dt>
+              <dd>
+                <clg-badge [tone]="p.status === 'ACTIVE' ? 'success' : 'danger'">
+                  {{ 'admin.orgStatus.' + p.status | transloco }}
+                </clg-badge>
+              </dd>
+            </div>
+          </dl>
+        </clg-section-card>
 
-        <form
-          class="flex flex-col gap-6 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm md:p-6"
-          [formGroup]="form"
-          (ngSubmit)="save()"
-          novalidate
-        >
+        <form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="save()" novalidate>
           @let f = form.controls;
-          <clg-bilingual-field
-            labelKey="admin.fields.legalName"
-            arField="legalNameAr"
-            enField="legalNameEn"
-            [ar]="f.legalNameAr"
-            [en]="f.legalNameEn"
-          />
-          <div class="grid gap-4 sm:grid-cols-3">
-            <clg-input
-              labelKey="admin.fields.taxRegistrationNo"
-              field="taxRegistrationNo"
-              dir="ltr"
-              inputmode="numeric"
-              formControlName="taxRegistrationNo"
-              [error]="f.taxRegistrationNo | clgControlError"
-            />
-            <clg-input
-              labelKey="admin.fields.etaActivityCode"
-              field="etaActivityCode"
-              dir="ltr"
-              inputmode="numeric"
-              formControlName="etaActivityCode"
-              [error]="f.etaActivityCode | clgControlError"
-            />
-            <clg-select
-              labelKey="admin.fields.defaultLocale"
-              field="defaultLocale"
-              [options]="localeOptions"
-              formControlName="defaultLocale"
-            />
-            <clg-input
-              labelKey="admin.fields.facilityLicenseType"
-              field="facilityLicenseType"
-              formControlName="facilityLicenseType"
-              [error]="f.facilityLicenseType | clgControlError"
-            />
-            <clg-input
-              labelKey="admin.fields.facilityLicenseNo"
-              field="facilityLicenseNo"
-              dir="ltr"
-              formControlName="facilityLicenseNo"
-              [error]="f.facilityLicenseNo | clgControlError"
-            />
-            <clg-input
-              type="date"
-              labelKey="admin.fields.facilityLicenseExpiry"
-              field="facilityLicenseExpiry"
-              formControlName="facilityLicenseExpiry"
-              [error]="f.facilityLicenseExpiry | clgControlError"
-            />
-            <clg-select
-              labelKey="admin.fields.governorate"
-              placeholderKey="admin.choose"
-              field="governorateCode"
-              [options]="governorateOptions()"
-              formControlName="governorateCode"
-              [error]="f.governorateCode | clgControlError"
-            />
-            <clg-input
-              labelKey="admin.fields.city"
-              field="city"
-              formControlName="city"
-              [error]="f.city | clgControlError"
-            />
-            <clg-input
-              labelKey="admin.fields.address"
-              field="address"
-              formControlName="address"
-              [error]="f.address | clgControlError"
-            />
-            <clg-phone-input
-              kind="any"
-              labelKey="admin.fields.phone"
-              field="phone"
-              [control]="f.phone"
-            />
-            <clg-input
-              type="email"
-              dir="ltr"
-              labelKey="admin.fields.email"
-              field="email"
-              formControlName="email"
-              [error]="f.email | clgControlError"
-            />
-          </div>
 
-          <fieldset class="flex flex-col gap-4" [formGroup]="f.representative">
-            @let r = f.representative.controls;
-            <legend class="mb-1">
-              <h3 class="text-lg">{{ 'admin.profile.representative' | transloco }}</h3>
-            </legend>
-            <clg-bilingual-field
-              labelKey="admin.fields.representativeName"
-              arField="representative.nameAr"
-              enField="representative.nameEn"
-              [ar]="r.nameAr"
-              [en]="r.nameEn"
-            />
-            <div class="grid gap-4 sm:grid-cols-3">
+          <clg-section-card titleKey="admin.profile.sections.organization">
+            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <clg-bilingual-field
+                class="md:col-span-2"
+                labelKey="admin.fields.legalName"
+                arField="legalNameAr"
+                enField="legalNameEn"
+                [ar]="f.legalNameAr"
+                [en]="f.legalNameEn"
+              />
+            </div>
+            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               <clg-input
-                labelKey="admin.fields.representativeTitle"
-                field="representative.title"
-                formControlName="title"
-                [error]="r.title | clgControlError"
+                labelKey="admin.fields.taxRegistrationNo"
+                field="taxRegistrationNo"
+                dir="ltr"
+                inputmode="numeric"
+                formControlName="taxRegistrationNo"
+                [error]="f.taxRegistrationNo | clgControlError"
+              />
+              <clg-input
+                labelKey="admin.fields.etaActivityCode"
+                field="etaActivityCode"
+                dir="ltr"
+                inputmode="numeric"
+                formControlName="etaActivityCode"
+                [error]="f.etaActivityCode | clgControlError"
+              />
+              <clg-select
+                labelKey="admin.fields.defaultLocale"
+                field="defaultLocale"
+                [options]="localeOptions"
+                formControlName="defaultLocale"
+              />
+            </div>
+          </clg-section-card>
+
+          <clg-section-card titleKey="admin.profile.sections.license">
+            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <clg-input
+                labelKey="admin.fields.facilityLicenseType"
+                field="facilityLicenseType"
+                formControlName="facilityLicenseType"
+                [error]="f.facilityLicenseType | clgControlError"
+              />
+              <clg-input
+                labelKey="admin.fields.facilityLicenseNo"
+                field="facilityLicenseNo"
+                dir="ltr"
+                formControlName="facilityLicenseNo"
+                [error]="f.facilityLicenseNo | clgControlError"
+              />
+              <clg-input
+                type="date"
+                labelKey="admin.fields.facilityLicenseExpiry"
+                field="facilityLicenseExpiry"
+                formControlName="facilityLicenseExpiry"
+                [error]="f.facilityLicenseExpiry | clgControlError"
+              />
+            </div>
+          </clg-section-card>
+
+          <clg-section-card titleKey="admin.profile.sections.contact">
+            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <clg-select
+                labelKey="admin.fields.governorate"
+                placeholderKey="admin.choose"
+                field="governorateCode"
+                [options]="governorateOptions()"
+                formControlName="governorateCode"
+                [error]="f.governorateCode | clgControlError"
+              />
+              <clg-input
+                labelKey="admin.fields.city"
+                field="city"
+                formControlName="city"
+                [error]="f.city | clgControlError"
+              />
+              <clg-input
+                class="md:col-span-2"
+                labelKey="admin.fields.address"
+                field="address"
+                formControlName="address"
+                [error]="f.address | clgControlError"
               />
               <clg-phone-input
-                labelKey="admin.fields.mobile"
-                field="representative.mobile"
-                [control]="r.mobile"
+                kind="any"
+                labelKey="admin.fields.phone"
+                field="phone"
+                [control]="f.phone"
               />
               <clg-input
                 type="email"
                 dir="ltr"
-                labelKey="admin.fields.emailOptional"
-                field="representative.email"
+                labelKey="admin.fields.email"
+                field="email"
                 formControlName="email"
-                [error]="r.email | clgControlError"
+                [error]="f.email | clgControlError"
               />
             </div>
-          </fieldset>
+          </clg-section-card>
 
-          <div class="flex items-center gap-3 border-t border-ink-200 pt-4">
+          <clg-section-card titleKey="admin.profile.representative">
+            <fieldset class="flex flex-col gap-4" [formGroup]="f.representative">
+              @let r = f.representative.controls;
+              <!-- The section card shows the title; the legend still names the group. -->
+              <legend class="sr-only">{{ 'admin.profile.representative' | transloco }}</legend>
+              <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <clg-bilingual-field
+                  class="md:col-span-2"
+                  labelKey="admin.fields.representativeName"
+                  arField="representative.nameAr"
+                  enField="representative.nameEn"
+                  [ar]="r.nameAr"
+                  [en]="r.nameEn"
+                />
+              </div>
+              <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <clg-input
+                  labelKey="admin.fields.representativeTitle"
+                  field="representative.title"
+                  formControlName="title"
+                  [error]="r.title | clgControlError"
+                />
+                <clg-phone-input
+                  labelKey="admin.fields.mobile"
+                  field="representative.mobile"
+                  [control]="r.mobile"
+                />
+                <clg-input
+                  type="email"
+                  dir="ltr"
+                  labelKey="admin.fields.emailOptional"
+                  field="representative.email"
+                  formControlName="email"
+                  [error]="r.email | clgControlError"
+                />
+              </div>
+            </fieldset>
+          </clg-section-card>
+
+          <!-- Stays in view at the bottom of a long form. -->
+          <div
+            class="sticky bottom-0 z-10 mt-2 flex items-center border-t border-ink-200 bg-paper py-4"
+          >
             <button
               clgButton
               variant="primary"
               type="submit"
+              class="ms-auto"
               data-testid="save"
               [disabled]="saving()"
             >
@@ -235,6 +262,26 @@ const required = (max: number) => [Validators.required, Validators.maxLength(max
             </button>
           </div>
         </form>
+      } @else if (loading()) {
+        <div class="flex flex-col gap-4" aria-hidden="true" data-testid="profile-skeleton">
+          @for (card of skeletonCards; track card) {
+            <div class="overflow-hidden rounded-lg border border-ink-200 bg-surface shadow-sm">
+              <div class="h-12 border-b border-ink-200 bg-ink-50"></div>
+              <div class="grid gap-4 p-6 md:grid-cols-3">
+                @for (field of [1, 2, 3]; track field) {
+                  <div class="flex flex-col gap-2">
+                    <div
+                      class="h-3 w-24 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"
+                    ></div>
+                    <div
+                      class="h-9 animate-pulse rounded-md bg-ink-100 motion-reduce:animate-none"
+                    ></div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
       }
     </section>
   `,
@@ -252,6 +299,7 @@ export class ProfilePage {
   private readonly governorates = signal<GovernorateItem[]>([]);
   private etag = '';
 
+  protected readonly skeletonCards = [1, 2, 3];
   protected readonly localeOptions: ClgSelectOption[] = [
     { value: 'ar', label: 'العربية' },
     { value: 'en', label: 'English' },

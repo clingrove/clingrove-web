@@ -1,7 +1,16 @@
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { ConnectedPosition } from '@angular/cdk/overlay';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@clingrove/i18n';
-import { ClgBadge, ClgButton, ClgEmptyState, ClgPageHeader, ClgProgressBar } from '@clingrove/ui';
+import {
+  ClgAlert,
+  ClgBadge,
+  ClgButton,
+  ClgEmptyState,
+  ClgPageHeader,
+  ClgProgressBar,
+} from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { AdminCentersApi } from '../admin-api';
@@ -18,6 +27,10 @@ const PAGE_SIZE = 20;
   imports: [
     TranslocoPipe,
     RouterLink,
+    CdkMenu,
+    CdkMenuItem,
+    CdkMenuTrigger,
+    ClgAlert,
     ClgBadge,
     ClgButton,
     ClgEmptyState,
@@ -27,111 +40,179 @@ const PAGE_SIZE = 20;
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto flex max-w-5xl flex-col gap-6">
-      <clg-page-header eyebrowKey="admin.eyebrow" titleKey="admin.centers.title">
-        <a
-          clgButton
-          clgPageHeaderActions
-          variant="primary"
-          routerLink="new"
-          data-testid="new-center"
-        >
+    <section class="mx-auto flex max-w-screen-2xl flex-col gap-6">
+      <clg-page-header eyebrowKey="admin.eyebrow" titleKey="admin.centers.title" />
+
+      <div class="flex flex-wrap items-center gap-3" data-testid="list-toolbar">
+        <a clgButton variant="primary" class="ms-auto" routerLink="new" data-testid="new-center">
           {{ 'admin.centers.new' | transloco }}
         </a>
-      </clg-page-header>
-      @if (loading()) {
-        <clg-progress-bar />
-      }
-      @if (!loading() && centers().length === 0) {
-        <clg-empty-state titleKey="admin.centers.empty" />
-      } @else {
-        <ul class="flex flex-col gap-3">
-          @for (c of centers(); track c.id) {
+      </div>
+
+      @if (loading() && centers().length === 0) {
+        <ul class="grid gap-4 xl:grid-cols-2" aria-hidden="true" data-testid="list-skeleton">
+          @for (row of skeletonRows; track row) {
             <li
-              class="flex flex-col gap-3 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm"
-              [class.opacity-70]="!c.active"
-              data-testid="center-row"
+              class="flex flex-col gap-4 rounded-lg border border-ink-200 bg-surface p-5 shadow-sm"
             >
-              <div class="flex flex-wrap items-start gap-3">
-                <div class="flex flex-1 flex-col gap-0.5">
-                  <h3 class="text-lg leading-snug">{{ name(c) }}</h3>
-                  <span class="text-sm text-ink-600">
-                    {{ name(c.governorate) }} · {{ c.city }}
-                  </span>
-                </div>
-                <clg-badge [tone]="c.active ? 'success' : 'neutral'" data-testid="center-status">
-                  {{ (c.active ? 'admin.status.active' : 'admin.status.inactive') | transloco }}
-                </clg-badge>
-                <a
-                  class="text-sm font-medium text-forest-700 hover:underline"
-                  data-testid="edit-center"
-                  [routerLink]="c.id"
-                >
-                  {{ 'admin.actions.edit' | transloco }}
-                </a>
-                <button
-                  type="button"
-                  class="text-sm font-medium hover:underline"
-                  [class]="c.active ? 'text-danger-700' : 'text-forest-700'"
-                  data-testid="toggle-center"
-                  [disabled]="busy() === c.id"
-                  (click)="toggle(c)"
-                >
-                  {{
-                    (c.active ? 'admin.centers.deactivate' : 'admin.centers.reactivate') | transloco
-                  }}
-                </button>
-              </div>
-              <div class="flex flex-wrap items-center gap-2 text-sm text-ink-700">
-                <span>{{ 'admin.fields.mohLicenseExpiry' | transloco }}:</span>
-                <span>{{ day(c.mohLicenseExpiry) }}</span>
-                <app-license-badge [expiry]="c.mohLicenseExpiry" [expired]="c.licenseExpired" />
-              </div>
-              <ul
-                class="flex flex-wrap gap-2"
-                [attr.aria-label]="'admin.fields.centerSpecialties' | transloco"
-              >
-                @for (s of c.specialties; track s.id) {
-                  <li data-testid="specialty-chip">
-                    <clg-badge
-                      [tone]="s.active ? 'info' : 'neutral'"
-                      [class.line-through]="!s.active"
-                    >
-                      {{ name(s) }}
-                    </clg-badge>
-                  </li>
-                }
-              </ul>
-              @if (rowErrors()[c.id]; as message) {
-                <p
-                  class="rounded-md border-s-4 border-gold-500 bg-gold-50 px-3 py-2 text-sm text-ink-900"
-                  role="alert"
-                  data-testid="row-error"
-                >
-                  {{ message }}
-                </p>
-              }
+              <div
+                class="h-4 w-48 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"
+              ></div>
+              <div
+                class="h-3 w-32 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"
+              ></div>
+              <div
+                class="h-3 w-64 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"
+              ></div>
             </li>
           }
         </ul>
-        @if (totalPages() > 1) {
-          <nav class="flex items-center justify-center gap-3 text-sm">
-            <button clgButton type="button" [disabled]="page() === 0" (click)="go(page() - 1)">
-              {{ 'admin.previous' | transloco }}
-            </button>
-            <span>{{ 'admin.page' | transloco: { page: page() + 1, total: totalPages() } }}</span>
-            <button
-              clgButton
-              type="button"
-              [disabled]="page() + 1 >= totalPages()"
-              (click)="go(page() + 1)"
-            >
-              {{ 'admin.next' | transloco }}
-            </button>
-          </nav>
+      } @else {
+        @if (loading()) {
+          <clg-progress-bar />
+        }
+        @if (centers().length === 0) {
+          <clg-empty-state titleKey="admin.centers.empty">
+            <a clgButton variant="primary" class="mt-2" routerLink="new">
+              {{ 'admin.centers.new' | transloco }}
+            </a>
+          </clg-empty-state>
+        } @else {
+          <ul class="grid items-start gap-4 xl:grid-cols-2">
+            @for (c of centers(); track c.id) {
+              <li
+                class="relative flex flex-col rounded-lg border border-ink-200 bg-surface shadow-sm transition-colors hover:border-forest-300"
+                data-testid="center-row"
+              >
+                <div class="flex items-start gap-3 p-4 pb-3 md:px-5">
+                  <div class="flex min-w-0 flex-1 flex-col gap-1">
+                    <h3>
+                      <!-- The name opens Edit; the link covers the whole card. -->
+                      <a
+                        class="text-lg leading-snug font-semibold text-forest-800 underline-offset-2 after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:rounded-lg focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-forest-700"
+                        [class.text-ink-600]="!c.active"
+                        data-testid="edit-center"
+                        [routerLink]="c.id"
+                        >{{ name(c) }}</a
+                      >
+                    </h3>
+                    <span class="text-sm text-ink-600">
+                      {{ name(c.governorate) }} · {{ c.city }}
+                    </span>
+                  </div>
+                  <clg-badge
+                    class="mt-1"
+                    [tone]="c.active ? 'success' : 'neutral'"
+                    data-testid="center-status"
+                  >
+                    {{ (c.active ? 'admin.status.active' : 'admin.status.inactive') | transloco }}
+                  </clg-badge>
+                  <!-- Above the card link, so it opens its own menu. -->
+                  <button
+                    type="button"
+                    class="relative z-10 -my-1 inline-flex size-9 shrink-0 items-center justify-center rounded-md text-ink-600 transition-colors hover:bg-ink-100 hover:text-ink-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700 aria-expanded:bg-ink-100"
+                    data-testid="row-actions"
+                    [attr.aria-label]="'admin.moreActions' | transloco: { name: name(c) }"
+                    [cdkMenuTriggerFor]="rowMenu"
+                    [cdkMenuTriggerData]="{ $implicit: c.id }"
+                    [cdkMenuPosition]="menuPosition"
+                  >
+                    <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                      <path
+                        d="M3 10a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0Zm5.5 0a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0ZM15.5 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"
+                      />
+                    </svg>
+                  </button>
+                </div>
+
+                <dl class="flex flex-col gap-3 border-t border-ink-200 px-4 py-3 text-sm md:px-5">
+                  <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <dt class="w-32 shrink-0 text-ink-600">
+                      {{ 'admin.fields.mohLicenseExpiry' | transloco }}
+                    </dt>
+                    <dd class="flex flex-wrap items-center gap-2 font-medium text-ink-900">
+                      <span>{{ day(c.mohLicenseExpiry) }}</span>
+                      <app-license-badge
+                        [expiry]="c.mohLicenseExpiry"
+                        [expired]="c.licenseExpired"
+                      />
+                    </dd>
+                  </div>
+                  <div class="flex flex-wrap items-start gap-x-3 gap-y-1">
+                    <dt class="w-32 shrink-0 pt-0.5 text-ink-600">
+                      {{ 'admin.fields.centerSpecialties' | transloco }}
+                    </dt>
+                    <dd class="min-w-0 flex-1">
+                      <ul class="flex flex-wrap gap-1.5">
+                        @for (s of c.specialties; track s.id) {
+                          <li data-testid="specialty-chip">
+                            <clg-badge
+                              [tone]="s.active ? 'info' : 'neutral'"
+                              [class.line-through]="!s.active"
+                            >
+                              {{ name(s) }}
+                            </clg-badge>
+                          </li>
+                        } @empty {
+                          <li class="text-ink-500">—</li>
+                        }
+                      </ul>
+                    </dd>
+                  </div>
+                </dl>
+
+                @if (rowErrors()[c.id]; as message) {
+                  <div class="relative z-10 px-4 pb-4 md:px-5">
+                    <clg-alert data-testid="row-error">{{ message }}</clg-alert>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+
+          @if (totalPages() > 1) {
+            <nav class="flex items-center justify-end gap-3 text-sm">
+              <button clgButton type="button" [disabled]="page() === 0" (click)="go(page() - 1)">
+                {{ 'admin.previous' | transloco }}
+              </button>
+              <span>{{ 'admin.page' | transloco: { page: page() + 1, total: totalPages() } }}</span>
+              <button
+                clgButton
+                type="button"
+                [disabled]="page() + 1 >= totalPages()"
+                (click)="go(page() + 1)"
+              >
+                {{ 'admin.next' | transloco }}
+              </button>
+            </nav>
+          }
         }
       }
     </section>
+
+    <!-- Gets the center id only: the menu reads the current center each time it opens. -->
+    <ng-template #rowMenu let-id>
+      @if (rowById(id); as c) {
+        <div
+          cdkMenu
+          class="flex w-56 flex-col rounded-lg border border-ink-200 bg-surface p-1.5 shadow-lg"
+          data-testid="row-menu"
+        >
+          <button
+            type="button"
+            cdkMenuItem
+            class="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-start text-sm outline-none hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+            [class.text-danger-700]="c.active"
+            [class.text-ink-800]="!c.active"
+            data-testid="toggle-center"
+            [cdkMenuItemDisabled]="busy() === c.id"
+            (cdkMenuItemTriggered)="toggle(c)"
+          >
+            {{ (c.active ? 'admin.centers.deactivate' : 'admin.centers.reactivate') | transloco }}
+          </button>
+        </div>
+      }
+    </ng-template>
   `,
 })
 export class CentersPage {
@@ -147,6 +228,16 @@ export class CentersPage {
   /** Messages under a row, e.g. center.has-active-doctors (R-5). */
   protected readonly rowErrors = signal<Readonly<Record<string, string>>>({});
   private readonly lang = computed(() => this.language.language());
+  protected readonly skeletonRows = [1, 2, 3, 4];
+  /** The card menu opens under its button, aligned to the end edge. */
+  protected readonly menuPosition: ConnectedPosition[] = [
+    { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 4 },
+    { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -4 },
+  ];
+
+  protected rowById(id: string): Center | undefined {
+    return this.centers().find((c) => c.id === id);
+  }
 
   constructor() {
     this.load();

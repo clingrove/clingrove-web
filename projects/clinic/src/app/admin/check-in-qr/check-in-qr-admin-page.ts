@@ -2,6 +2,7 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { LanguageService } from '@clingrove/i18n';
 import {
+  ClgAlert,
   ClgBadge,
   ClgButton,
   ClgDialog,
@@ -30,7 +31,9 @@ interface RotateData {
   template: `
     <clg-dialog titleKey="admin.checkInQr.rotateDialog.title">
       <div class="flex flex-col gap-2">
-        <p class="font-medium text-ink-900">{{ data.name }}</p>
+        <p class="text-xs font-semibold tracking-wider text-forest-700 uppercase" dir="auto">
+          {{ data.name }}
+        </p>
         <p>{{ 'admin.checkInQr.rotateDialog.body' | transloco }}</p>
       </div>
       <ng-container clgDialogActions>
@@ -61,62 +64,90 @@ export class RotateQrDialog {
  */
 @Component({
   selector: 'app-check-in-qr-admin-page',
-  imports: [TranslocoPipe, ClgBadge, ClgButton, ClgEmptyState, ClgPageHeader, ClgProgressBar],
+  imports: [
+    TranslocoPipe,
+    ClgAlert,
+    ClgBadge,
+    ClgButton,
+    ClgEmptyState,
+    ClgPageHeader,
+    ClgProgressBar,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto flex max-w-4xl flex-col gap-6">
+    <section class="mx-auto flex max-w-screen-2xl flex-col gap-6">
       <clg-page-header eyebrowKey="admin.eyebrow" titleKey="admin.checkInQr.title" />
-      <p class="text-sm text-ink-600">{{ 'admin.checkInQr.hint' | transloco }}</p>
-      @if (loading()) {
-        <clg-progress-bar />
-      }
-      @if (!loading() && centers().length === 0) {
-        <clg-empty-state titleKey="admin.checkInQr.empty" />
-      } @else {
-        <ul
-          class="flex flex-col divide-y divide-ink-200 rounded-lg border border-ink-200 bg-surface shadow-sm"
-        >
-          @for (c of centers(); track c.id) {
-            <li class="flex flex-col gap-2 px-4 py-3" data-testid="qr-center-row">
-              <div class="flex flex-wrap items-center gap-3">
-                <span class="flex-1 font-medium text-ink-900" [class.text-ink-400]="!c.active">
-                  {{ name(c) }}
-                </span>
-                <clg-badge [tone]="c.active ? 'success' : 'neutral'">
-                  {{ (c.active ? 'admin.status.active' : 'admin.status.inactive') | transloco }}
-                </clg-badge>
-                <button
-                  clgButton
-                  type="button"
-                  data-testid="rotate"
-                  [disabled]="busy() === c.id"
-                  (click)="rotate(c)"
-                >
-                  {{ 'admin.checkInQr.rotate' | transloco }}
-                </button>
-              </div>
-              @if (rotated()[c.id]; as version) {
-                <p
-                  class="rounded-md border-s-4 border-forest-500 bg-forest-50 px-3 py-2 text-sm text-forest-900"
-                  role="status"
-                  data-testid="rotated"
-                >
-                  {{ 'admin.checkInQr.rotated' | transloco: { version } }}
-                </p>
-              }
-              @if (rowErrors()[c.id]; as message) {
-                <p
-                  class="rounded-md border-s-4 border-gold-500 bg-gold-50 px-3 py-2 text-sm text-ink-900"
-                  role="alert"
-                  data-testid="row-error"
-                >
-                  {{ message }}
-                </p>
-              }
-            </li>
+
+      <div class="flex flex-col gap-4">
+        <p class="max-w-3xl text-sm text-ink-600">{{ 'admin.checkInQr.hint' | transloco }}</p>
+
+        @if (loading() && centers().length === 0) {
+          <ul
+            class="flex flex-col divide-y divide-ink-200 rounded-lg border border-ink-200 bg-surface shadow-sm"
+            aria-hidden="true"
+            data-testid="list-skeleton"
+          >
+            @for (row of skeletonRows; track row) {
+              <li class="flex items-center gap-4 px-4 py-4">
+                <div
+                  class="h-3 w-40 flex-1 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"
+                ></div>
+                <div
+                  class="h-9 w-28 animate-pulse rounded-md bg-ink-100 motion-reduce:animate-none"
+                ></div>
+              </li>
+            }
+          </ul>
+        } @else {
+          @if (loading()) {
+            <clg-progress-bar />
           }
-        </ul>
-      }
+          @if (centers().length === 0) {
+            <clg-empty-state titleKey="admin.checkInQr.empty" />
+          } @else {
+            <ul
+              class="flex flex-col divide-y divide-ink-200 rounded-lg border border-ink-200 bg-surface shadow-sm"
+            >
+              @for (c of centers(); track c.id) {
+                <li class="flex flex-col gap-2 px-4 py-3" data-testid="qr-center-row">
+                  <div class="flex flex-wrap items-center gap-3">
+                    <span
+                      class="flex-1 font-medium"
+                      [class.text-ink-900]="c.active"
+                      [class.text-ink-600]="!c.active"
+                      [id]="'qr-center-' + c.id"
+                    >
+                      {{ name(c) }}
+                    </span>
+                    <clg-badge [tone]="c.active ? 'success' : 'neutral'">
+                      {{ (c.active ? 'admin.status.active' : 'admin.status.inactive') | transloco }}
+                    </clg-badge>
+                    <!-- Described by the center's name: "Rotate QR, C0 Main". -->
+                    <button
+                      clgButton
+                      type="button"
+                      data-testid="rotate"
+                      [attr.aria-describedby]="'qr-center-' + c.id"
+                      [disabled]="busy() === c.id"
+                      (click)="rotate(c)"
+                    >
+                      {{ 'admin.checkInQr.rotate' | transloco }}
+                    </button>
+                  </div>
+                  @if (rotated()[c.id]; as version) {
+                    <clg-alert tone="success" data-testid="rotated">
+                      {{ 'admin.checkInQr.rotated' | transloco: { version } }}
+                    </clg-alert>
+                  }
+                  @if (rowErrors()[c.id]; as message) {
+                    <clg-alert data-testid="row-error">{{ message }}</clg-alert>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        }
+      </div>
     </section>
   `,
 })
@@ -127,6 +158,7 @@ export class CheckInQrAdminPage {
   private readonly dialogs = inject(ClgDialogService);
   private readonly language = inject(LanguageService);
 
+  protected readonly skeletonRows = [1, 2, 3];
   protected readonly loading = signal(true);
   protected readonly centers = signal<Center[]>([]);
   protected readonly busy = signal<string | null>(null);

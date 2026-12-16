@@ -16,6 +16,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
       </span>
       <button
         clgButton
+        class="min-h-11"
         variant="ghost"
         type="button"
         data-testid="language"
@@ -24,7 +25,11 @@ import { TranslocoPipe } from '@jsverse/transloco';
         {{ 'common.language.switch' | transloco }}
       </button>
     </header>
-    <main class="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-6">
+    <!-- Phone page: every control is at least 44px tall, and fields use 16px text so iOS does
+         not zoom in when one is focused. -->
+    <main
+      class="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-6 [&_button]:min-h-11 [&_input:not([type=checkbox])]:min-h-11 [&_input]:text-base [&_select]:min-h-11 [&_select]:text-base"
+    >
       <ng-content />
     </main>
   `,

@@ -84,6 +84,20 @@ describe('ScanPage', () => {
     expect((h.byId('scan-send') as HTMLButtonElement).disabled).toBeFalse();
   });
 
+  it('marks each used side Ready and counts them above Send', async () => {
+    const h = await setUp();
+    const progress = () => h.byId('progress')?.textContent?.trim() ?? '';
+    expect(progress()).toContain('0');
+    expect(progress()).not.toContain('scan.');
+    expect(h.byId('ready-front')).toBeNull();
+    await h.pick('front');
+    expect(h.byId('ready-front')?.textContent?.trim()).toBe(h.t('scan.ready'));
+    expect(progress()).toContain('1');
+    await h.pick('back');
+    expect(h.byId('ready-back')).not.toBeNull();
+    expect(progress()).toContain('2');
+  });
+
   it('shows a card-shaped outline with the framing hints before each photo', async () => {
     const h = await setUp();
     for (const side of ['front', 'back']) {

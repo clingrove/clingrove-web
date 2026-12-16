@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { LanguageService } from '@clingrove/i18n';
-import { ClgButton, ClgLogo, errorKey, problemDetailsOf } from '@clingrove/ui';
+import { ClgAlert, ClgBadge, ClgButton, ClgLogo, errorKey, problemDetailsOf } from '@clingrove/ui';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { PhotoWarning, photoQuality } from './photo-quality';
@@ -87,7 +87,7 @@ async function checkPhoto(file: Blob): Promise<PhotoWarning[]> {
  */
 @Component({
   selector: 'app-scan-page',
-  imports: [TranslocoPipe, ClgButton, ClgLogo],
+  imports: [TranslocoPipe, ClgAlert, ClgBadge, ClgButton, ClgLogo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'flex min-h-screen flex-col bg-paper text-ink-900',
@@ -95,12 +95,13 @@ async function checkPhoto(file: Blob): Promise<PhotoWarning[]> {
     '[attr.lang]': 'language.language()',
   },
   template: `
-    <header class="flex items-center justify-between border-b border-ink-200 bg-surface px-4 py-3">
+    <header class="flex items-center justify-between border-b border-ink-200 bg-surface px-4 py-2">
       <span class="block h-9">
         <clg-logo class="h-full" variant="icon" [decorative]="true" />
       </span>
       <button
         clgButton
+        class="min-h-11"
         variant="ghost"
         type="button"
         data-testid="language"
@@ -114,20 +115,45 @@ async function checkPhoto(file: Blob): Promise<PhotoWarning[]> {
       <h1 class="font-display text-2xl text-forest-800">{{ 'scan.title' | transloco }}</h1>
 
       @if (!sessionId()) {
-        <p
-          class="rounded-md border-s-4 border-gold-500 bg-gold-50 px-3 py-2 text-ink-900"
+        <div
+          class="flex flex-col items-center gap-3 rounded-lg border border-gold-300 bg-surface px-6 py-8 text-center"
           role="alert"
-          data-testid="scan-invalid"
         >
-          {{ 'scan.invalidLink' | transloco }}
-        </p>
+          <span
+            class="flex size-14 items-center justify-center rounded-full bg-gold-50 text-gold-700"
+            aria-hidden="true"
+          >
+            <svg class="size-7" viewBox="0 0 20 20" fill="currentColor">
+              <path
+                fill-rule="evenodd"
+                d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
+                clip-rule="evenodd"
+              />
+            </svg>
+          </span>
+          <p class="text-ink-900" data-testid="scan-invalid">
+            {{ 'scan.invalidLink' | transloco }}
+          </p>
+        </div>
       } @else if (done()) {
         <div
-          class="flex flex-col gap-2 rounded-md border-s-4 border-grove-600 bg-forest-50 px-4 py-4"
+          class="flex flex-col items-center gap-3 rounded-lg border border-forest-200 bg-surface px-6 py-8 text-center"
           role="status"
           data-testid="scan-done"
         >
-          <p class="font-semibold">{{ 'scan.doneTitle' | transloco }}</p>
+          <span
+            class="flex size-14 items-center justify-center rounded-full bg-forest-50 text-forest-700"
+            aria-hidden="true"
+          >
+            <svg class="size-8" viewBox="0 0 20 20" fill="currentColor">
+              <path
+                fill-rule="evenodd"
+                d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z"
+                clip-rule="evenodd"
+              />
+            </svg>
+          </span>
+          <p class="text-lg font-semibold text-forest-800">{{ 'scan.doneTitle' | transloco }}</p>
           <p class="text-sm text-ink-700">{{ 'scan.doneText' | transloco }}</p>
         </div>
       } @else {
@@ -135,10 +161,19 @@ async function checkPhoto(file: Blob): Promise<PhotoWarning[]> {
 
         @for (side of sides; track side) {
           <section
-            class="flex flex-col gap-2 rounded-lg border border-ink-200 bg-surface p-3 shadow-sm"
+            class="flex flex-col gap-3 rounded-lg border bg-surface p-3 shadow-sm transition-colors"
+            [class.border-ink-200]="!photos()[side]?.accepted"
+            [class.border-grove-500]="photos()[side]?.accepted"
             [attr.data-testid]="'side-' + side"
           >
-            <h2 class="font-semibold">{{ 'scan.' + side | transloco }}</h2>
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-semibold">{{ 'scan.' + side | transloco }}</h2>
+              @if (photos()[side]?.accepted) {
+                <clg-badge tone="success" [attr.data-testid]="'ready-' + side">
+                  {{ 'scan.ready' | transloco }}
+                </clg-badge>
+              }
+            </div>
             <input
               #picker
               class="hidden"
@@ -159,22 +194,35 @@ async function checkPhoto(file: Blob): Promise<PhotoWarning[]> {
                 [alt]="'scan.previewAlt.' + side | transloco"
               />
               @if (photo.warnings.length) {
-                <ul
-                  class="flex flex-col gap-1 rounded-md border-s-4 border-gold-500 bg-gold-50 px-3 py-2 text-sm text-ink-900"
+                <div
+                  class="flex items-start gap-2 rounded-md border border-gold-300 bg-gold-50 px-3 py-2 text-sm text-gold-800"
                   aria-live="polite"
-                  [attr.data-testid]="'warnings-' + side"
                 >
-                  @for (warning of photo.warnings; track warning) {
-                    <li [attr.data-testid]="'warning-' + side + '-' + warning">
-                      {{ 'scan.quality.' + warning | transloco }}
-                    </li>
-                  }
-                </ul>
+                  <svg
+                    class="mt-0.5 size-4 shrink-0"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      fill-rule="evenodd"
+                      d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
+                      clip-rule="evenodd"
+                    />
+                  </svg>
+                  <ul class="flex flex-col gap-1" [attr.data-testid]="'warnings-' + side">
+                    @for (warning of photo.warnings; track warning) {
+                      <li [attr.data-testid]="'warning-' + side + '-' + warning">
+                        {{ 'scan.quality.' + warning | transloco }}
+                      </li>
+                    }
+                  </ul>
+                </div>
               }
               <div class="flex gap-2" [attr.data-testid]="'actions-' + side">
                 <button
                   clgButton
-                  class="flex-1"
+                  class="min-h-11 flex-1"
                   type="button"
                   variant="secondary"
                   [attr.data-testid]="'retake-' + side"
@@ -186,7 +234,7 @@ async function checkPhoto(file: Blob): Promise<PhotoWarning[]> {
                 @if (!photo.accepted && !photo.noCard) {
                   <button
                     clgButton
-                    class="flex-1"
+                    class="min-h-11 flex-1"
                     type="button"
                     variant="primary"
                     [attr.data-testid]="'use-' + side"
@@ -197,29 +245,88 @@ async function checkPhoto(file: Blob): Promise<PhotoWarning[]> {
                 }
               </div>
             } @else {
+              <!-- ID-1 card shape: aspect-[1.585] matches CARD_ASPECT. -->
               <div
-                class="flex w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-forest-600 bg-ink-900 px-4 py-3 text-center text-sm text-paper"
+                class="flex aspect-[1.585] w-full items-center justify-center rounded-xl border-2 border-dashed border-forest-600 bg-ink-900 p-6"
                 role="img"
-                [style.aspect-ratio]="cardAspect"
                 [attr.aria-label]="'scan.frameLabel' | transloco"
                 [attr.data-testid]="'frame-' + side"
-              ></div>
+              >
+                <svg
+                  class="h-full max-h-28 text-paper/30"
+                  viewBox="0 0 86 54"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <rect x="1" y="1" width="84" height="52" rx="5" />
+                  @if (side === 'front') {
+                    <rect x="8" y="10" width="20" height="26" rx="2" />
+                    <path d="M36 14h40M36 22h32M36 30h36M8 44h68" />
+                  } @else {
+                    <path d="M8 12h70M8 20h56M8 28h64M8 42h70M8 47h70" />
+                  }
+                </svg>
+              </div>
               <ul
-                class="flex flex-col gap-1 ps-5 text-sm text-ink-700 list-disc"
+                class="grid grid-cols-3 gap-2 text-center text-xs text-ink-700"
                 [attr.data-testid]="'hints-' + side"
               >
                 @for (hint of hints; track hint) {
-                  <li>{{ 'scan.hints.' + hint | transloco }}</li>
+                  <li class="flex flex-col items-center gap-1">
+                    <svg
+                      class="size-5 text-forest-700"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      @switch (hint) {
+                        @case ('flat') {
+                          <path d="M2.5 13.5 6 7h11.5L14 13.5H2.5Z" />
+                        }
+                        @case ('fill') {
+                          <path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4M7 8h6v4H7z" />
+                        }
+                        @default {
+                          <path
+                            d="M10 3v1.5M10 15.5V17M3 10h1.5M15.5 10H17M5 5l1 1M14 14l1 1M15 5l-1 1M3 17 17 3M12.5 8.5a3 3 0 0 0-4 4"
+                          />
+                        }
+                      }
+                    </svg>
+                    <span>{{ 'scan.hints.' + hint | transloco }}</span>
+                  </li>
                 }
               </ul>
               <button
                 clgButton
+                class="min-h-11"
                 type="button"
                 variant="primary"
                 [attr.data-testid]="'take-' + side"
                 [disabled]="sending()"
                 (click)="picker.click()"
               >
+                <svg
+                  class="size-5"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M2.75 6.75a1 1 0 0 1 1-1h2.5l1.5-2h4.5l1.5 2h2.5a1 1 0 0 1 1 1v8.5a1 1 0 0 1-1 1H3.75a1 1 0 0 1-1-1v-8.5Z"
+                  />
+                  <circle cx="10" cy="10.75" r="3" />
+                </svg>
                 {{ 'scan.take' | transloco }}
               </button>
             }
@@ -227,27 +334,36 @@ async function checkPhoto(file: Blob): Promise<PhotoWarning[]> {
         }
 
         @if (problem()) {
-          <p
-            class="rounded-md border-s-4 border-gold-500 bg-gold-50 px-3 py-2 text-sm text-ink-900"
-            role="alert"
-            data-testid="scan-problem"
-          >
-            {{ problem() }}
-          </p>
+          <div role="alert">
+            <clg-alert tone="warning" data-testid="scan-problem">{{ problem() }}</clg-alert>
+          </div>
         }
 
         @if (!final()) {
-          <button
-            clgButton
-            type="button"
-            data-testid="scan-send"
-            [disabled]="!ready() || sending()"
-            variant="primary"
-            [attr.aria-busy]="sending()"
-            (click)="send()"
+          <!-- Kept in reach on a phone: the status and Send stay at the bottom of the screen. -->
+          <div
+            class="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 border-t border-ink-200 bg-paper px-4 py-3"
           >
-            {{ (sending() ? 'scan.sending' : 'scan.send') | transloco }}
-          </button>
+            <p class="text-center text-sm text-ink-700" aria-live="polite" data-testid="progress">
+              {{
+                'scan.progress'
+                  | transloco
+                    : { n: (photos().front?.accepted ? 1 : 0) + (photos().back?.accepted ? 1 : 0) }
+              }}
+            </p>
+            <button
+              clgButton
+              class="min-h-11"
+              type="button"
+              data-testid="scan-send"
+              [disabled]="!ready() || sending()"
+              variant="primary"
+              [attr.aria-busy]="sending()"
+              (click)="send()"
+            >
+              {{ (sending() ? 'scan.sending' : 'scan.send') | transloco }}
+            </button>
+          </div>
         }
       }
     </main>
@@ -263,7 +379,6 @@ export class ScanPage {
 
   protected readonly sides: readonly Side[] = ['front', 'back'];
   protected readonly hints = ['flat', 'fill', 'glare'] as const;
-  protected readonly cardAspect = CARD_ASPECT;
   protected readonly sessionId = computed(() => sessionIdOf(this.token()));
   protected readonly photos = signal<Partial<Record<Side, Photo>>>({});
   protected readonly ready = computed(

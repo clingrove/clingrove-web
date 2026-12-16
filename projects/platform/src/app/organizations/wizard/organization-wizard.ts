@@ -63,7 +63,7 @@ interface WizardStep {
   providers: [OrganizationWizardStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto flex max-w-7xl flex-col gap-6">
+    <section class="mx-auto flex max-w-screen-2xl flex-col gap-6">
       <clg-page-header
         eyebrowKey="organizations.wizard.productLabel"
         titleKey="organizations.wizard.title"

@@ -1,7 +1,13 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
-import { ClgControlErrorPipe, ClgInput, ClgSelect, ClgSelectOption } from '@clingrove/ui';
+import {
+  ClgControlErrorPipe,
+  ClgInput,
+  ClgSectionCard,
+  ClgSelect,
+  ClgSelectOption,
+} from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { PatientsApi } from '../patients-api';
@@ -16,18 +22,26 @@ import { ScanMark } from './scan-mark';
  */
 @Component({
   selector: 'app-step-personal',
-  imports: [ReactiveFormsModule, TranslocoPipe, ClgControlErrorPipe, ClgInput, ClgSelect, ScanMark],
+  imports: [
+    ReactiveFormsModule,
+    TranslocoPipe,
+    ClgControlErrorPipe,
+    ClgInput,
+    ClgSelect,
+    ScanMark,
+    ClgSectionCard,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let f = store.personal.controls;
-    <form
-      class="flex flex-col gap-4 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm md:p-6"
-      novalidate
-      autocomplete="off"
-      [formGroup]="store.personal"
-      (submit)="$event.preventDefault()"
-    >
-      <div class="grid gap-4 sm:grid-cols-2">
+    <clg-section-card titleKey="patients.register.steps.personal">
+      <form
+        class="grid gap-4 md:grid-cols-2 xl:grid-cols-4"
+        novalidate
+        autocomplete="off"
+        [formGroup]="store.personal"
+        (submit)="$event.preventDefault()"
+      >
         <clg-input
           appScanMark="nameAr"
           labelKey="patients.fields.nameAr"
@@ -48,13 +62,11 @@ import { ScanMark } from './scan-mark';
             [error]="f.nameEn | clgControlError"
           />
           @if (suggested()) {
-            <p class="text-xs text-ink-600" data-testid="name-suggested">
+            <p class="text-sm text-ink-600" data-testid="name-suggested">
               {{ 'patients.register.personal.suggested' | transloco }}
             </p>
           }
         </div>
-      </div>
-      <div class="grid gap-4 sm:grid-cols-2">
         <clg-select
           labelKey="patients.register.personal.gender"
           placeholderKey="patients.register.choose"
@@ -70,13 +82,26 @@ import { ScanMark } from './scan-mark';
           [formControl]="f.dateOfBirth"
           [error]="f.dateOfBirth | clgControlError"
         />
-      </div>
-      @if (store.fromNationalId()) {
-        <p class="text-xs text-ink-600" data-testid="locked-hint">
-          {{ 'patients.register.personal.locked' | transloco }}
-        </p>
-      }
-      <div class="grid gap-4 sm:grid-cols-2">
+        @if (store.fromNationalId()) {
+          <p
+            class="col-span-full flex items-start gap-1.5 text-sm text-ink-600"
+            data-testid="locked-hint"
+          >
+            <svg
+              class="mt-0.5 size-4 shrink-0"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z"
+                clip-rule="evenodd"
+              />
+            </svg>
+            <span>{{ 'patients.register.personal.locked' | transloco }}</span>
+          </p>
+        }
         <clg-select
           appScanMark="maritalStatus"
           labelKey="patients.register.personal.maritalStatus"
@@ -92,8 +117,8 @@ import { ScanMark } from './scan-mark';
           [formControl]="f.occupation"
           [error]="f.occupation | clgControlError"
         />
-      </div>
-    </form>
+      </form>
+    </clg-section-card>
   `,
 })
 export class StepPersonal {

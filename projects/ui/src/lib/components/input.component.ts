@@ -22,6 +22,9 @@ let nextId = 0;
   selector: 'clg-input',
   imports: [TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // `dir` and `lang` describe the text typed in the box, so only the <input> carries them: on the
+  // host they would also give the label (written in the page language) the field's font and side.
+  host: { '[attr.dir]': 'null', '[attr.lang]': 'null' },
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => ClgInput), multi: true }],
   template: `
     <div class="flex flex-col gap-1">
@@ -43,12 +46,17 @@ let nextId = 0;
         [attr.inputmode]="inputmode()"
         [attr.placeholder]="placeholder()"
         [attr.aria-invalid]="shownError() ? true : null"
-        [attr.aria-describedby]="shownError() ? id + '-error' : null"
+        [attr.aria-describedby]="describedBy()"
         [disabled]="disabled()"
         [value]="value()"
         (input)="onInput($event)"
         (blur)="onTouched()"
       />
+      @if (hintKey(); as hint) {
+        <p class="text-sm text-ink-600" dir="auto" [id]="id + '-hint'" data-testid="input-hint">
+          {{ hint | transloco }}
+        </p>
+      }
       @if (shownError(); as message) {
         <p
           class="flex items-start gap-1.5 text-sm text-danger-700"
@@ -89,8 +97,16 @@ export class ClgInput implements ControlValueAccessor {
   readonly placeholder = input<string | null>(null);
   /** Client-side error text (already translated); wins over the server's error. */
   readonly error = input<string | null>(null);
+  /** Optional help text under the field, read with it by screen readers. */
+  readonly hintKey = input<string | null>(null);
 
   protected readonly id = `clg-input-${nextId++}`;
+  protected readonly describedBy = computed(
+    () =>
+      [this.hintKey() ? this.id + '-hint' : null, this.shownError() ? this.id + '-error' : null]
+        .filter(Boolean)
+        .join(' ') || null,
+  );
   protected readonly value = signal('');
   protected readonly disabled = signal(false);
   protected readonly shownError = computed(

@@ -90,7 +90,7 @@ export function searchCriteria(text: string): DoctorSearchRequest | null {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto flex max-w-7xl flex-col gap-6">
+    <section class="mx-auto flex max-w-screen-2xl flex-col gap-6">
       <clg-page-header eyebrowKey="admin.eyebrow" titleKey="admin.doctors.title" />
 
       <!-- One toolbar: search, the filters (hidden while a search is shown), New doctor. -->
@@ -279,11 +279,11 @@ export function searchCriteria(text: string): DoctorSearchRequest | null {
                     class="relative z-10 inline-flex size-9 items-center justify-center rounded-md text-ink-600 transition-colors hover:bg-ink-100 hover:text-ink-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700 aria-expanded:bg-ink-100"
                     data-testid="row-actions"
                     [attr.aria-label]="
-                      'admin.doctors.moreActions'
+                      'admin.moreActions'
                         | transloco: { name: lang() === 'ar' ? d.fullNameAr : d.fullNameEn }
                     "
                     [cdkMenuTriggerFor]="rowMenu"
-                    [cdkMenuTriggerData]="{ $implicit: d }"
+                    [cdkMenuTriggerData]="{ $implicit: d.id }"
                     [cdkMenuPosition]="menuPosition"
                   >
                     <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -318,58 +318,62 @@ export function searchCriteria(text: string): DoctorSearchRequest | null {
     </section>
 
     <!-- The row menu: every action but Edit, Deactivate last and set apart. -->
-    <ng-template #rowMenu let-d>
-      <div
-        cdkMenu
-        class="flex w-56 flex-col rounded-lg border border-ink-200 bg-surface p-1.5 text-ink-800 shadow-lg"
-        data-testid="row-menu"
-      >
-        <button
-          type="button"
-          cdkMenuItem
-          class="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-start text-sm outline-none hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-          data-testid="show-id"
-          (cdkMenuItemTriggered)="showId(d)"
+    <!-- Gets the row id only: the CDK keeps the data of the first opening, so the menu
+         reads the current row (e.g. Reactivate right after a Deactivate). -->
+    <ng-template #rowMenu let-id>
+      @if (rowById(id); as d) {
+        <div
+          cdkMenu
+          class="flex w-56 flex-col rounded-lg border border-ink-200 bg-surface p-1.5 text-ink-800 shadow-lg"
+          data-testid="row-menu"
         >
-          {{ 'admin.doctors.showId.button' | transloco }}
-        </button>
-        @if (d.active) {
           <button
             type="button"
             cdkMenuItem
             class="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-start text-sm outline-none hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-            data-testid="assign-centers"
-            (cdkMenuItemTriggered)="assign(d)"
+            data-testid="show-id"
+            (cdkMenuItemTriggered)="showId(d)"
           >
-            {{ 'admin.doctors.assign.button' | transloco }}
+            {{ 'admin.doctors.showId.button' | transloco }}
           </button>
-        }
-        @if (d.active && d.loginStatus !== 'DISABLED') {
+          @if (d.active) {
+            <button
+              type="button"
+              cdkMenuItem
+              class="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-start text-sm outline-none hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+              data-testid="assign-centers"
+              (cdkMenuItemTriggered)="assign(d)"
+            >
+              {{ 'admin.doctors.assign.button' | transloco }}
+            </button>
+          }
+          @if (d.active && d.loginStatus !== 'DISABLED') {
+            <button
+              type="button"
+              cdkMenuItem
+              class="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-start text-sm outline-none hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+              data-testid="resend-invite"
+              [cdkMenuItemDisabled]="busy() === d.id"
+              (cdkMenuItemTriggered)="resendInvite(d)"
+            >
+              {{ 'admin.doctors.resendInvite' | transloco }}
+            </button>
+          }
+          <div class="my-1 border-t border-ink-200" role="separator"></div>
           <button
             type="button"
             cdkMenuItem
             class="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-start text-sm outline-none hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-            data-testid="resend-invite"
+            [class.text-danger-700]="d.active"
+            [class.text-ink-800]="!d.active"
+            data-testid="toggle-doctor"
             [cdkMenuItemDisabled]="busy() === d.id"
-            (cdkMenuItemTriggered)="resendInvite(d)"
+            (cdkMenuItemTriggered)="toggle(d)"
           >
-            {{ 'admin.doctors.resendInvite' | transloco }}
+            {{ (d.active ? 'admin.doctors.deactivate' : 'admin.doctors.reactivate') | transloco }}
           </button>
-        }
-        <div class="my-1 border-t border-ink-200" role="separator"></div>
-        <button
-          type="button"
-          cdkMenuItem
-          class="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-start text-sm outline-none hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-          [class.text-danger-700]="d.active"
-          [class.text-ink-800]="!d.active"
-          data-testid="toggle-doctor"
-          [cdkMenuItemDisabled]="busy() === d.id"
-          (cdkMenuItemTriggered)="toggle(d)"
-        >
-          {{ (d.active ? 'admin.doctors.deactivate' : 'admin.doctors.reactivate') | transloco }}
-        </button>
-      </div>
+        </div>
+      }
     </ng-template>
   `,
 })
@@ -411,6 +415,10 @@ export class DoctorsPage {
     { key: 'active', headerKey: 'admin.fields.status', nowrap: true },
     { key: 'id', headerKey: 'admin.doctors.actions', align: 'end', hiddenHeader: true },
   ];
+  protected rowById(id: string): Doctor | undefined {
+    return this.doctors().find((row) => row.id === id);
+  }
+
   protected readonly trackById = (d: Doctor): string => d.id;
   protected readonly skeletonRows = [1, 2, 3, 4, 5];
   /** The row menu opens under its button, aligned to the end edge. */

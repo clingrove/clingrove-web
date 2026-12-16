@@ -6,6 +6,7 @@
     "loading": "Opening the check-in…",
     "back": "Back",
     "next": "Next",
+    "step": "Step {{n}} of 3",
     "welcome": {
       "at": "Welcome to",
       "intro": "Register yourself or your children on your phone while you wait. It takes a few minutes; you will get your file number (MRN) at the end.",

@@ -64,6 +64,15 @@ describe('CheckInQrPage', () => {
     expect(images[0].src).not.toBe(images[1].src);
     expect(sheets[0].textContent).toContain('المعادي');
     expect(sheets[0].textContent).toContain('Maadi');
+    const count = h.all('page-count')[0].textContent ?? '';
+    expect(count).toContain('2');
+    expect(count).not.toContain('patients.');
+  });
+
+  it('one center: no page count', async () => {
+    const h = await setUp([QRS[0]]);
+    expect(h.all('page-count').length).toBe(0);
+    expect(h.all('preview-label').length).toBe(1);
   });
 
   it('prints Arabic (RTL) and English (LTR) instructions whatever the UI language', async () => {
@@ -72,6 +81,8 @@ describe('CheckInQrPage', () => {
       const h = await setUp([QRS[0]], lang);
       const ar = h.all('steps-ar')[0];
       const en = h.all('steps-en')[0];
+      // The sheet itself is RTL in both UI languages, so the printout never changes.
+      expect(h.all('qr-sheet')[0].getAttribute('dir')).toBe('rtl');
       expect(ar.getAttribute('dir')).toBe('rtl');
       expect(en.getAttribute('dir')).toBe('ltr');
       expect(ar.querySelectorAll('li').length).toBe(3);
@@ -104,5 +115,7 @@ describe('CheckInQrPage', () => {
     const h = await setUp([]);
     expect(h.all('qr-sheet').length).toBe(0);
     expect((h.all('print')[0] as HTMLButtonElement).disabled).toBeTrue();
+    expect(h.all('empty-state')[0].textContent).toContain(h.t('patients.checkInQr.emptyHint'));
+    expect(h.all('preview-label').length).toBe(0);
   });
 });

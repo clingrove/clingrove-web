@@ -39,17 +39,19 @@ export interface EnableFromCatalogData {
         <ul class="flex max-h-80 flex-col gap-1 overflow-y-auto">
           @for (item of available(); track item.code) {
             <li>
-              <label class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-forest-50">
+              <label
+                class="flex min-h-10 cursor-pointer items-center gap-3 rounded-md px-3 py-2 hover:bg-forest-50 has-checked:bg-forest-50 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-forest-700"
+              >
                 <input
                   type="checkbox"
-                  class="size-4 accent-forest-700"
+                  class="size-4 shrink-0 accent-forest-700 focus-visible:outline-none"
                   data-testid="catalog-item"
                   [value]="item.code"
                   [checked]="chosen().has(item.code)"
                   (change)="toggle(item.code)"
                 />
                 <span class="text-ink-900">{{ name(item) }}</span>
-                <span class="ms-auto text-xs text-ink-600" [attr.lang]="otherLang()">
+                <span class="ms-auto text-sm text-ink-600" [attr.lang]="otherLang()">
                   {{ otherName(item) }}
                 </span>
               </label>

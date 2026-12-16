@@ -8,7 +8,7 @@ import { DOCTOR, ORG_ADMIN, RECEPTIONIST } from '../../menu';
 import { PatientDetail } from '../patients.models';
 import { CENTER_A, setUpPatients, snapshot } from '../patients-testing';
 import { RegisterHandoff } from '../register/register-handoff';
-import { PatientDetailPage, REVEAL_MS, canReactivate } from './patient-detail-page';
+import { PatientDetailPage, REVEAL_MS, ageOn, canReactivate } from './patient-detail-page';
 
 const URL = '/api/v1/patients/p1';
 
@@ -55,6 +55,14 @@ const DECEASED: PatientDetail = {
   dateOfDeath: '2026-12-09',
 };
 
+describe('ageOn', () => {
+  it('counts whole years, a year less before the birthday', () => {
+    expect(ageOn('1990-01-15', '2026-01-15')).toBe(36);
+    expect(ageOn('1990-01-15', '2026-01-14')).toBe(35);
+    expect(ageOn('1990-12-31', '2026-06-01')).toBe(35);
+  });
+});
+
 describe('canReactivate', () => {
   it('lets an Org Admin reactivate DECEASED, a receptionist the rest, nobody LINKED', () => {
     expect(canReactivate('DECEASED', [RECEPTIONIST])).toBeFalse();
@@ -81,6 +89,16 @@ describe('PatientDetailPage', () => {
 
   const has = (el: HTMLElement, testId: string) =>
     el.querySelector(`[data-testid="${testId}"]`) !== null;
+
+  /** Opens the header's "⋯" menu (rendered in the overlay) and says whether it holds `testId`. */
+  async function inMenu(
+    h: { el: HTMLElement; fixture: { whenStable(): Promise<unknown> } },
+    testId: string,
+  ) {
+    h.el.querySelector<HTMLButtonElement>('[data-testid="more-actions"]')!.click();
+    await h.fixture.whenStable();
+    return document.querySelector(`.cdk-overlay-container [data-testid="${testId}"]`) !== null;
+  }
 
   it('shows the header, badges and the six tabs in Arabic and English', async () => {
     const h = await render();
@@ -114,11 +132,17 @@ describe('PatientDetailPage', () => {
       'History',
     ]);
     expect(snapshot(h.el, '[data-testid="field"] dd')).toContain('Cairo');
+    // Personal and Contact groups; the mobile is a phone link; the age follows the date of birth.
+    expect(snapshot(h.el, 'h3')).toEqual(['Personal', 'Contact']);
+    expect(snapshot(h.el, '[data-testid="group-contact"] dt')).toContain('Mobile');
+    const tel = h.el.querySelector<HTMLAnchorElement>('[data-testid="group-contact"] a')!;
+    expect(tel.getAttribute('href')).toBe('tel:+201001234567');
+    expect(snapshot(h.el, '[data-testid="age"]')[0]).toMatch(/^· \d+ years$/);
   });
 
   it('receptionist: can set a Registered patient inactive; no read-only note', async () => {
     const h = await render();
-    expect(has(h.el, 'set-inactive')).toBeTrue();
+    expect(await inMenu(h, 'set-inactive')).toBeTrue();
     expect(has(h.el, 'register')).toBeFalse();
     expect(has(h.el, 'reactivate')).toBeFalse();
     expect(has(h.el, 'read-only')).toBeFalse();
@@ -130,14 +154,15 @@ describe('PatientDetailPage', () => {
     const open = spyOn(dialogs, 'open').and.returnValue({
       closed: of({ id: 'p1', status: 'INACTIVE' }),
     } as never);
-    click(h.el, 'set-inactive');
+    await inMenu(h, 'set-inactive');
+    document.querySelector<HTMLElement>('[data-testid="set-inactive"]')!.click();
     expect(open.calls.mostRecent().args[1]).toEqual({
       data: { patientId: 'p1', status: 'REGISTERED', dateOfBirth: '1990-01-15' },
     });
     h.backend.expectOne(URL).flush(INACTIVE_REQUEST);
     await h.fixture.whenStable();
     expect(snapshot(h.el, '[data-testid="reason-badge"]')).toEqual(['بناءً على طلب المريض']);
-    expect(has(h.el, 'set-inactive')).toBeFalse();
+    expect(has(h.el, 'more-actions')).toBeFalse();
   });
 
   it('doctor: read only, no actions', async () => {
@@ -154,7 +179,7 @@ describe('PatientDetailPage', () => {
     expect(snapshot(h.el, '[data-testid="read-only"]')).toEqual([
       h.t('patients.detail.readOnlyInactive'),
     ]);
-    expect(has(h.el, 'set-inactive')).toBeFalse();
+    expect(has(h.el, 'more-actions')).toBeFalse();
     spyOn(dialogs, 'open').and.returnValue({ closed: of('written request #12') } as never);
     click(h.el, 'reactivate');
     const req = h.backend.expectOne(`${URL}/reactivate`);
@@ -184,6 +209,18 @@ describe('PatientDetailPage', () => {
     await h.fixture.whenStable();
     h.backend.expectNone(URL);
     expect(has(h.el, 'reactivate')).toBeTrue();
+  });
+
+  it('arrow keys move the selection and the focus to the next tab', async () => {
+    const h = await render(DETAIL, [RECEPTIONIST]);
+    const first = h.el.querySelector<HTMLButtonElement>('[data-testid="tab-demographics"]')!;
+    first.focus();
+    // Arabic (the default here): the next tab is to the left.
+    first.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    await h.fixture.whenStable();
+    const second = h.el.querySelector<HTMLButtonElement>('[data-testid="tab-identifiers"]')!;
+    expect(second.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(second);
   });
 
   it('Provisional: Complete registration hands the name over in memory, not the URL', async () => {
@@ -261,5 +298,9 @@ describe('PatientDetailPage', () => {
     await h.fixture.whenStable();
     expect(has(h.el, 'not-found')).toBeTrue();
     expect(has(h.el, 'patient-header')).toBeFalse();
+    // The way back sits inside the not-found message, with an icon above the title.
+    const notFound = h.el.querySelector('[data-testid="not-found"]')!;
+    expect(notFound.querySelector('[data-testid="back"]')?.getAttribute('href')).toBe('/patients');
+    expect(notFound.querySelector('svg')).not.toBeNull();
   });
 });

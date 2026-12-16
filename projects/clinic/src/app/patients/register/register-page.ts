@@ -12,6 +12,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
+  ClgAlert,
   ClgButton,
   ClgDialogService,
   ClgPageHeader,
@@ -67,6 +68,7 @@ const CENTER_CODES = new Set([
   selector: 'app-register-page',
   imports: [
     CdkStep,
+    ClgAlert,
     ClgButton,
     ClgPageHeader,
     ClgStepper,
@@ -85,26 +87,22 @@ const CENTER_CODES = new Set([
   providers: [RegisterStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto flex max-w-5xl flex-col gap-6">
+    <section class="mx-auto flex max-w-screen-2xl flex-col gap-6">
       <clg-page-header
         eyebrowKey="patients.eyebrow"
         [titleKey]="
           store.provisionalId() ? 'patients.register.completeTitle' : 'patients.register.title'
         "
       >
-        <a clgButton clgPageHeaderActions variant="ghost" routerLink="/patients">
-          {{ 'admin.actions.cancel' | transloco }}
+        <a clgButton clgPageHeaderActions variant="secondary" routerLink="/patients">
+          {{ 'patients.detail.back' | transloco }}
         </a>
       </clg-page-header>
 
       @if (prefillMissing()) {
-        <p
-          class="rounded-md border-s-4 border-gold-500 bg-gold-50 px-3 py-2 text-sm text-ink-900"
-          role="status"
-          data-testid="prefill-missing"
-        >
+        <clg-alert tone="warning" data-testid="prefill-missing">
           {{ 'patients.register.prefillMissing' | transloco }}
-        </p>
+        </clg-alert>
       }
 
       <clg-stepper [linear]="true">
@@ -153,18 +151,9 @@ const CENTER_CODES = new Set([
           <ng-container *ngTemplateOutlet="actions; context: { step: consent }" />
         </cdk-step>
         <cdk-step [label]="'patients.register.steps.review' | transloco">
-          <app-step-review (edit)="goTo($event)" />
-          @if (centerCode(); as code) {
-            <p
-              class="mt-4 rounded-md border-s-4 border-danger-600 bg-danger-50 px-3 py-2 text-sm text-ink-900"
-              role="alert"
-              data-testid="center-error"
-            >
-              {{ 'errors.' + code | transloco }}
-            </p>
-          }
+          <!-- A duplicate answer comes first, above the summary, so it is seen. -->
           @if (duplicate(); as state) {
-            <div class="mt-4">
+            <div class="mb-6">
               <app-duplicate-card
                 [state]="state"
                 [fromProvisional]="!!store.provisionalId()"
@@ -177,15 +166,27 @@ const CENTER_CODES = new Set([
                 (dismiss)="duplicate.set(null)"
               />
             </div>
-          } @else {
-            <div class="mt-6 flex flex-wrap gap-2 border-t border-ink-200 pt-4">
-              <button type="button" clgButton (click)="stepper().previous()">
+          }
+          <app-step-review (edit)="goTo($event)" />
+          @if (centerCode(); as code) {
+            <clg-alert class="mt-4" data-testid="center-error">
+              {{ 'errors.' + code | transloco }}
+            </clg-alert>
+          }
+          @if (!duplicate()) {
+            <div
+              class="sticky bottom-0 z-10 mt-6 flex flex-wrap items-center gap-2 border-t border-ink-200 bg-paper py-4"
+            >
+              <a clgButton variant="ghost" routerLink="/patients">
+                {{ 'admin.actions.cancel' | transloco }}
+              </a>
+              <button type="button" clgButton class="ms-auto" (click)="stepper().previous()">
                 {{ 'patients.register.back' | transloco }}
               </button>
               <button
                 type="button"
                 clgButton
-                variant="accent"
+                variant="primary"
                 data-testid="register"
                 [disabled]="submitting()"
                 (click)="register()"
@@ -202,13 +203,32 @@ const CENTER_CODES = new Set([
     </section>
 
     <ng-template #actions let-step="step">
-      <div class="mt-6 flex flex-wrap gap-2 border-t border-ink-200 pt-4">
+      <!-- Stays in view at the bottom of a long step. -->
+      <div
+        class="sticky bottom-0 z-10 mt-6 flex flex-wrap items-center gap-2 border-t border-ink-200 bg-paper py-4"
+      >
+        <a clgButton variant="ghost" routerLink="/patients">
+          {{ 'admin.actions.cancel' | transloco }}
+        </a>
         @if (stepper().selectedIndex > 0) {
-          <button type="button" clgButton data-testid="back" (click)="stepper().previous()">
+          <button
+            type="button"
+            clgButton
+            class="ms-auto"
+            data-testid="back"
+            (click)="stepper().previous()"
+          >
             {{ 'patients.register.back' | transloco }}
           </button>
         }
-        <button type="button" clgButton variant="primary" data-testid="next" (click)="next(step)">
+        <button
+          type="button"
+          clgButton
+          variant="primary"
+          data-testid="next"
+          [class.ms-auto]="stepper().selectedIndex === 0"
+          (click)="next(step)"
+        >
           {{ 'patients.register.next' | transloco }}
         </button>
       </div>

@@ -67,19 +67,51 @@ const BOUND_FIELDS = [
     @let p = person();
     @let f = field();
     @if (otherErrors().length) {
-      <ul
-        class="rounded-md border-s-4 border-danger-600 bg-danger-50 px-3 py-2 text-sm text-danger-700"
+      <div
+        class="flex items-start gap-2 rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
         role="alert"
-        data-testid="person-errors"
       >
-        @for (message of otherErrors(); track $index) {
-          <li>{{ message }}</li>
-        }
-      </ul>
+        <svg
+          class="mt-0.5 size-4 shrink-0"
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path
+            fill-rule="evenodd"
+            d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
+            clip-rule="evenodd"
+          />
+        </svg>
+        <ul class="flex flex-col gap-1" data-testid="person-errors">
+          @for (message of otherErrors(); track $index) {
+            <li>{{ message }}</li>
+          }
+        </ul>
+      </div>
     }
 
-    <section class="flex flex-col gap-3" [formGroup]="p.identity">
-      <h2 class="font-semibold text-forest-800">{{ 'intake.form.identity' | transloco }}</h2>
+    <section
+      class="flex flex-col gap-3 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm"
+      [formGroup]="p.identity"
+    >
+      <h2 class="flex items-center gap-2 font-semibold text-forest-800">
+        <svg
+          class="size-5 shrink-0 text-forest-700"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path
+            d="M3 6.75A1.75 1.75 0 0 1 4.75 5h14.5A1.75 1.75 0 0 1 21 6.75v10.5A1.75 1.75 0 0 1 19.25 19H4.75A1.75 1.75 0 0 1 3 17.25V6.75ZM6.75 9.5h3.5v4.5h-3.5zM13.5 10h4M13.5 13.5h3"
+          />
+        </svg>
+        {{ 'intake.form.identity' | transloco }}
+      </h2>
       <clg-select
         labelKey="intake.form.idType"
         data-testid="id-type"
@@ -110,7 +142,21 @@ const BOUND_FIELDS = [
           />
         }
         @case ('NO_ID_MINOR') {
-          <p class="text-sm text-ink-600">{{ 'intake.form.noIdHint' | transloco }}</p>
+          <p class="flex items-start gap-2 text-sm text-ink-600">
+            <svg
+              class="mt-0.5 size-4 shrink-0 text-ink-500"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z"
+                clip-rule="evenodd"
+              />
+            </svg>
+            <span>{{ 'intake.form.noIdHint' | transloco }}</span>
+          </p>
         }
       }
       @if (p.choice() !== 'NATIONAL_ID') {
@@ -126,8 +172,27 @@ const BOUND_FIELDS = [
       }
     </section>
 
-    <section class="flex flex-col gap-3" [formGroup]="p.personal">
-      <h2 class="font-semibold text-forest-800">{{ 'intake.form.personal' | transloco }}</h2>
+    <section
+      class="flex flex-col gap-3 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm"
+      [formGroup]="p.personal"
+    >
+      <h2 class="flex items-center gap-2 font-semibold text-forest-800">
+        <svg
+          class="size-5 shrink-0 text-forest-700"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path
+            d="M15.75 7.5a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.25a7.5 7.5 0 0 1 15 0"
+          />
+        </svg>
+        {{ 'intake.form.personal' | transloco }}
+      </h2>
       <clg-input
         labelKey="intake.form.nameAr"
         data-testid="name-ar"
@@ -148,13 +213,35 @@ const BOUND_FIELDS = [
         formControlName="nameEn"
       />
       @if (suggested()) {
-        <p class="-mt-2 text-xs text-ink-600" data-testid="name-suggested">
-          {{ 'intake.form.suggested' | transloco }}
+        <p class="-mt-1 flex items-start gap-2 text-sm text-ink-600" data-testid="name-suggested">
+          <svg
+            class="mt-0.5 size-4 shrink-0 text-ink-500"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              d="M10 1.5l1.6 4.4 4.4 1.6-4.4 1.6L10 13.5l-1.6-4.4L4 7.5l4.4-1.6L10 1.5ZM15.5 12l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"
+            />
+          </svg>
+          <span>{{ 'intake.form.suggested' | transloco }}</span>
         </p>
       }
       @if (p.fromNationalId()) {
-        <p class="text-xs text-ink-600" data-testid="locked">
-          {{ 'intake.form.locked' | transloco }}
+        <p class="flex items-start gap-2 text-sm text-ink-600" data-testid="locked">
+          <svg
+            class="mt-0.5 size-4 shrink-0 text-ink-500"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z"
+              clip-rule="evenodd"
+            />
+          </svg>
+          <span>{{ 'intake.form.locked' | transloco }}</span>
         </p>
       }
       <clg-select
@@ -194,8 +281,27 @@ const BOUND_FIELDS = [
       }
     </section>
 
-    <section class="flex flex-col gap-3" [formGroup]="p.contact">
-      <h2 class="font-semibold text-forest-800">{{ 'intake.form.contact' | transloco }}</h2>
+    <section
+      class="flex flex-col gap-3 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm"
+      [formGroup]="p.contact"
+    >
+      <h2 class="flex items-center gap-2 font-semibold text-forest-800">
+        <svg
+          class="size-5 shrink-0 text-forest-700"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path
+            d="M12 21s-6.75-5.4-6.75-11.25a6.75 6.75 0 0 1 13.5 0C18.75 15.6 12 21 12 21ZM12 12.25a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"
+          />
+        </svg>
+        {{ 'intake.form.contact' | transloco }}
+      </h2>
       <clg-phone-input
         labelKey="intake.form.mobile"
         data-testid="mobile"
@@ -229,12 +335,42 @@ const BOUND_FIELDS = [
 
     @if (p.minor()) {
       <section
-        class="flex flex-col gap-3 rounded-lg border border-ink-200 bg-surface p-3"
+        class="flex flex-col gap-3 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm"
         data-testid="guardian"
         [formGroup]="p.guardian"
       >
-        <h2 class="font-semibold text-forest-800">{{ 'intake.form.guardian' | transloco }}</h2>
-        <p class="text-xs text-ink-600">{{ 'intake.form.guardianHint' | transloco }}</p>
+        <h2 class="flex items-center gap-2 font-semibold text-forest-800">
+          <svg
+            class="size-5 shrink-0 text-forest-700"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M12 3 4.5 6v5.25c0 4.5 3.2 8.2 7.5 9.75 4.3-1.55 7.5-5.25 7.5-9.75V6L12 3ZM9 12l2.25 2.25L15 10.5"
+            />
+          </svg>
+          {{ 'intake.form.guardian' | transloco }}
+        </h2>
+        <p class="flex items-start gap-2 text-sm text-ink-600">
+          <svg
+            class="mt-0.5 size-4 shrink-0 text-ink-500"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z"
+              clip-rule="evenodd"
+            />
+          </svg>
+          <span>{{ 'intake.form.guardianHint' | transloco }}</span>
+        </p>
         <clg-select
           labelKey="intake.form.relationship"
           placeholderKey="intake.form.choose"
@@ -305,8 +441,28 @@ const BOUND_FIELDS = [
         }
       </section>
     } @else {
-      <section class="flex flex-col gap-3" data-testid="emergency" [formGroup]="p.emergency">
-        <h2 class="font-semibold text-forest-800">{{ 'intake.form.emergency' | transloco }}</h2>
+      <section
+        class="flex flex-col gap-3 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm"
+        data-testid="emergency"
+        [formGroup]="p.emergency"
+      >
+        <h2 class="flex items-center gap-2 font-semibold text-forest-800">
+          <svg
+            class="size-5 shrink-0 text-forest-700"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M2.25 6.75c0 8.28 6.72 15 15 15h2.25a1.5 1.5 0 0 0 1.5-1.5v-2.37a1 1 0 0 0-.76-.97l-3.6-.9a1 1 0 0 0-1.04.37l-.8 1.06a12.04 12.04 0 0 1-6.9-6.9l1.06-.8a1 1 0 0 0 .37-1.04l-.9-3.6a1 1 0 0 0-.97-.76H3.75a1.5 1.5 0 0 0-1.5 1.5v.75Z"
+            />
+          </svg>
+          {{ 'intake.form.emergency' | transloco }}
+        </h2>
         <clg-input
           labelKey="intake.form.emergencyName"
           data-testid="emergency-name"
@@ -330,8 +486,25 @@ const BOUND_FIELDS = [
       </section>
     }
 
-    <section class="flex flex-col gap-3" [formGroup]="p.extra">
-      <h2 class="font-semibold text-forest-800">{{ 'intake.form.more' | transloco }}</h2>
+    <section
+      class="flex flex-col gap-3 rounded-lg border border-ink-200 bg-surface p-4 shadow-sm"
+      [formGroup]="p.extra"
+    >
+      <h2 class="flex items-center gap-2 font-semibold text-forest-800">
+        <svg
+          class="size-5 shrink-0 text-forest-700"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 8.25v7.5M8.25 12h7.5" />
+        </svg>
+        {{ 'intake.form.more' | transloco }}
+      </h2>
       @if (references()['referral-sources'].length) {
         <clg-select
           labelKey="intake.form.referralSource"
@@ -343,9 +516,16 @@ const BOUND_FIELDS = [
         />
       }
       @if (references().payers.length) {
-        <label class="flex items-center gap-2 text-sm">
-          <input type="checkbox" data-testid="has-insurance" formControlName="hasInsurance" />
-          {{ 'intake.form.hasInsurance' | transloco }}
+        <label
+          class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-ink-200 px-4 py-2 text-ink-900 transition-colors hover:bg-ink-50 has-checked:border-forest-300 has-checked:bg-forest-50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-forest-700"
+        >
+          <input
+            type="checkbox"
+            class="size-5 shrink-0 accent-forest-700 focus-visible:outline-none"
+            data-testid="has-insurance"
+            formControlName="hasInsurance"
+          />
+          <span>{{ 'intake.form.hasInsurance' | transloco }}</span>
         </label>
         @if (p.hasInsurance()) {
           <clg-select
@@ -369,7 +549,7 @@ const BOUND_FIELDS = [
       }
     </section>
   `,
-  host: { class: 'flex flex-col gap-6' },
+  host: { class: 'flex flex-col gap-4' },
 })
 export class PersonFormView {
   private readonly store = inject(IntakeStore);

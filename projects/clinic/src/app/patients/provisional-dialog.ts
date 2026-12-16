@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { AuthService } from '@clingrove/auth';
 import { LanguageService } from '@clingrove/i18n';
 import {
+  ClgAlert,
   ClgButton,
   ClgControlErrorPipe,
   ClgDialog,
@@ -61,6 +62,7 @@ function shortId(id: string): string {
     ClgInput,
     ClgPhoneInput,
     ClgSelect,
+    ClgAlert,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -73,7 +75,21 @@ function shortId(id: string): string {
         [formGroup]="form"
         (ngSubmit)="save()"
       >
-        <p class="text-sm text-ink-600">{{ 'patients.provisional.intro' | transloco }}</p>
+        <p class="flex items-start gap-2 text-sm text-ink-600">
+          <svg
+            class="mt-0.5 size-4 shrink-0 text-forest-700"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M2 3.5A1.5 1.5 0 0 1 3.5 2h1.148a1.5 1.5 0 0 1 1.465 1.175l.513 2.31a1.5 1.5 0 0 1-1.02 1.756l-.97.322a11.04 11.04 0 0 0 6.302 6.302l.322-.97a1.5 1.5 0 0 1 1.756-1.02l2.31.513A1.5 1.5 0 0 1 18 13.852V15a1.5 1.5 0 0 1-1.5 1.5H15c-7.18 0-13-5.82-13-13V3.5Z"
+              clip-rule="evenodd"
+            />
+          </svg>
+          <span>{{ 'patients.provisional.intro' | transloco }}</span>
+        </p>
         <clg-input
           labelKey="patients.fields.nameAr"
           field="nameAr"
@@ -96,13 +112,9 @@ function shortId(id: string): string {
           [control]="form.controls.mobile"
         />
         @if (centerOptions().length === 0) {
-          <p
-            class="rounded-md border-s-4 border-gold-500 bg-gold-50 px-3 py-2 text-sm text-ink-900"
-            role="alert"
-            data-testid="no-centers"
-          >
+          <clg-alert tone="warning" data-testid="no-centers">
             {{ 'patients.provisional.noCenters' | transloco }}
-          </p>
+          </clg-alert>
         } @else if (centerOptions().length > 1) {
           <clg-select
             labelKey="patients.fields.center"
@@ -127,7 +139,9 @@ function shortId(id: string): string {
           data-testid="save"
           [disabled]="saving() || centerOptions().length === 0"
         >
-          {{ 'patients.provisional.save' | transloco }}
+          {{
+            (saving() ? 'patients.provisional.creating' : 'patients.provisional.save') | transloco
+          }}
         </button>
       </ng-container>
     </clg-dialog>

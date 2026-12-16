@@ -45,3 +45,20 @@ export function visibleMenuItems(
     (item) => !item.roles?.length || item.roles.some((role) => userRoles.includes(role)),
   );
 }
+
+/**
+ * Route of the menu item for `url`: the longest item route that is the URL or a parent of it,
+ * so on /patients/check-in-qr only "Check-in QR" is current, while /patients/42 still marks
+ * "Patients". Query string and fragment are ignored; undefined when nothing matches.
+ */
+export function activeMenuRoute(items: readonly ClgMenuItem[], url: string): string | undefined {
+  const path = url.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+  let best: string | undefined;
+  for (const { route, disabled } of items) {
+    if (!route || disabled) continue;
+    const base = route.replace(/\/+$/, '') || '/';
+    const matches = base === '/' ? path === '/' : path === base || path.startsWith(base + '/');
+    if (matches && (!best || base.length > best.length)) best = route;
+  }
+  return best;
+}

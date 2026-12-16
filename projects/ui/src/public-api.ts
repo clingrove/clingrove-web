@@ -12,6 +12,7 @@ export * from './lib/components/empty-state.component';
 export * from './lib/components/input.component';
 export * from './lib/components/progress-bar.component';
 export * from './lib/components/section-card.component';
+export * from './lib/components/switch.directive';
 export * from './lib/components/select.component';
 export * from './lib/components/table.component';
 export * from './lib/dialog/dialog';

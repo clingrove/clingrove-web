@@ -149,6 +149,32 @@ describe('CheckInPage', () => {
     expect(h.store.sessionReady()).toBeFalse();
   });
 
+  it('shows the step, and after Next on an incomplete form says fields above need fixing', async () => {
+    const h = await setUp();
+    await openSession(h);
+    h.byId('start')!.click();
+    await h.settle();
+    expect(h.byId('step')!.textContent).toContain('1');
+    h.byId('who-me')!.click();
+    await h.settle();
+    expect(h.byId('step')!.textContent).toContain('2');
+    expect(h.byId('step')!.textContent).not.toContain('intake.');
+    expect(h.byId('form-invalid')).toBeNull();
+    h.byId('next')!.click();
+    await h.settle();
+    expect(h.byId('person')).not.toBeNull();
+    expect(h.byId('form-invalid')!.getAttribute('role')).toBeNull();
+    expect(h.byId('form-invalid')!.querySelector('[role="alert"]')).not.toBeNull();
+    // Focus moves to the first field that needs fixing: the National ID, at the top.
+    expect(document.activeElement).toBe(h.byId('national-id')!.querySelector('input'));
+    fillAdult(h);
+    await h.settle();
+    expect(h.byId('form-invalid')).toBeNull();
+    h.byId('next')!.click();
+    await h.settle();
+    expect(h.byId('step')!.textContent).toContain('3');
+  });
+
   it('registers me and shows my MRN; the session token goes only in the header', async () => {
     const h = await setUp();
     await openSession(h);

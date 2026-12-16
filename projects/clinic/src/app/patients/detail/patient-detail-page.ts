@@ -1,3 +1,5 @@
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { ConnectedPosition } from '@angular/cdk/overlay';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -18,6 +20,7 @@ import {
   ClgButton,
   ClgDialogService,
   ClgEmptyState,
+  ClgPageHeader,
   ClgProgressBar,
   ToastService,
 } from '@clingrove/ui';
@@ -36,13 +39,36 @@ import {
 import { ReasonDialog, ReasonDialogData } from '../register/reason-dialog';
 import { GOVERNORATES, NATIONALITIES } from '../register/reference';
 import { RegisterHandoff } from '../register/register-handoff';
-import { SetInactiveDialog, SetInactiveDialogData } from './set-inactive-dialog';
+import { SetInactiveDialog, SetInactiveDialogData, cairoToday } from './set-inactive-dialog';
 
 /** How long revealed IDs stay on screen (LLD-PAT-03 §1 "Show"). */
 export const REVEAL_MS = 30_000;
 
 export type PatientTab =
   'demographics' | 'identifiers' | 'guardians' | 'coverage' | 'consents' | 'history';
+
+/** One line of the Demographics tab; `group` puts it under Personal or Contact. */
+interface DemographicRow {
+  key: string;
+  value: string | null;
+  ltr: boolean;
+  translate: boolean;
+  group: 'personal' | 'contact';
+  tel?: boolean;
+  age?: number | null;
+}
+
+const DEMOGRAPHIC_GROUPS = [
+  { key: 'personal', titleKey: 'patients.register.steps.personal' },
+  { key: 'contact', titleKey: 'patients.register.steps.contact' },
+] as const;
+
+/** Whole years from `dateOfBirth` to `today`, both YYYY-MM-DD. */
+export function ageOn(dateOfBirth: string, today: string): number {
+  const [by, bm, bd] = dateOfBirth.split('-').map(Number);
+  const [ty, tm, td] = today.split('-').map(Number);
+  return ty - by - (tm < bm || (tm === bm && td < bd) ? 1 : 0);
+}
 
 export const PATIENT_TABS: readonly PatientTab[] = [
   'demographics',
@@ -83,83 +109,97 @@ export function canReactivate(reason: InactiveReason | null, roles: readonly str
  */
 @Component({
   selector: 'app-patient-detail-page',
-  imports: [TranslocoPipe, ClgBadge, ClgButton, ClgEmptyState, ClgProgressBar, RouterLink],
+  imports: [
+    TranslocoPipe,
+    CdkMenu,
+    CdkMenuItem,
+    CdkMenuTrigger,
+    ClgBadge,
+    ClgButton,
+    ClgEmptyState,
+    ClgPageHeader,
+    ClgProgressBar,
+    RouterLink,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto flex max-w-5xl flex-col gap-6">
-      <a routerLink="/patients" class="text-sm text-grove-700 hover:underline" data-testid="back">
-        {{ 'patients.detail.back' | transloco }}
-      </a>
-      @if (loading()) {
-        <clg-progress-bar />
-      }
+    <section class="mx-auto flex max-w-screen-2xl flex-col gap-6">
       @if (notFound()) {
-        <clg-empty-state titleKey="errors.patient.not-found" data-testid="not-found" />
-      }
-      @if (patient(); as p) {
-        <header
-          class="flex flex-wrap items-end justify-between gap-4 border-s-4 border-gold-400 ps-4"
-          data-testid="patient-header"
-        >
-          <div class="flex min-w-0 flex-col gap-1">
-            <p class="text-xs font-semibold tracking-[0.2em] text-grove-700 uppercase">
-              {{ 'patients.detail.eyebrow' | transloco }}
-            </p>
-            <h2 class="text-2xl leading-tight md:text-3xl" data-testid="patient-name">
-              {{ name(p) }}
-            </h2>
-            @if (otherName(p); as other) {
-              <p class="text-sm text-ink-600" [attr.lang]="ar() ? 'en' : 'ar'">{{ other }}</p>
-            }
-            <div class="flex flex-wrap items-center gap-2 text-sm">
-              <span>{{ 'patients.columns.mrn' | transloco }}:</span>
-              <span dir="ltr" class="font-mono" data-testid="patient-mrn">{{ p.mrn ?? '—' }}</span>
-              <clg-badge [tone]="tone(p.status)" data-testid="status-badge">
-                {{ 'patients.status.' + p.status | transloco }}
+        <clg-empty-state titleKey="errors.patient.not-found" data-testid="not-found">
+          <svg
+            clgEmptyStateIcon
+            class="mb-1 size-10 text-ink-400"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M14.25 7.5a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM3 20.25a7.5 7.5 0 0 1 11.25-6.5M16.5 15.75a2.25 2.25 0 1 1 3 2.12c-.45.17-.75.6-.75 1.08v.3M18.75 21.75h.01"
+            />
+          </svg>
+          <a clgButton class="mt-2" variant="secondary" routerLink="/patients" data-testid="back">
+            {{ 'patients.detail.back' | transloco }}
+          </a>
+        </clg-empty-state>
+      } @else if (patient(); as p) {
+        @if (loading()) {
+          <clg-progress-bar />
+        }
+        <clg-page-header eyebrowKey="patients.detail.eyebrow" data-testid="patient-header">
+          <span clgPageHeaderTitle data-testid="patient-name">{{ name(p) }}</span>
+          @if (otherName(p); as other) {
+            <p class="text-sm text-ink-600" [attr.lang]="ar() ? 'en' : 'ar'">{{ other }}</p>
+          }
+          <div class="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-700">
+            <span>
+              {{ 'patients.columns.mrn' | transloco }}:
+              <span
+                dir="ltr"
+                class="font-semibold text-ink-900 tabular-nums"
+                data-testid="patient-mrn"
+                >{{ p.mrn ?? '—' }}</span
+              >
+            </span>
+            <clg-badge [tone]="tone(p.status)" data-testid="status-badge">
+              {{ 'patients.status.' + p.status | transloco }}
+            </clg-badge>
+            @if (p.inactiveReason) {
+              <clg-badge tone="neutral" data-testid="reason-badge">
+                {{ 'patients.detail.reasons.' + p.inactiveReason | transloco }}
               </clg-badge>
-              @if (p.inactiveReason) {
-                <clg-badge tone="neutral" data-testid="reason-badge">
-                  {{ 'patients.detail.reasons.' + p.inactiveReason | transloco }}
-                </clg-badge>
-              }
-              @if (p.registeredVia === 'QR_FORM') {
-                <clg-badge tone="info" data-testid="self-check-in-badge">
-                  {{ 'patients.detail.badges.selfCheckIn' | transloco }}
-                </clg-badge>
-              }
-              @if (p.adultUpdateDue) {
-                <clg-badge tone="warning" data-testid="adult-update-badge">
-                  {{ 'patients.detail.badges.adultUpdateDue' | transloco }}
-                </clg-badge>
-              }
-            </div>
+            }
+            @if (p.registeredVia === 'QR_FORM') {
+              <clg-badge tone="info" data-testid="self-check-in-badge">
+                {{ 'patients.detail.badges.selfCheckIn' | transloco }}
+              </clg-badge>
+            }
+            @if (p.adultUpdateDue) {
+              <clg-badge tone="warning" data-testid="adult-update-badge">
+                {{ 'patients.detail.badges.adultUpdateDue' | transloco }}
+              </clg-badge>
+            }
           </div>
-          <div class="flex flex-wrap items-center gap-2 empty:hidden" data-testid="actions">
-            @if (!readOnly()) {
-              @if (p.status === 'PROVISIONAL') {
-                <button
-                  clgButton
-                  variant="primary"
-                  type="button"
-                  data-testid="register"
-                  (click)="register(p)"
-                >
-                  {{ 'patients.register.complete' | transloco }}
-                </button>
-              }
+
+          <div clgPageHeaderActions class="flex flex-wrap items-center gap-2" data-testid="actions">
+            @if (!readOnly() && p.status === 'PROVISIONAL') {
               <button
                 clgButton
+                variant="primary"
                 type="button"
-                data-testid="set-inactive"
-                [disabled]="busy()"
-                (click)="setInactive(p)"
+                data-testid="register"
+                (click)="register(p)"
               >
-                {{ 'patients.detail.inactive.action' | transloco }}
+                {{ 'patients.register.complete' | transloco }}
               </button>
             }
             @if (p.status === 'INACTIVE' && reactivatable()) {
               <button
                 clgButton
+                variant="primary"
                 type="button"
                 data-testid="reactivate"
                 [disabled]="busy()"
@@ -168,21 +208,78 @@ export function canReactivate(reason: InactiveReason | null, roles: readonly str
                 {{ 'patients.register.duplicate.reactivate' | transloco }}
               </button>
             }
+            @if (!readOnly()) {
+              <!-- Set inactive is rare and serious: kept in a menu, in red. -->
+              <button
+                type="button"
+                class="inline-flex size-9 items-center justify-center rounded-md border border-ink-300 bg-surface text-ink-700 transition-colors hover:bg-ink-100 hover:text-ink-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700 aria-expanded:bg-ink-100"
+                data-testid="more-actions"
+                [attr.aria-label]="'admin.moreActions' | transloco: { name: name(p) }"
+                [cdkMenuTriggerFor]="moreMenu"
+                [cdkMenuPosition]="menuPosition"
+              >
+                <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path
+                    d="M3 10a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0Zm5.5 0a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0ZM15.5 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"
+                  />
+                </svg>
+              </button>
+            }
           </div>
-        </header>
+          <a
+            clgButton
+            clgPageHeaderActions
+            variant="secondary"
+            routerLink="/patients"
+            data-testid="back"
+          >
+            {{ 'patients.detail.back' | transloco }}
+          </a>
+        </clg-page-header>
+
+        <ng-template #moreMenu>
+          <div
+            cdkMenu
+            class="flex w-56 flex-col rounded-lg border border-ink-200 bg-surface p-1.5 shadow-lg"
+            data-testid="more-menu"
+          >
+            <button
+              type="button"
+              cdkMenuItem
+              class="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-start text-sm text-danger-700 outline-none hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+              data-testid="set-inactive"
+              [cdkMenuItemDisabled]="busy()"
+              (cdkMenuItemTriggered)="setInactive(p)"
+            >
+              {{ 'patients.detail.inactive.action' | transloco }}
+            </button>
+          </div>
+        </ng-template>
 
         @if (readOnly()) {
           <p
-            class="rounded-md border-s-4 border-ink-300 bg-ink-50 px-3 py-2 text-sm text-ink-700"
+            class="flex items-start gap-2 rounded-md border border-ink-200 bg-ink-50 px-3 py-2 text-sm text-ink-700"
             role="note"
             data-testid="read-only"
           >
-            {{
+            <svg
+              class="mt-0.5 size-4 shrink-0 text-ink-500"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z"
+                clip-rule="evenodd"
+              />
+            </svg>
+            <span>{{
               (p.status === 'INACTIVE'
                 ? 'patients.detail.readOnlyInactive'
                 : 'patients.detail.readOnlyDoctor'
               ) | transloco
-            }}
+            }}</span>
           </p>
         }
 
@@ -195,10 +292,12 @@ export function canReactivate(reason: InactiveReason | null, roles: readonly str
             <button
               type="button"
               role="tab"
-              class="-mb-px border-b-2 px-3 py-2 text-sm"
-              [class.border-grove-700]="tab() === key"
-              [class.font-semibold]="tab() === key"
-              [class.border-transparent]="tab() !== key"
+              class="-mb-px inline-flex min-h-11 items-center rounded-t-md border-b-[3px] px-4 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700"
+              [class]="
+                tab() === key
+                  ? 'border-forest-700 font-semibold text-forest-800'
+                  : 'border-transparent font-medium text-ink-600 hover:border-ink-300 hover:text-ink-900'
+              "
               [id]="'tab-' + key"
               [attr.aria-selected]="tab() === key"
               [attr.aria-controls]="'panel-' + key"
@@ -221,58 +320,117 @@ export function canReactivate(reason: InactiveReason | null, roles: readonly str
         >
           @switch (tab()) {
             @case ('demographics') {
-              <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-                @for (row of demographics(); track row.key) {
-                  <div class="flex flex-col" data-testid="field">
-                    <dt class="text-xs text-ink-600">{{ row.key | transloco }}</dt>
-                    <dd class="text-ink-900" [attr.dir]="row.ltr ? 'ltr' : null">
-                      @if (row.value) {
-                        {{ row.translate ? (row.value | transloco) : row.value }}
-                      } @else {
-                        —
+              <div class="grid gap-8 lg:grid-cols-2">
+                @for (group of demographicGroups(); track group.key) {
+                  <section
+                    class="flex flex-col"
+                    [attr.aria-labelledby]="'demographics-' + group.key"
+                    [attr.data-testid]="'group-' + group.key"
+                  >
+                    <h3
+                      class="flex items-center gap-2 border-b border-ink-200 pb-2 text-base font-semibold text-forest-800"
+                      [id]="'demographics-' + group.key"
+                    >
+                      <span
+                        class="inline-flex size-7 items-center justify-center rounded-full bg-forest-50 text-forest-700"
+                        aria-hidden="true"
+                      >
+                        <svg class="size-4" viewBox="0 0 20 20" fill="currentColor">
+                          @if (group.key === 'personal') {
+                            <path
+                              d="M10 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3.465 14.493a1.23 1.23 0 0 0 .41 1.412A9.957 9.957 0 0 0 10 18c2.31 0 4.438-.784 6.131-2.1.43-.333.604-.903.408-1.41a7.002 7.002 0 0 0-13.074.003Z"
+                            />
+                          } @else {
+                            <path
+                              fill-rule="evenodd"
+                              d="M2 3.5A1.5 1.5 0 0 1 3.5 2h1.148a1.5 1.5 0 0 1 1.465 1.175l.513 2.31a1.5 1.5 0 0 1-1.02 1.756l-.97.322a11.04 11.04 0 0 0 6.302 6.302l.322-.97a1.5 1.5 0 0 1 1.756-1.02l2.31.513A1.5 1.5 0 0 1 18 13.852V15a1.5 1.5 0 0 1-1.5 1.5H15c-7.18 0-13-5.82-13-13V3.5Z"
+                              clip-rule="evenodd"
+                            />
+                          }
+                        </svg>
+                      </span>
+                      {{ group.titleKey | transloco }}
+                    </h3>
+                    <dl class="divide-y divide-ink-100">
+                      @for (row of group.rows; track row.key) {
+                        <div
+                          class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-baseline gap-4 py-3"
+                          data-testid="field"
+                        >
+                          <dt class="text-sm text-ink-600">{{ row.key | transloco }}</dt>
+                          <dd class="font-medium text-ink-900">
+                            @if (row.value) {
+                              @if (row.tel) {
+                                <a
+                                  dir="ltr"
+                                  class="rounded-sm text-forest-800 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700"
+                                  [href]="'tel:' + row.value"
+                                  >{{ row.value }}</a
+                                >
+                              } @else {
+                                <span [attr.dir]="row.ltr ? 'ltr' : null">{{
+                                  row.translate ? (row.value | transloco) : row.value
+                                }}</span>
+                              }
+                              @if (row.age !== null && row.age !== undefined) {
+                                <span class="font-normal text-ink-600" data-testid="age">
+                                  · {{ 'patients.detail.age' | transloco: { n: row.age } }}
+                                </span>
+                              }
+                            } @else {
+                              <span class="font-normal text-ink-500">—</span>
+                            }
+                          </dd>
+                        </div>
                       }
-                    </dd>
-                  </div>
+                    </dl>
+                  </section>
                 }
-              </dl>
+              </div>
             }
             @case ('identifiers') {
-              <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2" aria-live="polite">
-                <div class="flex flex-col">
-                  <dt class="text-xs text-ink-600">
+              <dl class="grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-3" aria-live="polite">
+                <div class="flex flex-col gap-0.5">
+                  <dt class="text-sm text-ink-600">
                     {{ 'patients.fields.nationalId' | transloco }}
                   </dt>
-                  <dd dir="ltr" class="font-mono text-ink-900" data-testid="national-id">
-                    {{ identity()?.nationalId ?? p.nationalIdMasked ?? '—' }}
+                  <dd class="text-ink-900">
+                    <span dir="ltr" class="tabular-nums" data-testid="national-id">{{
+                      identity()?.nationalId ?? p.nationalIdMasked ?? '—'
+                    }}</span>
                   </dd>
                 </div>
-                <div class="flex flex-col">
-                  <dt class="text-xs text-ink-600">
+                <div class="flex flex-col gap-0.5">
+                  <dt class="text-sm text-ink-600">
                     {{ 'patients.fields.passportNumber' | transloco }}
                   </dt>
-                  <dd dir="ltr" class="font-mono text-ink-900" data-testid="passport">
-                    {{ identity()?.passportNumber ?? p.passportMasked ?? '—' }}
+                  <dd class="text-ink-900" data-testid="passport">
+                    <span dir="ltr" class="tabular-nums">{{
+                      identity()?.passportNumber ?? p.passportMasked ?? '—'
+                    }}</span>
                     @if (p.passportCountry) {
-                      <span class="text-xs text-ink-600">({{ p.passportCountry }})</span>
+                      <span class="text-sm text-ink-600">({{ p.passportCountry }})</span>
                     }
                   </dd>
                 </div>
                 @if (identity()?.cardExpiry; as expiry) {
-                  <div class="flex flex-col">
-                    <dt class="text-xs text-ink-600">
+                  <div class="flex flex-col gap-0.5">
+                    <dt class="text-sm text-ink-600">
                       {{ 'patients.detail.cardExpiry' | transloco }}
                     </dt>
-                    <dd dir="ltr" class="text-ink-900" data-testid="card-expiry">{{ expiry }}</dd>
+                    <dd class="text-ink-900">
+                      <span dir="ltr" data-testid="card-expiry">{{ expiry }}</span>
+                    </dd>
                   </div>
                 }
               </dl>
               @if (p.nationalIdMasked || p.passportMasked) {
-                <div class="mt-4 flex items-center gap-3">
+                <div class="mt-5 flex flex-wrap items-center gap-3 border-t border-ink-200 pt-4">
                   @if (identity()) {
                     <button clgButton type="button" data-testid="hide-ids" (click)="hideIds()">
                       {{ 'patients.detail.hide' | transloco }}
                     </button>
-                    <span class="text-xs text-ink-600" data-testid="reveal-hint">
+                    <span class="text-sm text-ink-600" data-testid="reveal-hint">
                       {{ 'patients.detail.revealHint' | transloco }}
                     </span>
                   } @else {
@@ -290,14 +448,23 @@ export function canReactivate(reason: InactiveReason | null, roles: readonly str
               }
             }
             @case ('history') {
-              <ol class="flex flex-col gap-2 text-sm">
+              <ol class="flex flex-col">
                 @for (event of history(); track event.key) {
-                  <li class="flex flex-wrap gap-2" data-testid="history-event">
-                    <span dir="ltr" class="font-mono text-ink-600">{{ event.at }}</span>
-                    <span class="text-ink-900">{{ event.key | transloco }}</span>
-                    @if (event.reasonKey) {
-                      <span class="text-ink-600">· {{ event.reasonKey | transloco }}</span>
-                    }
+                  <li
+                    class="relative flex flex-col gap-0.5 ps-7 pb-5 before:absolute before:start-[7px] before:top-5 before:bottom-0 before:w-px before:bg-ink-200 last:pb-0 last:before:hidden"
+                    data-testid="history-event"
+                  >
+                    <span
+                      class="absolute start-0 top-1 size-4 rounded-full border-[3px] border-forest-700 bg-surface"
+                      aria-hidden="true"
+                    ></span>
+                    <span class="font-semibold text-ink-900">{{ event.key | transloco }}</span>
+                    <span class="text-sm text-ink-600">
+                      <span dir="ltr">{{ event.at }}</span>
+                      @if (event.reasonKey) {
+                        · {{ event.reasonKey | transloco }}
+                      }
+                    </span>
                   </li>
                 } @empty {
                   <li class="text-ink-600">{{ 'patients.detail.historyEmpty' | transloco }}</li>
@@ -305,9 +472,34 @@ export function canReactivate(reason: InactiveReason | null, roles: readonly str
               </ol>
             }
             @default {
-              <clg-empty-state titleKey="patients.detail.later" data-testid="later" />
+              <p class="py-6 text-center text-ink-700" data-testid="later">
+                {{ 'patients.detail.later' | transloco }}
+              </p>
             }
           }
+        </div>
+      } @else if (loading()) {
+        <div class="flex flex-col gap-6" aria-hidden="true" data-testid="patient-skeleton">
+          <div class="flex flex-col gap-2 border-s-4 border-ink-200 ps-4">
+            <div class="h-3 w-20 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"></div>
+            <div class="h-7 w-64 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"></div>
+            <div class="h-3 w-48 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"></div>
+          </div>
+          <div class="h-11 border-b border-ink-200"></div>
+          <div
+            class="grid gap-4 rounded-lg border border-ink-200 bg-surface p-6 shadow-sm sm:grid-cols-2 xl:grid-cols-3"
+          >
+            @for (field of [1, 2, 3, 4, 5, 6]; track field) {
+              <div class="flex flex-col gap-2">
+                <div
+                  class="h-3 w-24 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"
+                ></div>
+                <div
+                  class="h-4 w-40 animate-pulse rounded bg-ink-100 motion-reduce:animate-none"
+                ></div>
+              </div>
+            }
+          </div>
         </div>
       }
     </section>
@@ -328,6 +520,11 @@ export class PatientDetailPage implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly tabs = PATIENT_TABS;
+  /** The header menu opens under its button, aligned to the end edge. */
+  protected readonly menuPosition: ConnectedPosition[] = [
+    { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 4 },
+    { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -4 },
+  ];
   protected readonly tab = signal<PatientTab>('demographics');
   protected readonly patient = signal<PatientDetail | null>(null);
   protected readonly loading = signal(false);
@@ -355,7 +552,7 @@ export class PatientDetailPage implements OnInit {
     canReactivate(this.patient()?.inactiveReason ?? null, this.roles()),
   );
 
-  protected readonly demographics = computed(() => {
+  protected readonly demographics = computed((): DemographicRow[] => {
     const p = this.patient();
     if (!p) {
       return [];
@@ -366,47 +563,86 @@ export class PatientDetailPage implements OnInit {
     const label = (item?: { nameAr: string; nameEn: string }) =>
       item ? (ar ? item.nameAr : item.nameEn) : null;
     return [
-      { key: 'patients.fields.nameAr', value: p.fullNameAr, ltr: false, translate: false },
+      {
+        key: 'patients.fields.nameAr',
+        value: p.fullNameAr,
+        ltr: false,
+        translate: false,
+        group: 'personal',
+      },
       {
         key: 'patients.register.personal.nameEn',
         value: p.fullNameEn,
         ltr: true,
         translate: false,
+        group: 'personal',
       },
       {
         key: 'patients.register.personal.gender',
         value: this.genderText(p),
         ltr: false,
         translate: true,
+        group: 'personal',
       },
       {
         key: 'patients.register.personal.dateOfBirth',
         value: p.dateOfBirth,
         ltr: true,
         translate: false,
+        group: 'personal',
+        age: p.dateOfBirth ? ageOn(p.dateOfBirth, cairoToday()) : null,
       },
       {
         key: 'patients.register.identity.nationality',
         value: label(nationality) ?? p.nationalityCode,
         ltr: false,
         translate: false,
+        group: 'personal',
       },
-      { key: 'patients.fields.mobile', value: p.mobile, ltr: true, translate: false },
+      {
+        key: 'patients.fields.mobile',
+        value: p.mobile,
+        ltr: true,
+        translate: false,
+        group: 'contact',
+        tel: true,
+      },
       {
         key: 'patients.register.contact.governorate',
         value: label(governorate) ?? p.address?.governorateCode ?? null,
         ltr: false,
         translate: false,
+        group: 'contact',
       },
-      { key: 'patients.detail.city', value: p.address?.city ?? null, ltr: false, translate: false },
+      {
+        key: 'patients.detail.city',
+        value: p.address?.city ?? null,
+        ltr: false,
+        translate: false,
+        group: 'contact',
+      },
       {
         key: 'patients.detail.address',
         value: p.address?.address ?? null,
         ltr: false,
         translate: false,
+        group: 'contact',
       },
-      { key: 'patients.detail.occupation', value: p.occupation, ltr: false, translate: false },
+      {
+        key: 'patients.detail.occupation',
+        value: p.occupation,
+        ltr: false,
+        translate: false,
+        group: 'personal',
+      },
     ];
+  });
+  protected readonly demographicGroups = computed(() => {
+    const rows = this.demographics();
+    return DEMOGRAPHIC_GROUPS.map((group) => ({
+      ...group,
+      rows: rows.filter((row) => row.group === group.key),
+    }));
   });
 
   protected readonly history = computed(() => {
@@ -455,7 +691,11 @@ export class PatientDetailPage implements OnInit {
     const step = event.key === forward ? 1 : -1;
     const next = this.tabs[(index + step + this.tabs.length) % this.tabs.length];
     this.tab.set(next);
-    (event.currentTarget as HTMLElement).querySelector<HTMLElement>(`#tab-${next}`)?.focus();
+    // Search the whole tab list: the key was pressed on a tab, which does not contain the others.
+    (event.currentTarget as HTMLElement)
+      .closest('[role="tablist"]')
+      ?.querySelector<HTMLElement>(`#tab-${next}`)
+      ?.focus();
   }
 
   /** "Show": the audited GET …/identity; hidden again after REVEAL_MS. */

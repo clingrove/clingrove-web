@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LanguageService } from '@clingrove/i18n';
 import {
+  ClgAlert,
   ClgBilingualField,
   ClgButton,
   ClgControlErrorPipe,
@@ -47,6 +48,7 @@ function newKey(): string {
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
+    ClgAlert,
     ClgBilingualField,
     ClgButton,
     ClgControlErrorPipe,
@@ -82,6 +84,7 @@ function newKey(): string {
           field="email"
           dir="ltr"
           autocomplete="off"
+          [hintKey]="editing ? null : 'admin.staff.inviteHint'"
           formControlName="email"
           [error]="form.controls.email | clgControlError"
         />
@@ -97,11 +100,10 @@ function newKey(): string {
             [error]="centersError()"
             (valueChange)="setCenters($event)"
           />
-          <p class="text-xs text-ink-600">{{ 'admin.staff.inviteHint' | transloco }}</p>
         }
       </form>
       @if (error(); as message) {
-        <p class="text-sm text-danger-700" role="alert" data-testid="dialog-error">{{ message }}</p>
+        <clg-alert data-testid="dialog-error">{{ message }}</clg-alert>
       }
       <ng-container clgDialogActions>
         <button clgButton type="button" (click)="ref.close(false)">
@@ -236,7 +238,9 @@ export class StaffFormDialog {
   template: `
     <clg-dialog titleKey="admin.staff.centersDialog">
       <div class="flex flex-col gap-3">
-        <p class="font-medium text-ink-900">{{ name }}</p>
+        <p class="text-xs font-semibold tracking-wider text-forest-700 uppercase" dir="auto">
+          {{ name }}
+        </p>
         @if (loading()) {
           <clg-progress-bar />
         }

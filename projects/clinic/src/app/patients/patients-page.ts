@@ -117,8 +117,8 @@ export function searchRequest(
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-auto flex max-w-5xl flex-col gap-6">
-      <clg-page-header eyebrowKey="patients.eyebrow" titleKey="patients.title">
+    <section class="mx-auto flex max-w-screen-2xl flex-col gap-6">
+      <clg-page-header eyebrowKey="patients.listEyebrow" titleKey="patients.title">
         @if (canCreate()) {
           <ng-container clgPageHeaderActions>
             <button
@@ -249,27 +249,31 @@ export function searchRequest(
         @if (rows.length === 0) {
           <clg-empty-state titleKey="patients.search.none" data-testid="no-results" />
         } @else {
+          <p class="text-sm text-ink-600" role="status" data-testid="result-count">
+            {{ 'patients.search.count' | transloco: { count: rows.length } }}
+          </p>
           <clg-table [columns]="columns" [rows]="rows" [trackBy]="trackById">
             <ng-template #cell let-row let-column="column">
               @switch (column.key) {
                 @case ('fullNameAr') {
                   <div class="flex flex-col" data-testid="patient-name">
+                    <!-- The name opens the patient; the link covers the whole row. -->
                     <a
-                      class="font-medium text-ink-900 hover:underline"
+                      class="font-semibold text-forest-800 underline-offset-2 after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:rounded-sm focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-forest-700"
                       data-testid="open-patient"
                       [routerLink]="['/patients', row.id]"
                     >
                       {{ name(row) }}
                     </a>
                     @if (otherName(row); as other) {
-                      <span class="text-xs text-ink-600" [attr.lang]="ar() ? 'en' : 'ar'">
+                      <span class="text-sm text-ink-600" [attr.lang]="ar() ? 'en' : 'ar'">
                         {{ other }}
                       </span>
                     }
                   </div>
                 }
                 @case ('nationalIdMasked') {
-                  <span dir="ltr" class="font-mono text-xs" data-testid="patient-identity">
+                  <span dir="ltr" class="font-mono" data-testid="patient-identity">
                     {{ row.nationalIdMasked ?? row.passportMasked ?? '—' }}
                   </span>
                 }
@@ -279,10 +283,12 @@ export function searchRequest(
                       {{ 'patients.status.' + row.status | transloco }}
                     </clg-badge>
                     @if (canCreate() && row.status === 'PROVISIONAL') {
+                      <!-- Above the row link, so it opens Register, not the patient. -->
                       <button
                         clgButton
                         variant="ghost"
                         type="button"
+                        class="relative z-10"
                         data-testid="complete-registration"
                         (click)="completeRegistration(row)"
                       >
@@ -298,6 +304,9 @@ export function searchRequest(
             </ng-template>
           </clg-table>
         }
+      } @else if (!loading() && !hint()) {
+        <!-- Before the first search: say what to do. -->
+        <clg-empty-state titleKey="patients.search.start" data-testid="search-start" />
       }
     </section>
   `,

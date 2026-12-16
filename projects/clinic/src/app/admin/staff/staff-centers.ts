@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { LanguageService } from '@clingrove/i18n';
+import { ClgCheckChip } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { Center } from '../admin.models';
@@ -16,7 +17,7 @@ interface Option {
 /** Checkbox list of a receptionist's centers: active centers, plus assigned ones that left. */
 @Component({
   selector: 'app-staff-centers',
-  imports: [TranslocoPipe],
+  imports: [ClgCheckChip, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fieldset class="flex flex-col gap-2">
@@ -31,13 +32,9 @@ interface Option {
       <ul class="flex flex-wrap gap-2">
         @for (c of options(); track c.id) {
           <li>
-            <label
-              class="flex items-center gap-2 rounded-md border border-ink-200 bg-surface px-3 py-1.5 text-sm hover:bg-forest-50 has-checked:border-forest-300 has-checked:bg-forest-50"
-              [class.text-ink-400]="c.kept"
-            >
+            <label clgCheckChip [class.text-ink-500]="c.kept">
               <input
                 type="checkbox"
-                class="size-4 accent-forest-700"
                 data-testid="center-option"
                 [value]="c.id"
                 [checked]="value().includes(c.id)"
@@ -53,8 +50,24 @@ interface Option {
         }
       </ul>
       @if (error(); as message) {
-        <p class="text-sm text-danger-700" role="alert" data-testid="centers-error">
-          {{ message }}
+        <p
+          class="flex items-start gap-1.5 text-sm text-danger-700"
+          role="alert"
+          data-testid="centers-error"
+        >
+          <svg
+            class="mt-0.5 size-4 shrink-0"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
+              clip-rule="evenodd"
+            />
+          </svg>
+          <span>{{ message }}</span>
         </p>
       }
     </fieldset>

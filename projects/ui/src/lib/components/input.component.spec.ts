@@ -14,6 +14,29 @@ class Host {
   readonly name = new FormControl('a');
 }
 
+@Component({
+  imports: [ClgInput, ReactiveFormsModule],
+  template: `<clg-input field="email" hintKey="help" [error]="error" [formControl]="email" />`,
+})
+class HintHost {
+  readonly email = new FormControl('');
+  error: string | null = null;
+}
+
+@Component({
+  imports: [ClgInput, ReactiveFormsModule],
+  template: `<clg-input
+    field="nameAr"
+    labelKey="label"
+    dir="rtl"
+    lang="ar"
+    [formControl]="name"
+  />`,
+})
+class ArabicFieldHost {
+  readonly name = new FormControl('');
+}
+
 describe('ClgInput', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -42,5 +65,33 @@ describe('ClgInput', () => {
     await fixture.whenStable();
     expect(fixture.componentInstance.name.value).toBe('ab');
     expect(el.querySelector('[data-testid="input-error"]')).toBeNull();
+  });
+
+  it('shows the hint under the field and links it, with the error, to the input', async () => {
+    const fixture = TestBed.createComponent(HintHost);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const input = el.querySelector('input') as HTMLInputElement;
+    const hint = el.querySelector('[data-testid="input-hint"]')!;
+    expect(hint.textContent).toContain('help');
+    expect(input.getAttribute('aria-describedby')).toBe(hint.id);
+
+    fixture.componentInstance.error = 'Required.';
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+    const error = el.querySelector('[data-testid="input-error"]')!;
+    expect(input.getAttribute('aria-describedby')).toBe(`${hint.id} ${error.id}`);
+  });
+
+  it('puts dir and lang on the box only, so the label keeps the page language', async () => {
+    const fixture = TestBed.createComponent(ArabicFieldHost);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const host = el.querySelector('clg-input')!;
+    expect(host.getAttribute('lang')).toBeNull();
+    expect(host.getAttribute('dir')).toBeNull();
+    const input = el.querySelector('input')!;
+    expect(input.getAttribute('lang')).toBe('ar');
+    expect(input.getAttribute('dir')).toBe('rtl');
   });
 });
