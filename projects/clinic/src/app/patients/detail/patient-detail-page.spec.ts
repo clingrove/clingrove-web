@@ -6,6 +6,7 @@ import { of } from 'rxjs';
 import { click, problem } from '../../admin/admin-testing';
 import { DOCTOR, ORG_ADMIN, RECEPTIONIST } from '../../menu';
 import { PatientDetail } from '../patients.models';
+import { GuardianView } from '../register/register.models';
 import { CENTER_A, setUpPatients, snapshot } from '../patients-testing';
 import { RegisterHandoff } from '../register/register-handoff';
 import { PatientDetailPage, REVEAL_MS, ageOn, canReactivate } from './patient-detail-page';
@@ -302,5 +303,133 @@ describe('PatientDetailPage', () => {
     const notFound = h.el.querySelector('[data-testid="not-found"]')!;
     expect(notFound.querySelector('[data-testid="back"]')?.getAttribute('href')).toBe('/patients');
     expect(notFound.querySelector('svg')).not.toBeNull();
+  });
+  describe('Guardians tab', () => {
+    const GUARDIANS: GuardianView[] = [
+      {
+        guardianId: 'g2',
+        relationship: 'MOTHER',
+        relationshipNote: null,
+        fullNameAr: 'سارة علي',
+        fullNameEn: 'Sara Ali',
+        mobile: '+201112345678',
+        idType: 'PASSPORT',
+        idMasked: 'A******7',
+        primary: false,
+        active: true,
+        endedAt: null,
+      },
+      {
+        guardianId: 'g1',
+        relationship: 'FATHER',
+        relationshipNote: null,
+        fullNameAr: 'أحمد محمد',
+        fullNameEn: 'Ahmed Mohamed',
+        mobile: '+201012345678',
+        idType: 'NATIONAL_ID',
+        idMasked: '2**********235',
+        primary: true,
+        active: true,
+        endedAt: null,
+      },
+      {
+        guardianId: 'g0',
+        relationship: 'OTHER',
+        relationshipNote: 'خال',
+        fullNameAr: 'خالد حسن',
+        fullNameEn: null,
+        mobile: null,
+        idType: 'NATIONAL_ID',
+        idMasked: '2**********111',
+        primary: false,
+        active: false,
+        endedAt: '2026-11-01T08:00:00Z',
+      },
+    ];
+
+    async function openTab(h: Awaited<ReturnType<typeof render>>) {
+      click(h.el, 'tab-guardians');
+      await h.fixture.whenStable();
+    }
+
+    it('loads GET …/guardians when opened and shows them, primary first (ar / en)', async () => {
+      const h = await render();
+      h.backend.expectNone(`${URL}/guardians`);
+      await openTab(h);
+      const req = h.backend.expectOne(`${URL}/guardians`);
+      expect(req.request.method).toBe('GET');
+      req.flush(GUARDIANS);
+      await h.fixture.whenStable();
+
+      expect(
+        snapshot(h.el, '[data-testid="guardians-active"] [data-testid="guardian-name"]'),
+      ).toEqual(['أحمد محمد', 'سارة علي']);
+      expect(snapshot(h.el, '[data-testid="guardian-primary"]')).toEqual([
+        h.t('patients.detail.guardians.primary'),
+      ]);
+      expect(snapshot(h.el, '[data-testid="guardian-id"]')).toEqual([
+        '2**********235',
+        'A******7',
+        '2**********111',
+      ]);
+      expect(snapshot(h.el, '[data-testid="guardian-mobile"]')).toEqual([
+        '+201012345678',
+        '+201112345678',
+      ]);
+      // The ended guardian is history.
+      expect(
+        snapshot(h.el, '[data-testid="guardians-ended"] [data-testid="guardian-name"]'),
+      ).toEqual(['خالد حسن']);
+      expect(snapshot(h.el, '[data-testid="guardian-ended"]')).toEqual([
+        h.t('patients.detail.guardians.ended'),
+      ]);
+      expect(snapshot(h.el, '[data-testid="guardian-relationship"]')[2]).toContain('خال');
+
+      await h.useLanguage('en');
+      expect(
+        snapshot(h.el, '[data-testid="guardians-active"] [data-testid="guardian-name"]'),
+      ).toEqual(['Ahmed Mohamed', 'Sara Ali']);
+      expect(snapshot(h.el, '[data-testid="guardian-relationship"]').slice(0, 2)).toEqual([
+        'Father',
+        'Mother',
+      ]);
+
+      // Opened again: no second (audited) read.
+      click(h.el, 'tab-demographics');
+      await h.fixture.whenStable();
+      await openTab(h);
+      h.backend.expectNone(`${URL}/guardians`);
+      expect(h.el.querySelectorAll('[data-testid="guardian-card"]').length).toBe(3);
+    });
+
+    it('says when there are no guardians', async () => {
+      const h = await render();
+      await openTab(h);
+      h.backend.expectOne(`${URL}/guardians`).flush([]);
+      await h.fixture.whenStable();
+      expect(has(h.el, 'guardians-empty')).toBeTrue();
+    });
+
+    it('a failed read can be tried again', async () => {
+      const h = await render();
+      await openTab(h);
+      const p = problem(403, 'common.forbidden');
+      h.backend.expectOne(`${URL}/guardians`).flush(p.body, p.opts);
+      await h.fixture.whenStable();
+      expect(has(h.el, 'guardians-failed')).toBeTrue();
+      h.el.querySelector<HTMLButtonElement>('[data-testid="guardians-failed"] button')!.click();
+      await h.fixture.whenStable();
+      h.backend.expectOne(`${URL}/guardians`).flush(GUARDIANS.slice(0, 1));
+      await h.fixture.whenStable();
+      expect(h.el.querySelectorAll('[data-testid="guardian-card"]').length).toBe(1);
+    });
+
+    it('a doctor reads the guardians too', async () => {
+      const h = await render(DETAIL, [DOCTOR]);
+      await openTab(h);
+      h.backend.expectOne(`${URL}/guardians`).flush(GUARDIANS);
+      await h.fixture.whenStable();
+      expect(h.el.querySelectorAll('[data-testid="guardian-card"]').length).toBe(3);
+    });
   });
 });

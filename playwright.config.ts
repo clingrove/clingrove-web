@@ -20,8 +20,14 @@ export default defineConfig({
     {
       // The scan page is used on the receptionist's phone.
       name: 'phone',
-      testIgnore: /intake\.spec\.ts/,
+      testIgnore: /(intake|register-child)\.spec\.ts/,
       use: { ...devices['Pixel 7'], baseURL: `http://localhost:${CLINIC_PORT}` },
+    },
+    {
+      // Register patient is used at the desk, on a desktop screen.
+      name: 'desktop',
+      testMatch: /register-child\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${CLINIC_PORT}` },
     },
     {
       // Self check-in runs on the patient's phone (LLD-PAT-02 §5).

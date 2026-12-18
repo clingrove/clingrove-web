@@ -16,7 +16,12 @@ import {
   ProvisionalRequest,
 } from './patients.models';
 import { IntakeQr } from '../admin/settings/patient-settings.models';
-import { GuardianInput, RegisterRequest, RegistrationResult } from './register/register.models';
+import {
+  GuardianInput,
+  GuardianView,
+  RegisterRequest,
+  RegistrationResult,
+} from './register/register.models';
 
 /** Patient API base, same origin through the gateway (app.localhost). */
 export const PATIENTS_API = '/api/v1/patients';
@@ -68,6 +73,16 @@ export class PatientsApi {
   /** Patient detail (LLD-PAT-03 §8): IDs masked. */
   get(patientId: string): Observable<PatientDetail> {
     return this.http.get<PatientDetail>(`${PATIENTS_API}/${patientId}`, { context: quiet() });
+  }
+
+  /**
+   * Guardians of a patient (LLD-PAT-03 §8): IDs masked, active first, ended ones as history. Each
+   * read is audited on the server, so the detail page only asks when the Guardians tab is opened.
+   */
+  guardians(patientId: string): Observable<GuardianView[]> {
+    return this.http.get<GuardianView[]>(`${PATIENTS_API}/${patientId}/guardians`, {
+      context: quiet(),
+    });
   }
 
   /** "Show" on the identifiers (audited): full IDs. The caller keeps them briefly, never caches. */

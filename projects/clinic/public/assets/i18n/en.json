@@ -580,7 +580,12 @@
       },
       "review": {
         "number": "ID number",
-        "consents": "Consents given"
+        "consents": "Consents given",
+        "address": "Address",
+        "primary": "Primary guardian",
+        "yes": "Yes",
+        "no": "No",
+        "relationshipNote": "Relationship details"
       },
       "duplicate": {
         "title": "This patient is already registered",
@@ -684,6 +689,16 @@
         "done": "Patient set inactive.",
         "noDoctors": "No active doctors in the organization. Ask your organization admin.",
         "doctorsFailed": "The list of doctors could not be loaded. Try again."
+      },
+      "guardians": {
+        "empty": "No guardians on record.",
+        "primary": "Primary",
+        "ended": "Ended",
+        "history": "Past guardians",
+        "relationship": "Relationship",
+        "id": "ID",
+        "loadFailed": "The guardians could not be loaded.",
+        "retry": "Try again"
       }
     },
     "checkInQr": {

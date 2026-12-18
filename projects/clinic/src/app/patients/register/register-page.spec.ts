@@ -6,6 +6,8 @@ import { click, problem, type } from '../../admin/admin-testing';
 import { CENTER_A } from '../patients-testing';
 import { RegisterHandoff } from './register-handoff';
 import { RegisterPage } from './register-page';
+import { RegisterStore } from './register.store';
+import { maskId } from './step-review';
 import {
   ADULT_NID,
   GUARDIAN_NID,
@@ -374,5 +376,169 @@ describe('RegisterPage', () => {
     await h.stable();
     expect(selectedHeader(h)).toContain(h.t('patients.register.steps.contact'));
     expect(errorOf(h.el, 'address.governorateCode')).toBeTruthy();
+  });
+  describe('guardians of a minor', () => {
+    /** The fields of the API's GuardianInput (patient-service); any other name is a 400. */
+    const API_GUARDIAN_FIELDS = [
+      'relationship',
+      'relationshipNote',
+      'nameAr',
+      'nameEn',
+      'mobile',
+      'idType',
+      'idNumber',
+      'idCountry',
+      'dateOfBirth',
+      'primary',
+    ];
+
+    /** A child without ID with two guardians: the father (National ID), the mother (passport). */
+    function fillChildWithTwoGuardians(store: RegisterStore): void {
+      fillChildWithoutId(store);
+      store.contact.patchValue({ city: 'الدقي', address: '12 شارع التحرير' });
+      store.addGuardian();
+      store.guardians.at(1).patchValue({
+        relationship: 'MOTHER',
+        nameAr: 'سارة علي',
+        nameEn: 'Sara Ali',
+        mobile: '01112345678',
+        idType: 'PASSPORT',
+        idNumber: 'a1234567',
+        idCountry: 'jo',
+        dateOfBirth: '1988-04-03',
+      });
+    }
+
+    const SENT_GUARDIANS = [
+      {
+        relationship: 'FATHER',
+        nameAr: 'أحمد محمد',
+        mobile: '01012345678',
+        idType: 'NATIONAL_ID',
+        idNumber: GUARDIAN_NID,
+        primary: true,
+      },
+      {
+        relationship: 'MOTHER',
+        nameAr: 'سارة علي',
+        nameEn: 'Sara Ali',
+        mobile: '01112345678',
+        idType: 'PASSPORT',
+        idNumber: 'A1234567',
+        idCountry: 'JO',
+        dateOfBirth: '1988-04-03',
+        primary: false,
+      },
+    ];
+
+    function expectGuardians(body: { guardians: Record<string, unknown>[] }): void {
+      expect(body.guardians).toEqual(SENT_GUARDIANS as never);
+      for (const guardian of body.guardians) {
+        expect(Object.keys(guardian).filter((k) => !API_GUARDIAN_FIELDS.includes(k))).toEqual([]);
+      }
+    }
+
+    it('walk-in: POST /api/v1/patients sends guardians[] with the API field names', async () => {
+      const h = await setUpRegisterPage(RegisterPage, '/patients/register');
+      await onReview(h, fillChildWithTwoGuardians);
+      click(h.el, 'register');
+      const req = h.backend.expectOne(URL);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body.identity).toEqual({ kind: 'NO_ID_MINOR' });
+      expect(req.request.body.address).toEqual({
+        governorateCode: 'GIZ',
+        city: 'الدقي',
+        address: '12 شارع التحرير',
+      });
+      expect(req.request.body.provisionalPatientId).toBeUndefined();
+      expectGuardians(req.request.body);
+    });
+
+    it('Provisional upgrade: the same guardians[] go with provisionalPatientId', async () => {
+      const h = await setUpRegisterPage(RegisterPage, '/patients/p2/register', {
+        before: () =>
+          TestBed.inject(RegisterHandoff).givePrefill({
+            id: 'p2',
+            nameAr: 'كريم حسن',
+            nameEn: 'Karim Hassan',
+            mobile: '+201001234567',
+            centerId: CENTER_A,
+          }),
+      });
+      await onReview(h, fillChildWithTwoGuardians);
+      click(h.el, 'register');
+      const req = h.backend.expectOne(URL);
+      expect(req.request.body.provisionalPatientId).toBe('p2');
+      expectGuardians(req.request.body);
+    });
+
+    for (const lang of ['ar', 'en'] as const) {
+      it(`review shows the address and each guardian, IDs masked (${lang})`, async () => {
+        const h = await setUpRegisterPage(RegisterPage, '/patients/register');
+        await h.useLanguage(lang);
+        await onReview(h, fillChildWithTwoGuardians);
+        const address = testId(h.el, 'review-address')!.textContent!;
+        expect(address).toContain(h.t('patients.register.review.address'));
+        expect(address).toContain(lang === 'ar' ? 'الجيزة' : 'Giza');
+        expect(address).toContain('الدقي');
+        expect(address).toContain('12 شارع التحرير');
+
+        const cards = [...h.el.querySelectorAll<HTMLElement>('[data-testid="review-guardian"]')];
+        expect(cards.length).toBe(2);
+        const [father, mother] = cards.map((c) => c.textContent!.replace(/\s+/g, ' '));
+        expect(father).toContain(h.t('patients.register.guardians.guardian', { n: 1 }));
+        expect(father).toContain('أحمد محمد');
+        expect(father).toContain(h.t('patients.register.relationship.FATHER'));
+        expect(father).toContain('01012345678');
+        expect(father).toContain(maskId(GUARDIAN_NID));
+        expect(father).not.toContain(GUARDIAN_NID);
+        expect(father).toContain(h.t('patients.register.review.yes'));
+        expect(mother).toContain('Sara Ali');
+        expect(mother).toContain(h.t('patients.register.relationship.MOTHER'));
+        expect(mother).toContain(maskId('A1234567'));
+        expect(mother).not.toContain('A1234567');
+        expect(mother).toContain(h.t('patients.register.review.no'));
+        expect(testId(h.el, 'review')!.textContent).not.toContain('patients.');
+      });
+    }
+
+    it('review follows edits made after it was shown (no earlier copy)', async () => {
+      const h = await setUpRegisterPage(RegisterPage, '/patients/register');
+      await onReview(h, fillChildWithTwoGuardians);
+      const store = h.store();
+      store.contact.patchValue({ city: 'المهندسين' });
+      store.guardians.at(0).patchValue({ nameAr: 'محمود محمد' });
+      await h.stable();
+      expect(testId(h.el, 'review-address')!.textContent).toContain('المهندسين');
+      expect(testId(h.el, 'review-guardians')!.textContent).toContain('محمود محمد');
+      store.guardians.removeAt(1);
+      await h.stable();
+      expect(h.el.querySelectorAll('[data-testid="review-guardian"]').length).toBe(1);
+      click(h.el, 'register');
+      const body = h.backend.expectOne(URL).request.body;
+      expect(body.address.city).toBe('المهندسين');
+      expect(body.guardians.length).toBe(1);
+      expect(body.guardians[0].nameAr).toBe('محمود محمد');
+    });
+
+    it('Edit on Address and Guardians goes back to their steps', async () => {
+      const h = await setUpRegisterPage(RegisterPage, '/patients/register');
+      await onReview(h, fillChildWithTwoGuardians);
+      click(h.el, 'edit-address');
+      await h.stable();
+      expect(selectedHeader(h)).toContain(h.t('patients.register.steps.contact'));
+      h.page().goTo('review');
+      await h.stable();
+      click(h.el, 'edit-guardians');
+      await h.stable();
+      expect(selectedHeader(h)).toContain(h.t('patients.register.steps.guardians'));
+    });
+
+    it('an adult has an Address section but no Guardians section', async () => {
+      const h = await setUpRegisterPage(RegisterPage, '/patients/register');
+      await onReview(h);
+      expect(testId(h.el, 'review-address')).not.toBeNull();
+      expect(testId(h.el, 'review-guardians')).toBeNull();
+    });
   });
 });

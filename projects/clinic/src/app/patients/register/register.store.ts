@@ -11,7 +11,7 @@ import {
 } from '@angular/forms';
 import { AuthService } from '@clingrove/auth';
 import { egyptianMobileValidator, toNationalPhone } from '@clingrove/ui';
-import { map, merge, take } from 'rxjs';
+import { map, merge, scan, take } from 'rxjs';
 
 import { cairoToday } from '../../admin/validators';
 import { ID_CARD_FIELDS, IdCardFieldKey, IdCardFields, LOW_CONFIDENCE } from '../../scan/scan-api';
@@ -190,6 +190,22 @@ export class RegisterStore {
     }),
     idImageStorage: new FormControl(false, { nonNullable: true }),
   });
+
+  /**
+   * Counts every change of any step (a guardian added or removed too). The review reads it, so its
+   * summary is rebuilt from the current form values each time, never from a copy taken earlier.
+   */
+  readonly formChanges = toSignal(
+    merge(
+      this.identity.valueChanges,
+      this.personal.valueChanges,
+      this.contact.valueChanges,
+      this.guardians.valueChanges,
+      this.coverage.valueChanges,
+      this.consent.valueChanges,
+    ).pipe(scan((n) => n + 1, 0)),
+    { initialValue: 0 },
+  );
 
   /** Raw values as signals, for the templates. */
   readonly identityValue = toSignal(
