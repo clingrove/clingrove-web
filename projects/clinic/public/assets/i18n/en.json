@@ -417,6 +417,12 @@
   "patients": {
     "eyebrow": "Reception",
     "listEyebrow": "Clinic",
+    "list": {
+      "hint": "Patients of your centers. Search by National ID, mobile, MRN, name or passport to find a patient.",
+      "none": "No patients in your centers yet.",
+      "failed": "Could not load the patients list.",
+      "retry": "Try again"
+    },
     "title": "Patients",
     "search": {
       "by": "Search by",
@@ -427,11 +433,10 @@
         "nationalId": "National ID",
         "mobile": "Mobile",
         "mrn": "MRN",
-        "name": "Arabic name",
+        "name": "Name",
         "passport": "Passport"
       },
-      "start": "Search for a patient by National ID, passport, MRN, mobile or Arabic name.",
-      "count": "Patients: {{count}}"
+      "clear": "Clear search"
     },
     "fields": {
       "nationalId": "National ID",
@@ -442,7 +447,8 @@
       "nameAr": "Arabic name",
       "nameEnOptional": "English name (optional)",
       "dateOfBirthOptional": "Date of birth (optional)",
-      "center": "Center"
+      "center": "Center",
+      "name": "Name (Arabic or English)"
     },
     "columns": {
       "name": "Name",

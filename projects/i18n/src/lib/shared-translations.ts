@@ -30,6 +30,14 @@ export const SHARED_TRANSLATIONS: Record<Language, Translation> = {
         title: 'لا توجد بيانات بعد',
       },
       loading: 'جارٍ التحميل',
+      pagination: {
+        label: 'التنقّل بين الصفحات',
+        previous: 'السابق',
+        next: 'التالي',
+        page: 'صفحة {{page}} من {{pages}}',
+        total: 'الإجمالي: {{total}}',
+        size: 'لكل صفحة',
+      },
       errors: {
         network: 'تعذّر الاتصال بالخادم. تحقّق من الاتصال وحاول مرة أخرى.',
         server: 'حدث خطأ غير متوقع في الخادم. حاول مرة أخرى لاحقًا.',
@@ -63,6 +71,14 @@ export const SHARED_TRANSLATIONS: Record<Language, Translation> = {
         title: 'Nothing here yet',
       },
       loading: 'Loading',
+      pagination: {
+        label: 'Pagination',
+        previous: 'Previous',
+        next: 'Next',
+        page: 'Page {{page}} of {{pages}}',
+        total: 'Total: {{total}}',
+        size: 'Per page',
+      },
       errors: {
         network: 'Could not reach the server. Check your connection and try again.',
         server: 'Something went wrong on the server. Please try again later.',
