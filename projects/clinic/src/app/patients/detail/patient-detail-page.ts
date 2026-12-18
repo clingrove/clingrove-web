@@ -31,6 +31,7 @@ import { AdminErrors } from '../../admin/admin-errors';
 import { DOCTOR, ORG_ADMIN, RECEPTIONIST } from '../../menu';
 import { PatientsApi } from '../patients-api';
 import {
+  CoverageView,
   InactiveReason,
   PatientDetail,
   PatientIdentity,
@@ -317,6 +318,58 @@ export function canReactivate(reason: InactiveReason | null, roles: readonly str
           </li>
         </ng-template>
 
+        <ng-template #coverageCard let-c>
+          <li
+            class="flex flex-col gap-3 rounded-lg border border-ink-200 p-4"
+            [class.opacity-70]="!c.active"
+            data-testid="coverage-card"
+          >
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-semibold text-ink-900" data-testid="coverage-payer">{{
+                payerName(c)
+              }}</span>
+              @if (c.primary && c.active) {
+                <clg-badge tone="success" data-testid="coverage-primary">
+                  {{ 'patients.detail.guardians.primary' | transloco }}
+                </clg-badge>
+              }
+              @if (!c.active) {
+                <clg-badge tone="neutral" data-testid="coverage-ended">
+                  {{ 'patients.detail.guardians.ended' | transloco }}
+                </clg-badge>
+              }
+            </div>
+            <dl class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-4 gap-y-2 text-sm">
+              <dt class="text-ink-600">{{ 'admin.payers.fields.type' | transloco }}</dt>
+              <dd class="font-medium text-ink-900">
+                {{ 'admin.payers.types.' + c.payerType | transloco }}
+              </dd>
+              <dt class="text-ink-600">{{ 'patients.detail.coverage.memberNo' | transloco }}</dt>
+              <dd class="font-medium text-ink-900">
+                <span dir="ltr" data-testid="coverage-member">{{ c.memberNo }}</span>
+              </dd>
+              @if (c.policyNo) {
+                <dt class="text-ink-600">{{ 'patients.detail.coverage.policyNo' | transloco }}</dt>
+                <dd class="font-medium text-ink-900">
+                  <span dir="ltr">{{ c.policyNo }}</span>
+                </dd>
+              }
+              @if (c.planName) {
+                <dt class="text-ink-600">{{ 'patients.detail.coverage.planName' | transloco }}</dt>
+                <dd class="font-medium text-ink-900">{{ c.planName }}</dd>
+              }
+              @if (c.validUntil) {
+                <dt class="text-ink-600">
+                  {{ 'patients.detail.coverage.validUntil' | transloco }}
+                </dt>
+                <dd class="font-medium text-ink-900">
+                  <span dir="ltr">{{ c.validUntil }}</span>
+                </dd>
+              }
+            </dl>
+          </li>
+        </ng-template>
+
         @if (readOnly()) {
           <p
             class="flex items-start gap-2 rounded-md border border-ink-200 bg-ink-50 px-3 py-2 text-sm text-ink-700"
@@ -573,6 +626,46 @@ export function canReactivate(reason: InactiveReason | null, roles: readonly str
                 <clg-progress-bar />
               }
             }
+            @case ('coverage') {
+              @if (coveragesFailed()) {
+                <div
+                  class="flex flex-col items-start gap-3"
+                  role="alert"
+                  data-testid="coverages-failed"
+                >
+                  <p class="text-ink-700">
+                    {{ 'patients.detail.coverage.loadFailed' | transloco }}
+                  </p>
+                  <button clgButton type="button" (click)="loadCoverages()">
+                    {{ 'patients.detail.guardians.retry' | transloco }}
+                  </button>
+                </div>
+              } @else if (coverages(); as list) {
+                @if (list.length === 0) {
+                  <p class="py-6 text-center text-ink-700" data-testid="coverages-empty">
+                    {{ 'patients.register.coverage.selfPay' | transloco }}
+                  </p>
+                } @else {
+                  <ul class="grid gap-4 lg:grid-cols-2" data-testid="coverages-active">
+                    @for (c of activeCoverages(); track c.id) {
+                      <ng-container *ngTemplateOutlet="coverageCard; context: { $implicit: c }" />
+                    }
+                  </ul>
+                  @if (endedCoverages().length) {
+                    <h3 class="mt-6 mb-3 text-base font-semibold text-forest-800">
+                      {{ 'patients.detail.coverage.history' | transloco }}
+                    </h3>
+                    <ul class="grid gap-4 lg:grid-cols-2" data-testid="coverages-ended">
+                      @for (c of endedCoverages(); track c.id) {
+                        <ng-container *ngTemplateOutlet="coverageCard; context: { $implicit: c }" />
+                      }
+                    </ul>
+                  }
+                }
+              } @else {
+                <clg-progress-bar />
+              }
+            }
             @default {
               <p class="py-6 text-center text-ink-700" data-testid="later">
                 {{ 'patients.detail.later' | transloco }}
@@ -647,6 +740,18 @@ export class PatientDetailPage implements OnInit {
   );
   protected readonly endedGuardians = computed(() =>
     (this.guardians() ?? []).filter((g) => !g.active),
+  );
+  /** GET …/coverages, loaded when the Coverage tab is first opened (each read is audited). */
+  protected readonly coverages = signal<CoverageView[] | null>(null);
+  protected readonly coveragesFailed = signal(false);
+  private coveragesLoading = false;
+  protected readonly activeCoverages = computed(() =>
+    (this.coverages() ?? [])
+      .filter((c) => c.active)
+      .sort((a, b) => Number(b.primary) - Number(a.primary)),
+  );
+  protected readonly endedCoverages = computed(() =>
+    (this.coverages() ?? []).filter((c) => !c.active),
   );
 
   protected readonly ar = () => this.language.language() === 'ar';
@@ -794,6 +899,36 @@ export class PatientDetailPage implements OnInit {
     if (key === 'guardians' && this.guardians() === null && !this.guardiansFailed()) {
       this.loadGuardians();
     }
+    if (key === 'coverage' && this.coverages() === null && !this.coveragesFailed()) {
+      this.loadCoverages();
+    }
+  }
+
+  protected loadCoverages(): void {
+    if (this.coveragesLoading) {
+      return;
+    }
+    this.coveragesLoading = true;
+    this.coveragesFailed.set(false);
+    this.api
+      .coverages(this.id())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list) => {
+          this.coveragesLoading = false;
+          this.coverages.set(list ?? []);
+        },
+        error: (error: unknown) => {
+          this.coveragesLoading = false;
+          this.coveragesFailed.set(true);
+          this.errors.handle(error, { inline: true });
+        },
+      });
+  }
+
+  /** The insurance company's name in the interface language; never its ID. */
+  protected payerName(c: CoverageView): string {
+    return (this.ar() ? c.payerNameAr : c.payerNameEn) ?? c.payerNameAr ?? c.payerNameEn ?? '—';
   }
 
   protected loadGuardians(): void {
@@ -945,6 +1080,8 @@ export class PatientDetailPage implements OnInit {
     this.hideIds();
     this.guardians.set(null);
     this.guardiansFailed.set(false);
+    this.coverages.set(null);
+    this.coveragesFailed.set(false);
     this.loading.set(true);
     this.notFound.set(false);
     this.api
@@ -956,6 +1093,9 @@ export class PatientDetailPage implements OnInit {
           this.patient.set(patient);
           if (this.tab() === 'guardians') {
             this.loadGuardians();
+          }
+          if (this.tab() === 'coverage') {
+            this.loadCoverages();
           }
         },
         error: (error: unknown) => {

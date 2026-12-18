@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 
 import { click, problem } from '../../admin/admin-testing';
 import { DOCTOR, ORG_ADMIN, RECEPTIONIST } from '../../menu';
-import { PatientDetail } from '../patients.models';
+import { CoverageView, PatientDetail } from '../patients.models';
 import { GuardianView } from '../register/register.models';
 import { CENTER_A, setUpPatients, snapshot } from '../patients-testing';
 import { RegisterHandoff } from '../register/register-handoff';
@@ -31,7 +31,6 @@ export const DETAIL: PatientDetail = {
   mobile: '+201001234567',
   address: { governorateCode: 'CAI', city: null, address: null },
   referralSourceId: null,
-  referralNote: null,
   registeredCenterId: CENTER_A,
   registeredVia: 'QR_FORM',
   registeredAt: '2026-12-01T08:00:00Z',
@@ -430,6 +429,119 @@ describe('PatientDetailPage', () => {
       h.backend.expectOne(`${URL}/guardians`).flush(GUARDIANS);
       await h.fixture.whenStable();
       expect(h.el.querySelectorAll('[data-testid="guardian-card"]').length).toBe(3);
+    });
+  });
+
+  describe('Coverage tab', () => {
+    const COVERAGES: CoverageView[] = [
+      {
+        id: 'cv2',
+        payerId: 'payer-2',
+        payerType: 'CORPORATE',
+        payerNameAr: 'شركة النيل',
+        payerNameEn: 'Nile Co.',
+        memberNo: 'E-77',
+        policyNo: null,
+        planName: null,
+        validUntil: null,
+        primary: false,
+        active: true,
+        version: 1,
+      },
+      {
+        id: 'cv1',
+        payerId: 'payer-1',
+        payerType: 'INSURANCE',
+        payerNameAr: 'مصر للتأمين',
+        payerNameEn: 'Misr Insurance',
+        memberNo: 'M-1',
+        policyNo: 'P-9',
+        planName: 'Gold',
+        validUntil: '2027-06-30',
+        primary: true,
+        active: true,
+        version: 3,
+      },
+      {
+        id: 'cv0',
+        payerId: 'payer-0',
+        payerType: 'INSURANCE',
+        payerNameAr: 'أليانز',
+        payerNameEn: null,
+        memberNo: 'A-5',
+        policyNo: null,
+        planName: null,
+        validUntil: null,
+        primary: false,
+        active: false,
+        version: 1,
+      },
+    ];
+
+    async function openTab(h: Awaited<ReturnType<typeof render>>) {
+      click(h.el, 'tab-coverage');
+      await h.fixture.whenStable();
+    }
+
+    it('loads GET …/coverages when opened and shows the payer names, never the IDs (ar / en)', async () => {
+      const h = await render();
+      h.backend.expectNone(`${URL}/coverages`);
+      await openTab(h);
+      const req = h.backend.expectOne(`${URL}/coverages`);
+      expect(req.request.method).toBe('GET');
+      req.flush(COVERAGES);
+      await h.fixture.whenStable();
+
+      expect(
+        snapshot(h.el, '[data-testid="coverages-active"] [data-testid="coverage-payer"]'),
+      ).toEqual(['مصر للتأمين', 'شركة النيل']);
+      expect(
+        snapshot(h.el, '[data-testid="coverages-ended"] [data-testid="coverage-payer"]'),
+      ).toEqual(['أليانز']);
+      expect(snapshot(h.el, '[data-testid="coverage-primary"]')).toEqual([
+        h.t('patients.detail.guardians.primary'),
+      ]);
+      expect(snapshot(h.el, '[data-testid="coverage-member"]')).toEqual(['M-1', 'E-77', 'A-5']);
+      expect(h.el.textContent).not.toContain('payer-1');
+
+      await h.useLanguage('en');
+      expect(snapshot(h.el, '[data-testid="coverage-payer"]')).toEqual([
+        'Misr Insurance',
+        'Nile Co.',
+        'أليانز',
+      ]);
+      expect(h.el.textContent).toContain('Corporate');
+      expect(h.el.textContent).not.toContain('payer-');
+
+      // Opened again: no second (audited) read.
+      click(h.el, 'tab-demographics');
+      await h.fixture.whenStable();
+      await openTab(h);
+      h.backend.expectNone(`${URL}/coverages`);
+    });
+
+    it('no coverage is self-pay (ar / en)', async () => {
+      const h = await render();
+      await openTab(h);
+      h.backend.expectOne(`${URL}/coverages`).flush([]);
+      await h.fixture.whenStable();
+      expect(snapshot(h.el, '[data-testid="coverages-empty"]')).toEqual(['بدون تغطية: على نفقته.']);
+      await h.useLanguage('en');
+      expect(snapshot(h.el, '[data-testid="coverages-empty"]')).toEqual(['No coverage: self-pay.']);
+    });
+
+    it('a failed read can be tried again', async () => {
+      const h = await render();
+      await openTab(h);
+      const p = problem(403, 'common.forbidden');
+      h.backend.expectOne(`${URL}/coverages`).flush(p.body, p.opts);
+      await h.fixture.whenStable();
+      expect(has(h.el, 'coverages-failed')).toBeTrue();
+      h.el.querySelector<HTMLButtonElement>('[data-testid="coverages-failed"] button')!.click();
+      await h.fixture.whenStable();
+      h.backend.expectOne(`${URL}/coverages`).flush(COVERAGES.slice(0, 1));
+      await h.fixture.whenStable();
+      expect(h.el.querySelectorAll('[data-testid="coverage-card"]').length).toBe(1);
     });
   });
 });

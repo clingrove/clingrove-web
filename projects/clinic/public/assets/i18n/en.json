@@ -560,13 +560,13 @@
       },
       "coverage": {
         "selfPay": "No coverage: self-pay.",
-        "payerId": "Payer ID",
+        "payer": "Insurance company name",
         "memberNo": "Member number",
         "policyNo": "Policy number (optional)",
         "planName": "Plan (optional)",
         "validUntil": "Valid until (optional)",
         "add": "Add coverage",
-        "referralNote": "Referral note (optional)"
+        "noPayers": "No active insurance companies."
       },
       "consent": {
         "byPatient": "Read the text to the patient; the patient gives the consent.",
@@ -701,6 +701,14 @@
         "id": "ID",
         "loadFailed": "The guardians could not be loaded.",
         "retry": "Try again"
+      },
+      "coverage": {
+        "memberNo": "Member number",
+        "policyNo": "Policy number",
+        "planName": "Plan",
+        "validUntil": "Valid until",
+        "history": "Past coverages",
+        "loadFailed": "The coverages could not be loaded."
       }
     },
     "checkInQr": {

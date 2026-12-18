@@ -16,6 +16,7 @@ import { map, merge, scan, take } from 'rxjs';
 import { cairoToday } from '../../admin/validators';
 import { ID_CARD_FIELDS, IdCardFieldKey, IdCardFields, LOW_CONFIDENCE } from '../../scan/scan-api';
 import { PatientsApi } from '../patients-api';
+import { PayerOption } from '../patients.models';
 import {
   isMinor,
   normalizePassport,
@@ -192,7 +193,6 @@ export class RegisterStore {
 
   readonly coverage = new FormGroup({
     coverages: new FormArray<CoverageGroup>([]),
-    referralNote: text([Validators.maxLength(200)]),
   });
 
   readonly consent = new FormGroup({
@@ -313,6 +313,9 @@ export class RegisterStore {
 
   /** The form was filled from a desk ID scan (LLD-PAT-01 §4.3): registered via DESK_SCAN. */
   readonly scanned = signal(false);
+  /** Active payers for the Coverage step (null until loaded); the review shows their names. */
+  readonly payers = signal<PayerOption[] | null>(null);
+  private payersLoading = false;
 
   /** Scanned fields read with confidence < 0.8, highlighted until the receptionist edits them. */
   readonly lowConfidence = signal<ReadonlySet<IdCardFieldKey>>(new Set());
@@ -467,6 +470,32 @@ export class RegisterStore {
     this.guardians.push(group);
   }
 
+  /** GET …/reference/payers once; a failure shows the usual error toast and keeps null. */
+  loadPayers(): void {
+    if (this.payers() !== null || this.payersLoading) {
+      return;
+    }
+    this.payersLoading = true;
+    this.patientsApi
+      .payers()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list) => {
+          this.payersLoading = false;
+          this.payers.set(list ?? []);
+        },
+        error: () => {
+          this.payersLoading = false;
+        },
+      });
+  }
+
+  /** The payer's name in the interface language, or null when it is not in the list. */
+  payerName(payerId: string, ar: boolean): string | null {
+    const payer = this.payers()?.find((p) => p.code === payerId);
+    return payer ? (ar ? payer.nameAr : payer.nameEn) || payer.nameAr || payer.nameEn : null;
+  }
+
   addCoverage(): void {
     this.coverage.controls.coverages.push(
       new FormGroup({
@@ -528,7 +557,6 @@ export class RegisterStore {
       guardians: 'guardians',
       coverages: 'coverage',
       referralSourceId: 'coverage',
-      referralNote: 'coverage',
       consents: 'consent',
     };
     const step = owners[root] ?? null;
@@ -601,7 +629,6 @@ export class RegisterStore {
             ]
           : []),
       ],
-      referralNote: opt(this.coverage.controls.referralNote.value),
       registeredVia: this.scanned() ? 'DESK_SCAN' : 'DESK_FORM',
       provisionalPatientId: this.provisionalId() ?? undefined,
       guardians: minor ? this.guardians.getRawValue().map((g, i) => this.guardianInput(g, i)) : [],

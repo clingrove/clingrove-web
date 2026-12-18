@@ -85,7 +85,6 @@ export interface PatientDetail {
   mobile: string | null;
   address: { governorateCode: string | null; city: string | null; address: string | null } | null;
   referralSourceId: string | null;
-  referralNote: string | null;
   registeredCenterId: string | null;
   registeredVia: RegisteredVia | null;
   registeredAt: string | null;
@@ -127,6 +126,34 @@ export interface PatientStatusView {
   dateOfDeath: string | null;
   confirmingDoctorId: string | null;
   provisionalExpiresAt: string | null;
+  version: number;
+}
+
+/**
+ * One entry of GET /api/v1/patients/reference/payers: an active payer of the org (`code` is the
+ * payer ID, as in the intake reference lists).
+ */
+export interface PayerOption {
+  code: string;
+  nameAr: string;
+  nameEn: string;
+}
+
+export type PayerType = 'INSURANCE' | 'CORPORATE';
+
+/** One entry of GET /api/v1/patients/{id}/coverages (patient-service CoverageView, LLD-PAT-03 §4). */
+export interface CoverageView {
+  id: string;
+  payerId: string;
+  payerType: PayerType;
+  payerNameAr: string | null;
+  payerNameEn: string | null;
+  memberNo: string;
+  policyNo: string | null;
+  planName: string | null;
+  validUntil: string | null;
+  primary: boolean;
+  active: boolean;
   version: number;
 }
 

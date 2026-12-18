@@ -116,6 +116,7 @@ async function stubBackend(page: Page): Promise<Seen> {
       },
     });
   });
+  await page.route('**/api/v1/patients/reference/payers', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/v1/patients/search', (route) =>
     route.fulfill({
       json: {
@@ -159,7 +160,6 @@ async function stubBackend(page: Page): Promise<Seen> {
         mobile: '+201001234567',
         address: { governorateCode: 'GIZ', city: CITY, address: STREET },
         referralSourceId: null,
-        referralNote: null,
         registeredCenterId: CENTER_ID,
         registeredVia: 'DESK_FORM',
         registeredAt: new Date().toISOString(),
