@@ -1,5 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import {
   ClgControlErrorPipe,
@@ -10,9 +9,8 @@ import {
 } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import { PatientsApi } from '../patients-api';
 import { MARITAL_STATUSES } from './register.models';
-import { RegisterStore, arabicNameValidator, collapse } from './register.store';
+import { RegisterStore } from './register.store';
 import { ScanMark } from './scan-mark';
 
 /**
@@ -50,7 +48,7 @@ import { ScanMark } from './scan-mark';
           lang="ar"
           [formControl]="f.nameAr"
           [error]="f.nameAr | clgControlError"
-          (focusout)="suggestEnglish()"
+          (focusout)="store.suggestEnglish()"
         />
         <div class="flex flex-col gap-1">
           <clg-input
@@ -61,7 +59,7 @@ import { ScanMark } from './scan-mark';
             [formControl]="f.nameEn"
             [error]="f.nameEn | clgControlError"
           />
-          @if (suggested()) {
+          @if (store.nameEnSuggested()) {
             <p class="text-sm text-ink-600" data-testid="name-suggested">
               {{ 'patients.register.personal.suggested' | transloco }}
             </p>
@@ -123,22 +121,6 @@ import { ScanMark } from './scan-mark';
 })
 export class StepPersonal {
   protected readonly store = inject(RegisterStore);
-  private readonly api = inject(PatientsApi);
-  private readonly destroyRef = inject(DestroyRef);
-
-  /** The English name shown is the server's suggestion, not typed. */
-  protected readonly suggested = signal(false);
-  private suggestion: string | null = null;
-
-  constructor() {
-    this.store.personal.controls.nameEn.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe((value) => {
-        if (value !== this.suggestion) {
-          this.suggested.set(false);
-        }
-      });
-  }
 
   protected readonly genderOptions: readonly ClgSelectOption[] = [
     { value: 'MALE', labelKey: 'patients.register.gender.MALE' },
@@ -148,28 +130,6 @@ export class StepPersonal {
     value: m,
     labelKey: `patients.register.marital.${m}`,
   }));
-
-  /** Suggests the English name once the Arabic one is valid and no English name is typed. */
-  protected suggestEnglish(): void {
-    const { nameAr, nameEn } = this.store.personal.controls;
-    const arabic = collapse(nameAr.value);
-    if (!arabic || arabicNameValidator(nameAr) || (collapse(nameEn.value) && !this.suggested())) {
-      return;
-    }
-    this.api
-      .transliterate(arabic)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (english) => {
-          if (english && (!collapse(nameEn.value) || this.suggested())) {
-            this.suggestion = english;
-            nameEn.setValue(english);
-            this.suggested.set(true);
-          }
-        },
-        error: () => undefined, // the receptionist types it
-      });
-  }
 
   validate(): boolean {
     return this.store.validate('personal');

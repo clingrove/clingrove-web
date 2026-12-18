@@ -15,6 +15,8 @@ import { CENTER_A, CENTER_B } from '../patients-testing';
 import { ADULT_NID, MINOR_NID, choose, errorOf, setUpRegister, testId } from './register-testing';
 import { StepIdentity } from './step-identity';
 
+const TRANSLITERATE = '/api/v1/patients/transliterate';
+
 describe('StepIdentity', () => {
   it('checks the National ID in the browser and shows what it gives', async () => {
     const { fixture, el, t } = await setUpRegister(StepIdentity);
@@ -73,6 +75,10 @@ describe('StepIdentity', () => {
 
     async function openScan() {
       const h = await setUpRegister(StepIdentity, { providers: [fast] });
+      return pair(h);
+    }
+
+    async function pair<H extends Awaited<ReturnType<typeof setUpRegister<StepIdentity>>>>(h: H) {
       testId(h.el, 'scan-id')!.click();
       await h.fixture.whenStable();
       h.backend.expectOne({ method: 'POST', url: SCAN_SESSIONS_API }).flush({
@@ -130,7 +136,94 @@ describe('StepIdentity', () => {
       expect(testId(h.el, 'scan-low')?.textContent).toContain(
         h.t('patients.register.scan.fields.nationalId'),
       );
+      h.backend.expectOne(TRANSLITERATE).flush({ nameEn: 'Mohamed Ahmed Ali' });
       h.backend.verify();
+    });
+
+    describe('English name from the scanned Arabic name (LLD-PAT-01 §4.4)', () => {
+      async function scan(h: Awaited<ReturnType<typeof openScan>>, nameAr: string) {
+        await poll(h, {
+          status: 'COMPLETED',
+          fields: scanFields({ nameAr: lowField(nameAr, 0.95) }),
+        });
+      }
+
+      it('a scan fills both names', async () => {
+        const h = await openScan();
+        await scan(h, 'محمد  أحمد علي');
+        const req = h.backend.expectOne(TRANSLITERATE);
+        expect(req.request.method).toBe('POST');
+        expect(req.request.body).toEqual({ nameAr: 'محمد أحمد علي' });
+        expect(req.request.urlWithParams).not.toContain('%');
+        req.flush({ nameEn: 'Mohamed Ahmed Ali' });
+        await h.fixture.whenStable();
+        expect(h.store().personal.controls.nameAr.value).toBe('محمد أحمد علي');
+        expect(h.store().personal.controls.nameEn.value).toBe('Mohamed Ahmed Ali');
+        expect(h.store().nameEnSuggested()).toBeTrue();
+      });
+
+      it('keeps an English name typed by the receptionist', async () => {
+        const h = await openScan();
+        h.store().personal.controls.nameEn.setValue('Muhammad Ahmad Aly');
+        await scan(h, 'محمد أحمد علي');
+        h.backend.expectNone(TRANSLITERATE);
+        expect(h.store().personal.controls.nameEn.value).toBe('Muhammad Ahmad Aly');
+      });
+
+      it('keeps a name typed while the suggestion was on its way', async () => {
+        const h = await openScan();
+        await scan(h, 'محمد أحمد علي');
+        const req = h.backend.expectOne(TRANSLITERATE);
+        h.store().personal.controls.nameEn.setValue('Muhammad Ahmad Aly');
+        req.flush({ nameEn: 'Mohamed Ahmed Ali' });
+        expect(h.store().personal.controls.nameEn.value).toBe('Muhammad Ahmad Aly');
+      });
+
+      it('a second scan replaces a suggestion', async () => {
+        const h = await openScan();
+        await scan(h, 'محمد أحمد علي');
+        h.backend.expectOne(TRANSLITERATE).flush({ nameEn: 'Mohamed Ahmed Ali' });
+        await h.fixture.whenStable();
+        await pair(h);
+        await scan(h, 'منى أحمد علي');
+        h.backend.expectOne(TRANSLITERATE).flush({ nameEn: 'Mona Ahmed Ali' });
+        expect(h.store().personal.controls.nameEn.value).toBe('Mona Ahmed Ali');
+      });
+
+      it('drops an answer that comes after the Arabic name changed', async () => {
+        const h = await openScan();
+        await scan(h, 'محمد أحمد علي');
+        const late = h.backend.expectOne(TRANSLITERATE);
+        h.store().personal.controls.nameAr.setValue('منى أحمد علي');
+        late.flush({ nameEn: 'Mohamed Ahmed Ali' });
+        expect(h.store().personal.controls.nameEn.value).toBe('');
+      });
+
+      it('a failed call leaves the English name empty, without an error', async () => {
+        const h = await openScan();
+        await scan(h, 'محمد أحمد علي');
+        h.backend
+          .expectOne(TRANSLITERATE)
+          .flush({ status: 503 }, { status: 503, statusText: 'Service Unavailable' });
+        await h.fixture.whenStable();
+        expect(h.store().personal.controls.nameEn.value).toBe('');
+        expect(h.store().nameEnSuggested()).toBeFalse();
+        expect(testId(h.el, 'scan-problem')).toBeNull();
+        expect(h.el.querySelector('clg-alert:not([tone="success"])')).toBeNull();
+      });
+
+      it('never keeps the name in browser storage', async () => {
+        const h = await openScan();
+        await scan(h, 'محمد أحمد علي');
+        h.backend.expectOne(TRANSLITERATE).flush({ nameEn: 'Mohamed Ahmed Ali' });
+        for (const storage of [localStorage, sessionStorage]) {
+          const all = Object.keys(storage)
+            .map((k) => storage.getItem(k) ?? '')
+            .join(' ');
+          expect(all).not.toContain('محمد');
+          expect(all).not.toContain('Mohamed');
+        }
+      });
     });
 
     it('a card that could not be read asks for a new QR', async () => {

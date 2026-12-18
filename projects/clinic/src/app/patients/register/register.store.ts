@@ -1,5 +1,5 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormArray,
@@ -15,6 +15,7 @@ import { map, merge, take } from 'rxjs';
 
 import { cairoToday } from '../../admin/validators';
 import { ID_CARD_FIELDS, IdCardFieldKey, IdCardFields, LOW_CONFIDENCE } from '../../scan/scan-api';
+import { PatientsApi } from '../patients-api';
 import {
   isMinor,
   normalizePassport,
@@ -125,6 +126,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 @Injectable()
 export class RegisterStore {
   private readonly auth = inject(AuthService);
+  private readonly patientsApi = inject(PatientsApi);
+  private readonly destroyRef = inject(DestroyRef);
   readonly today: () => string = cairoToday;
 
   /** The Provisional being completed (route /patients/{id}/register), or null for a walk-in. */
@@ -227,6 +230,11 @@ export class RegisterStore {
   ]);
 
   constructor() {
+    this.personal.controls.nameEn.valueChanges.subscribe((value) => {
+      if (value !== this.nameEnSuggestion) {
+        this.nameEnSuggested.set(false);
+      }
+    });
     const centers = this.auth.centerIds();
     if (centers.length === 1) {
       this.identity.controls.centerId.setValue(centers[0]);
@@ -239,6 +247,37 @@ export class RegisterStore {
       this.contact.controls.emergencyContacts.updateValueAndValidity({ emitEvent: false });
       this.guardians.updateValueAndValidity({ emitEvent: false });
     });
+  }
+
+  /** The English name shown is the server's suggestion, not typed. */
+  readonly nameEnSuggested = signal(false);
+  private nameEnSuggestion: string | null = null;
+
+  /**
+   * Suggests the English name from a valid Arabic one (server's local dictionary), only while the
+   * English name is empty or still an automatic suggestion: typed text is never replaced. An answer
+   * that comes after the Arabic name changed is dropped; a failed call leaves the field as it is.
+   */
+  suggestEnglish(): void {
+    const { nameAr, nameEn } = this.personal.controls;
+    const arabic = collapse(nameAr.value);
+    const replaceable = () => !collapse(nameEn.value) || this.nameEnSuggested();
+    if (!arabic || arabicNameValidator(nameAr) || !replaceable()) {
+      return;
+    }
+    this.patientsApi
+      .transliterate(arabic)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (english) => {
+          if (english && collapse(nameAr.value) === arabic && replaceable()) {
+            this.nameEnSuggestion = english;
+            nameEn.setValue(english);
+            this.nameEnSuggested.set(true);
+          }
+        },
+        error: () => undefined, // the receptionist types it
+      });
   }
 
   /** The form was filled from a desk ID scan (LLD-PAT-01 §4.3): registered via DESK_SCAN. */
@@ -307,6 +346,9 @@ export class RegisterStore {
 
     this.scanned.set(true);
     this.lowConfidence.set(low);
+    if (fields.nameAr && collapse(fields.nameAr.value)) {
+      this.suggestEnglish();
+    }
     // Editing a highlighted field clears its highlight.
     for (const key of low) {
       controls[key].valueChanges.pipe(take(1)).subscribe(() => {
