@@ -16,7 +16,7 @@ import { ScanMark } from './scan-mark';
 /**
  * Step 2 — Personal: Arabic and English names (English suggested from the Arabic by the server's
  * local dictionary, always editable), gender and date of birth (locked when they come from a
- * National ID), marital status and occupation.
+ * National ID), marital status and occupation (hidden for a minor, LLD-PAT-01 §4.4).
  */
 @Component({
   selector: 'app-step-personal',
@@ -100,21 +100,23 @@ import { ScanMark } from './scan-mark';
             <span>{{ 'patients.register.personal.locked' | transloco }}</span>
           </p>
         }
-        <clg-select
-          appScanMark="maritalStatus"
-          labelKey="patients.register.personal.maritalStatus"
-          placeholderKey="patients.register.optional"
-          field="maritalStatus"
-          [options]="maritalOptions"
-          [formControl]="f.maritalStatus"
-        />
-        <clg-input
-          appScanMark="occupation"
-          labelKey="patients.register.personal.occupation"
-          field="occupation"
-          [formControl]="f.occupation"
-          [error]="f.occupation | clgControlError"
-        />
+        @if (!store.hideAdultFields()) {
+          <clg-select
+            appScanMark="maritalStatus"
+            labelKey="patients.register.personal.maritalStatus"
+            placeholderKey="patients.register.optional"
+            field="maritalStatus"
+            [options]="maritalOptions"
+            [formControl]="f.maritalStatus"
+          />
+          <clg-input
+            appScanMark="occupation"
+            labelKey="patients.register.personal.occupation"
+            field="occupation"
+            [formControl]="f.occupation"
+            [error]="f.occupation | clgControlError"
+          />
+        }
       </form>
     </clg-section-card>
   `,

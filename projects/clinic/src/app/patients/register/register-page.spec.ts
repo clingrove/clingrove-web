@@ -473,6 +473,36 @@ describe('RegisterPage', () => {
     });
 
     for (const lang of ['ar', 'en'] as const) {
+      it(`review lists no empty or hidden field (${lang})`, async () => {
+        const h = await setUpRegisterPage(RegisterPage, '/patients/register');
+        await h.useLanguage(lang);
+        await onReview(h, (s) => {
+          fillAdult(s);
+          s.contact.controls.emergencyContacts.clear();
+          s.personal.patchValue({ occupation: 'مهندس', maritalStatus: 'MARRIED' });
+        });
+        const keys = () =>
+          [...h.el.querySelectorAll('[data-testid="review-row"] dt')].map((e) =>
+            e.textContent!.trim(),
+          );
+        expect(keys()).not.toContain(h.t('patients.register.contact.emergency'));
+        expect(keys()).not.toContain(h.t('patients.register.contact.city'));
+        expect(keys()).not.toContain(h.t('patients.register.contact.address'));
+        expect(keys()).toContain(h.t('patients.register.review.occupation'));
+        expect(testId(h.el, 'review-personal')!.textContent).toContain(
+          h.t('patients.register.marital.MARRIED'),
+        );
+        expect(testId(h.el, 'review')!.textContent).not.toContain('—');
+
+        // A child: marital status and occupation are hidden, so not listed.
+        h.store().identity.patchValue({ choice: 'NO_ID_MINOR' });
+        h.store().personal.patchValue({ gender: 'MALE', dateOfBirth: '2020-05-01' });
+        await h.stable();
+        expect(keys()).not.toContain(h.t('patients.register.review.occupation'));
+        expect(keys()).not.toContain(h.t('patients.register.review.maritalStatus'));
+        expect(keys()).not.toContain(h.t('patients.register.review.number'));
+      });
+
       it(`review shows the address and each guardian, IDs masked (${lang})`, async () => {
         const h = await setUpRegisterPage(RegisterPage, '/patients/register');
         await h.useLanguage(lang);

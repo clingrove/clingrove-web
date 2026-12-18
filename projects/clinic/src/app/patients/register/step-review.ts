@@ -31,6 +31,11 @@ interface ReviewSection {
   groups?: ReviewGroup[];
 }
 
+/** A row with something to show: an empty or hidden field is not listed. */
+function filled(row: ReviewRow): boolean {
+  return !!row.keys?.length || !!row.value;
+}
+
 /** First two and last two characters; the rest as dots. */
 export function maskId(value?: string): string {
   return value
@@ -121,7 +126,16 @@ export class StepReview {
 
   readonly edit = output<RegisterStepKey>();
 
-  protected readonly sections = computed((): ReviewSection[] => {
+  /** Sections without the rows left empty (an optional field not filled). */
+  protected readonly sections = computed((): ReviewSection[] =>
+    this.allSections().map((s) => ({
+      ...s,
+      rows: s.rows.filter(filled),
+      groups: s.groups?.map((g) => ({ ...g, rows: g.rows.filter(filled) })),
+    })),
+  );
+
+  private readonly allSections = computed((): ReviewSection[] => {
     // Any change in any step rebuilds the summary from the form as it is now.
     this.store.formChanges();
     const ar = this.language.language() === 'ar';
@@ -146,7 +160,7 @@ export class StepReview {
           },
           {
             key: 'patients.register.review.number',
-            value: maskId(body.identity.number),
+            value: body.identity.number && maskId(body.identity.number),
             ltr: true,
           },
           {
@@ -161,16 +175,26 @@ export class StepReview {
         titleKey: 'patients.register.steps.personal',
         rows: [
           { key: 'patients.fields.nameAr', value: body.nameAr || '—' },
-          { key: 'patients.register.personal.nameEn', value: body.nameEn ?? '—', ltr: true },
+          { key: 'patients.register.personal.nameEn', value: body.nameEn, ltr: true },
           {
             key: 'patients.register.personal.gender',
             keys: [`patients.register.gender.${personal.gender || 'none'}`],
           },
           {
             key: 'patients.register.personal.dateOfBirth',
-            value: personal.dateOfBirth || '—',
+            value: personal.dateOfBirth,
             ltr: true,
           },
+          // Not sent for a minor (hidden in the Personal step), so not listed either.
+          ...(body.maritalStatus
+            ? [
+                {
+                  key: 'patients.register.review.maritalStatus',
+                  keys: [`patients.register.marital.${body.maritalStatus}`],
+                },
+              ]
+            : []),
+          { key: 'patients.register.review.occupation', value: body.occupation },
         ],
       },
       {
@@ -181,7 +205,7 @@ export class StepReview {
           { key: 'patients.fields.mobile', value: body.mobile || '—', ltr: true },
           {
             key: 'patients.register.contact.emergency',
-            value: body.emergencyContacts.map((c) => c.name).join('، ') || '—',
+            value: body.emergencyContacts.map((c) => c.name).join('، '),
           },
         ],
       },
@@ -194,8 +218,8 @@ export class StepReview {
             key: 'patients.register.contact.governorate',
             value: name(GOVERNORATES, body.address.governorateCode),
           },
-          { key: 'patients.register.contact.city', value: body.address.city ?? '—' },
-          { key: 'patients.register.contact.address', value: body.address.address ?? '—' },
+          { key: 'patients.register.contact.city', value: body.address.city },
+          { key: 'patients.register.contact.address', value: body.address.address },
         ],
       },
     ];
@@ -210,7 +234,7 @@ export class StepReview {
           titleParams: { n: i + 1 },
           rows: [
             { key: 'patients.fields.nameAr', value: g.nameAr || '—' },
-            { key: 'patients.register.personal.nameEn', value: g.nameEn ?? '—', ltr: true },
+            { key: 'patients.register.personal.nameEn', value: g.nameEn, ltr: true },
             {
               key: 'patients.register.guardians.relationship',
               ...(g.relationship
@@ -221,7 +245,7 @@ export class StepReview {
               ? [
                   {
                     key: 'patients.register.review.relationshipNote',
-                    value: g.relationshipNote ?? '—',
+                    value: g.relationshipNote,
                   },
                 ]
               : []),

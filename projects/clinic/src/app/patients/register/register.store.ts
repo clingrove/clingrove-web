@@ -95,6 +95,22 @@ function sibling<T>(control: AbstractControl, name: string): T | undefined {
   return control.parent?.get(name)?.value as T | undefined;
 }
 
+/**
+ * Required once any field of its group is filled: an emergency contact is optional, but all or
+ * nothing (name, relationship and mobile).
+ */
+export const requiredIfAnyFilled: ValidatorFn = (control) => {
+  const group = control.parent as FormGroup | null;
+  const anyFilled =
+    !!group && Object.values(group.getRawValue()).some((v) => collapse(v as string) !== '');
+  return anyFilled ? Validators.required(control) : null;
+};
+
+/** No field of an emergency contact filled. */
+export function isBlankContact(value: { name?: string; relationship?: string; mobile?: string }) {
+  return [value.name, value.relationship, value.mobile].every((v) => collapse(v) === '');
+}
+
 export type ContactGroup = FormGroup<{
   name: FormControl<string>;
   relationship: FormControl<string>;
@@ -163,12 +179,8 @@ export class RegisterStore {
     governorateCode: text([Validators.required]),
     city: text([Validators.maxLength(100)]),
     address: text([Validators.maxLength(300)]),
-    emergencyContacts: new FormArray<ContactGroup>([], {
-      validators: (c) =>
-        !this.minorNow() && (c as FormArray).length === 0
-          ? { 'patient.emergency-contact-required': true }
-          : null,
-    }),
+    /** Optional for everyone; a row left blank is not sent. */
+    emergencyContacts: new FormArray<ContactGroup>([]),
   });
 
   readonly guardians = new FormArray<GuardianGroup>([], {
@@ -235,6 +247,9 @@ export class RegisterStore {
     return dob ? isMinor(dob, this.today()) : this.choice() === 'NO_ID_MINOR';
   });
 
+  /** Marital status and occupation are not asked for a minor or a child without ID. */
+  readonly hideAdultFields = computed(() => this.isMinor() || this.choice() === 'NO_ID_MINOR');
+
   readonly steps = computed<RegisterStepKey[]>(() => [
     'identity',
     'personal',
@@ -260,8 +275,8 @@ export class RegisterStore {
     this.identity.controls.nationalId.valueChanges.subscribe(() => this.applyNationalId());
     merge(this.identity.valueChanges, this.personal.valueChanges).subscribe(() => {
       this.personal.controls.dateOfBirth.updateValueAndValidity({ emitEvent: false });
-      this.contact.controls.emergencyContacts.updateValueAndValidity({ emitEvent: false });
       this.guardians.updateValueAndValidity({ emitEvent: false });
+      this.clearAdultOnlyFields();
     });
   }
 
@@ -344,13 +359,15 @@ export class RegisterStore {
         low.add('cardExpiry');
       }
     }
-    for (const key of ['nameAr', 'address', 'occupation'] as const) {
+    // A child's card may print an occupation or marital status: the form has neither for a child.
+    const adultOnly = this.hideAdultFields() ? [] : (['occupation'] as const);
+    for (const key of ['nameAr', 'address', ...adultOnly] as const) {
       const value = read(key);
       if (value !== null) {
         controls[key].setValue(value);
       }
     }
-    const printed = read('maritalStatus');
+    const printed = this.hideAdultFields() ? null : read('maritalStatus');
     if (printed !== null) {
       const status = maritalStatusOf(printed);
       if (status) {
@@ -396,13 +413,18 @@ export class RegisterStore {
   }
 
   addEmergencyContact(): void {
-    this.contact.controls.emergencyContacts.push(
-      new FormGroup({
-        name: text([Validators.required, Validators.maxLength(150)]),
-        relationship: text([Validators.required, Validators.maxLength(50)]),
-        mobile: text([Validators.required, egyptianMobileValidator]),
-      }),
-    );
+    const group: ContactGroup = new FormGroup({
+      name: text([requiredIfAnyFilled, Validators.maxLength(150)]),
+      relationship: text([requiredIfAnyFilled, Validators.maxLength(50)]),
+      mobile: text([requiredIfAnyFilled, egyptianMobileValidator]),
+    });
+    // Filling one field makes the others required (and emptying all of them, none).
+    group.valueChanges.subscribe(() => {
+      for (const control of Object.values(group.controls)) {
+        control.updateValueAndValidity({ emitEvent: false });
+      }
+    });
+    this.contact.controls.emergencyContacts.push(group);
   }
 
   addGuardian(): void {
@@ -521,6 +543,7 @@ export class RegisterStore {
     const p = this.personal.getRawValue();
     const c = this.contact.getRawValue();
     const minor = this.isMinor();
+    const adultFields = !this.hideAdultFields();
     let kind: IdentityKind;
     let number: string | undefined;
     if (id.choice === 'NATIONAL_ID') {
@@ -541,19 +564,21 @@ export class RegisterStore {
       gender: derived ? undefined : (p.gender as Gender),
       dateOfBirth: derived ? undefined : p.dateOfBirth,
       nationality: derived ? EGYPT : id.nationality,
-      maritalStatus: p.maritalStatus || undefined,
-      occupation: opt(p.occupation),
+      maritalStatus: adultFields ? p.maritalStatus || undefined : undefined,
+      occupation: adultFields ? opt(p.occupation) : undefined,
       mobile: toNationalPhone(c.mobile),
       address: compact({
         governorateCode: c.governorateCode,
         city: opt(c.city),
         address: opt(c.address),
       }),
-      emergencyContacts: c.emergencyContacts.map((e) => ({
-        name: collapse(e.name),
-        relationship: collapse(e.relationship),
-        mobile: toNationalPhone(e.mobile),
-      })),
+      emergencyContacts: c.emergencyContacts
+        .filter((e) => !isBlankContact(e))
+        .map((e) => ({
+          name: collapse(e.name),
+          relationship: collapse(e.relationship),
+          mobile: toNationalPhone(e.mobile),
+        })),
       coverages: this.coverage.getRawValue().coverages.map((v, i) =>
         compact({
           payerId: v.payerId.trim(),
@@ -605,6 +630,21 @@ export class RegisterStore {
   /** isMinor() once it exists: the form arrays validate while the fields are still being built. */
   private minorNow(): boolean {
     return (this.isMinor as (() => boolean) | undefined)?.() ?? false;
+  }
+
+  /** Marital status and occupation are hidden for a child (LLD-PAT-01 §4.4): their values go. */
+  private clearAdultOnlyFields(): void {
+    const hidden = (this.hideAdultFields as (() => boolean) | undefined)?.() ?? false;
+    if (!hidden) {
+      return;
+    }
+    const { maritalStatus, occupation } = this.personal.controls;
+    if (maritalStatus.value !== '') {
+      maritalStatus.setValue('');
+    }
+    if (occupation.value !== '') {
+      occupation.setValue('');
+    }
   }
 
   private applyChoice(): void {

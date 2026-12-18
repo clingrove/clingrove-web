@@ -61,7 +61,7 @@
       "governorate": "Governorate",
       "city": "City (optional)",
       "address": "Address (optional)",
-      "emergency": "Emergency contact",
+      "emergency": "Emergency contact (optional)",
       "emergencyName": "Name",
       "emergencyRelationship": "Relationship",
       "emergencyMobile": "Mobile number",

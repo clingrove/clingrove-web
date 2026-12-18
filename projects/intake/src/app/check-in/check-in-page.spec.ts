@@ -107,6 +107,62 @@ async function toConsent(h: Harness): Promise<void> {
 describe('CheckInPage', () => {
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
+  for (const lang of ['ar', 'en'] as const) {
+    describe(`person form (${lang})`, () => {
+      async function onForm(): Promise<Harness> {
+        const h = await setUp(lang);
+        await openSession(h);
+        h.byId('start')!.click();
+        await h.settle();
+        h.byId('who-me')!.click();
+        await h.settle();
+        expect(document.documentElement.dir).toBe(lang === 'ar' ? 'rtl' : 'ltr');
+        return h;
+      }
+
+      it('an adult without an emergency contact goes on to consent', async () => {
+        const h = await onForm();
+        expect(h.byId('emergency')!.textContent).toContain(
+          lang === 'ar' ? '(اختياري)' : '(optional)',
+        );
+        fillAdult(h);
+        h.store.current()!.emergency.patchValue({ name: '', relationship: '', mobile: '' });
+        h.byId('next')!.click();
+        await h.settle();
+        expect(h.byId('consent-check')).not.toBeNull();
+      });
+
+      it('a partly filled emergency contact needs the other fields', async () => {
+        const h = await onForm();
+        fillAdult(h);
+        h.store.current()!.emergency.patchValue({ relationship: '', mobile: '' });
+        h.byId('next')!.click();
+        await h.settle();
+        expect(h.byId('consent-check')).toBeNull();
+        const error = h
+          .byId('emergency-relationship')!
+          .querySelector('[data-testid="input-error"]');
+        expect(error?.textContent?.trim()).toBe(h.t('errors.validation.not-blank'));
+      });
+
+      it('hides and clears marital status and occupation for a child', async () => {
+        const h = await onForm();
+        fillAdult(h);
+        await h.settle();
+        expect(h.byId('marital-status')).not.toBeNull();
+        h.store.current()!.personal.patchValue({ occupation: 'Engineer' });
+        h.store.current()!.identity.patchValue({ choice: 'NO_ID_MINOR' });
+        await h.settle();
+        expect(h.byId('marital-status')).toBeNull();
+        expect(h.byId('occupation')).toBeNull();
+        expect(h.store.current()!.personal.getRawValue().occupation).toBe('');
+        h.store.current()!.identity.patchValue({ choice: 'NATIONAL_ID', nationalId: ADULT_NID });
+        await h.settle();
+        expect(h.byId('occupation')).not.toBeNull();
+      });
+    });
+  }
+
   it('shows the center, solves the CAPTCHA unseen and then lets the patient start', async () => {
     const h = await setUp();
     (await nextRequest(h.backend, 'POST', `${INTAKE_API}/centers/resolve`)).flush(CENTER);
