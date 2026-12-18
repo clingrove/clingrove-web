@@ -262,7 +262,7 @@ const BOUND_FIELDS = [
         [error]="p.personal.controls.dateOfBirth | clgControlError"
         formControlName="dateOfBirth"
       />
-      @if (!p.minor()) {
+      @if (!p.hideAdultFields()) {
         <clg-select
           labelKey="intake.form.maritalStatus"
           placeholderKey="intake.form.optional"

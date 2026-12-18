@@ -585,7 +585,9 @@
         "primary": "ولي الأمر الأساسي",
         "yes": "نعم",
         "no": "لا",
-        "relationshipNote": "تفاصيل صلة القرابة"
+        "relationshipNote": "تفاصيل صلة القرابة",
+        "maritalStatus": "الحالة الاجتماعية",
+        "occupation": "المهنة"
       },
       "duplicate": {
         "title": "هذا المريض مسجّل بالفعل",

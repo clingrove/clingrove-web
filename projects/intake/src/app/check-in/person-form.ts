@@ -39,6 +39,17 @@ function sibling<T>(control: AbstractControl, name: string): T | undefined {
   return control.parent?.get(name)?.value as T | undefined;
 }
 
+/**
+ * Required once any field of its group is filled: the emergency contact is optional, but all or
+ * nothing (name, relationship and mobile).
+ */
+const requiredIfAnyFilled: ValidatorFn = (control) => {
+  const group = control.parent as FormGroup | null;
+  const anyFilled =
+    !!group && Object.values(group.getRawValue()).some((v) => collapse(v as string) !== '');
+  return anyFilled ? Validators.required(control) : null;
+};
+
 function toggle(control: AbstractControl, on: boolean): void {
   if (on && control.disabled) {
     control.enable({ emitEvent: false });
@@ -49,8 +60,9 @@ function toggle(control: AbstractControl, on: boolean): void {
 
 /**
  * One person's form (LLD-PAT-02 §5) with the desk's rules (LLD-PAT-01 §6): ID type and number
- * (gender and date of birth locked when read from a National ID), names, contact, one emergency
- * contact for an adult, one adult guardian for a minor, optional insurance and referral source.
+ * (gender and date of birth locked when read from a National ID), names, marital status and
+ * occupation for an adult only, contact, an optional emergency contact for an adult, one adult
+ * guardian for a minor, optional insurance and referral source.
  * Lives in memory only; nothing is written to browser storage.
  */
 export class PersonForm {
@@ -95,11 +107,11 @@ export class PersonForm {
     address: text([Validators.maxLength(300)]),
   });
 
-  /** Required for an adult (`patient.emergency-contact-required`); off for a minor. */
+  /** Optional for an adult, all or nothing; off for a minor. Left blank, none is sent. */
   readonly emergency = new FormGroup({
-    name: text([Validators.required, Validators.maxLength(150)]),
-    relationship: text([Validators.required, Validators.maxLength(50)]),
-    mobile: text([Validators.required, egyptianMobileValidator]),
+    name: text([requiredIfAnyFilled, Validators.maxLength(150)]),
+    relationship: text([requiredIfAnyFilled, Validators.maxLength(50)]),
+    mobile: text([requiredIfAnyFilled, egyptianMobileValidator]),
   });
 
   /** Required for a minor (`patient.guardian-required`); off for an adult. */
@@ -167,6 +179,9 @@ export class PersonForm {
     const dob = this.fromNationalId()?.dateOfBirth ?? this.personal.controls.dateOfBirth.value;
     return dob ? isMinor(dob, this.today()) : this.choice() === 'NO_ID_MINOR';
   });
+
+  /** Marital status and occupation are not asked for a minor or a child without ID. */
+  readonly hideAdultFields = computed(() => this.minor() || this.choice() === 'NO_ID_MINOR');
 
   readonly hasInsurance = computed(() => {
     this.version();
@@ -239,23 +254,24 @@ export class PersonForm {
       gender: derived ? undefined : (p.gender as Gender),
       dateOfBirth: derived ? undefined : p.dateOfBirth,
       nationality: derived ? EGYPT : id.nationality,
-      maritalStatus: p.maritalStatus || undefined,
-      occupation: opt(p.occupation),
+      maritalStatus: this.hideAdultFields() ? undefined : p.maritalStatus || undefined,
+      occupation: this.hideAdultFields() ? undefined : opt(p.occupation),
       mobile: toNationalPhone(c.mobile),
       address: compact({
         governorateCode: c.governorateCode,
         city: opt(c.city),
         address: opt(c.address),
       }),
-      emergencyContacts: minor
-        ? []
-        : [
-            {
-              name: collapse(e.name),
-              relationship: collapse(e.relationship),
-              mobile: toNationalPhone(e.mobile),
-            },
-          ],
+      emergencyContacts:
+        minor || [e.name, e.relationship, e.mobile].every((v) => collapse(v) === '')
+          ? []
+          : [
+              {
+                name: collapse(e.name),
+                relationship: collapse(e.relationship),
+                mobile: toNationalPhone(e.mobile),
+              },
+            ],
       coverages: x.hasInsurance
         ? [{ payerId: x.payerId, memberNo: collapse(x.memberNo), primary: true }]
         : [],
@@ -318,6 +334,11 @@ export class PersonForm {
     const minor = dob ? isMinor(dob, this.today()) : choice === 'NO_ID_MINOR';
     toggle(this.emergency, !minor);
     toggle(this.guardian, minor);
+    if (minor || choice === 'NO_ID_MINOR') {
+      // Hidden for a child: a value typed (or kept) earlier is not sent.
+      this.personal.controls.maritalStatus.setValue('', { emitEvent: false });
+      this.personal.controls.occupation.setValue('', { emitEvent: false });
+    }
     if (minor) {
       const passport = this.guardian.controls.idType.value === 'PASSPORT';
       toggle(this.guardian.controls.idCountry, passport);
@@ -332,6 +353,7 @@ export class PersonForm {
       dateOfBirth,
       this.guardian.controls.idNumber,
       this.guardian.controls.relationshipNote,
+      ...Object.values(this.emergency.controls),
     ]) {
       control.updateValueAndValidity({ emitEvent: false });
     }

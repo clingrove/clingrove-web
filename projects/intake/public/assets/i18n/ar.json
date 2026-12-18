@@ -61,7 +61,7 @@
       "governorate": "المحافظة",
       "city": "المدينة (اختياري)",
       "address": "العنوان (اختياري)",
-      "emergency": "جهة اتصال للطوارئ",
+      "emergency": "جهة اتصال للطوارئ (اختياري)",
       "emergencyName": "الاسم",
       "emergencyRelationship": "صلة القرابة",
       "emergencyMobile": "رقم الموبايل",

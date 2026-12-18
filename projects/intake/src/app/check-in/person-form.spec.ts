@@ -20,13 +20,45 @@ describe('PersonForm', () => {
     expect(p.personal.getRawValue().gender).toBe('');
   });
 
-  it('an adult needs an emergency contact and sends no guardian', () => {
+  it('an adult may leave the emergency contact out: an empty list is sent', () => {
+    const p = adult();
+    p.emergency.patchValue({ name: '', relationship: '', mobile: '' });
+    expect(p.validate()).toBeTrue();
+    expect(p.toInput().emergencyContacts).toEqual([]);
+  });
+
+  it('a partly filled emergency contact needs name, relationship and mobile', () => {
+    const p = adult();
+    p.emergency.patchValue({ name: 'Sara', relationship: '', mobile: '' });
+    expect(p.validate()).toBeFalse();
+    expect(p.emergency.controls.relationship.errors).toEqual({ required: true });
+    expect(p.emergency.controls.mobile.errors).toEqual({ required: true });
+    expect(p.emergency.controls.name.errors).toBeNull();
+    p.emergency.patchValue({ relationship: 'Sister', mobile: '01112345678' });
+    expect(p.validate()).toBeTrue();
+  });
+
+  it('marital status and occupation are cleared and not sent for a child', () => {
+    const p = adult();
+    p.personal.patchValue({ maritalStatus: 'MARRIED', occupation: 'Engineer' });
+    expect(p.toInput()).toEqual(
+      jasmine.objectContaining({ maritalStatus: 'MARRIED', occupation: 'Engineer' }),
+    );
+    p.identity.patchValue({ nationalId: MINOR_NID });
+    expect(p.minor()).toBeTrue();
+    expect(p.personal.getRawValue()).toEqual(
+      jasmine.objectContaining({ maritalStatus: '', occupation: '' }),
+    );
+    expect(p.toInput().occupation).toBeUndefined();
+    p.identity.patchValue({ nationalId: ADULT_NID });
+    expect(p.minor()).toBeFalse();
+    expect(p.personal.getRawValue().occupation).toBe('');
+  });
+
+  it('an adult with an emergency contact sends no guardian', () => {
     const p = adult();
     expect(p.minor()).toBeFalse();
     expect(p.validate()).toBeTrue();
-    p.emergency.patchValue({ name: '' });
-    expect(p.validate()).toBeFalse();
-    p.emergency.patchValue({ name: 'Sara' });
     expect(p.toInput()).toEqual({
       identity: { kind: 'NATIONAL_ID', number: ADULT_NID },
       nameAr: 'محمد أحمد علي',

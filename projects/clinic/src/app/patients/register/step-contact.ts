@@ -16,7 +16,10 @@ import { GOVERNORATES } from './reference';
 import { RegisterStore } from './register.store';
 import { ScanMark } from './scan-mark';
 
-/** Step 3 — Contact: mobile, residence, emergency contacts (at least one for an adult). */
+/**
+ * Step 3 — Contact: mobile, residence, emergency contacts. Emergency contacts are optional; a
+ * contact with any field filled needs its name, relationship and mobile (LLD-PAT-01 §4.4).
+ */
 @Component({
   selector: 'app-step-contact',
   imports: [
@@ -72,9 +75,9 @@ import { ScanMark } from './scan-mark';
         data-testid="emergency-contacts"
         [count]="f.emergencyContacts.length"
       >
-        @if (store.isMinor()) {
-          <p class="text-sm text-ink-600">({{ 'patients.register.optional' | transloco }})</p>
-        }
+        <p class="text-sm text-ink-600" data-testid="contacts-optional">
+          ({{ 'patients.register.optional' | transloco }})
+        </p>
         <div class="flex flex-col divide-y divide-ink-100 empty:hidden">
           @for (contact of f.emergencyContacts.controls; track contact; let i = $index) {
             <div

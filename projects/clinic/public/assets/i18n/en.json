@@ -585,7 +585,9 @@
         "primary": "Primary guardian",
         "yes": "Yes",
         "no": "No",
-        "relationshipNote": "Relationship details"
+        "relationshipNote": "Relationship details",
+        "maritalStatus": "Marital status",
+        "occupation": "Occupation"
       },
       "duplicate": {
         "title": "This patient is already registered",

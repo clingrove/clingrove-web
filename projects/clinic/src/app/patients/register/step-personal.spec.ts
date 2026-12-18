@@ -1,5 +1,6 @@
 import { type } from '../../admin/admin-testing';
-import { ADULT_NID, choose, errorOf, setUpRegister, testId } from './register-testing';
+import { scanFields } from '../../scan/scan-testing';
+import { ADULT_NID, MINOR_NID, choose, errorOf, setUpRegister, testId } from './register-testing';
 import { StepPersonal } from './step-personal';
 
 describe('StepPersonal', () => {
@@ -55,6 +56,75 @@ describe('StepPersonal', () => {
     expect(store().personal.getRawValue().dateOfBirth).toBe('1990-01-15');
     expect(el.querySelector<HTMLSelectElement>('select[name="gender"]')?.disabled).toBeTrue();
     expect(testId(el, 'locked-hint')).not.toBeNull();
+  });
+
+  for (const lang of ['ar', 'en'] as const) {
+    it(`hides and clears marital status and occupation for a child (${lang})`, async () => {
+      const { fixture, el, store, useLanguage } = await setUpRegister(StepPersonal);
+      await useLanguage(lang);
+      expect(document.documentElement.dir).toBe(lang === 'ar' ? 'rtl' : 'ltr');
+      const shown = () => ({
+        marital: !!el.querySelector('select[name="maritalStatus"]'),
+        occupation: !!el.querySelector('input[name="occupation"]'),
+      });
+
+      // Adult by National ID: both shown.
+      store().identity.patchValue({ nationalId: ADULT_NID });
+      await fixture.whenStable();
+      expect(shown()).toEqual({ marital: true, occupation: true });
+      choose(el, 'maritalStatus', 'MARRIED');
+      type(el, 'occupation', 'مهندس');
+      expect(store().toRequest().occupation).toBe('مهندس');
+
+      // Child by National ID: hidden and cleared, not sent.
+      store().identity.patchValue({ nationalId: MINOR_NID });
+      await fixture.whenStable();
+      expect(shown()).toEqual({ marital: false, occupation: false });
+      expect(store().personal.getRawValue()).toEqual(
+        jasmine.objectContaining({ maritalStatus: '', occupation: '' }),
+      );
+      const body = store().toRequest();
+      expect(body.maritalStatus).toBeUndefined();
+      expect(body.occupation).toBeUndefined();
+
+      // Back to an adult: shown again, empty.
+      store().identity.patchValue({ nationalId: ADULT_NID });
+      await fixture.whenStable();
+      expect(shown()).toEqual({ marital: true, occupation: true });
+      expect(el.querySelector<HTMLInputElement>('input[name="occupation"]')!.value).toBe('');
+    });
+  }
+
+  it('hides them for a typed date of birth under 18 and for a child without ID', async () => {
+    const { fixture, el, store } = await setUpRegister(StepPersonal);
+    store().identity.patchValue({ choice: 'PASSPORT' });
+    await fixture.whenStable();
+    type(el, 'occupation', 'طالب');
+    type(el, 'dateOfBirth', '2012-03-01');
+    await fixture.whenStable();
+    expect(el.querySelector('input[name="occupation"]')).toBeNull();
+    expect(store().personal.controls.occupation.value).toBe('');
+    type(el, 'dateOfBirth', '1990-03-01');
+    await fixture.whenStable();
+    expect(el.querySelector('input[name="occupation"]')).not.toBeNull();
+
+    store().identity.patchValue({ choice: 'NO_ID_MINOR' });
+    await fixture.whenStable();
+    expect(el.querySelector('select[name="maritalStatus"]')).toBeNull();
+  });
+
+  it('a scanned child card with an occupation leaves both fields empty and hidden', async () => {
+    const { fixture, el, store } = await setUpRegister(StepPersonal);
+    store().applyScan(scanFields({ nationalId: { value: MINOR_NID, confidence: 0.99 } }));
+    await fixture.whenStable();
+    expect(store().isMinor()).toBeTrue();
+    expect(store().personal.getRawValue()).toEqual(
+      jasmine.objectContaining({ nameAr: 'محمد أحمد علي', maritalStatus: '', occupation: '' }),
+    );
+    expect(store().lowConfidence().size).toBe(0);
+    expect(el.querySelector('input[name="occupation"]')).toBeNull();
+    expect(el.querySelector('select[name="maritalStatus"]')).toBeNull();
+    expect(store().toRequest().occupation).toBeUndefined();
   });
 
   it('a child without ID must be under 18', async () => {

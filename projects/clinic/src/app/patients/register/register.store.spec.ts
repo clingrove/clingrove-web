@@ -56,9 +56,7 @@ describe('RegisterStore', () => {
     s.identity.patchValue({ nationalId: ADULT_NID });
     expect(s.steps()).not.toContain('guardians');
     expect(s.guardians.errors).toBeNull();
-    expect(s.contact.controls.emergencyContacts.errors).toEqual({
-      'patient.emergency-contact-required': true,
-    });
+    expect(s.contact.controls.emergencyContacts.errors).toBeNull(); // optional for an adult too
   });
 
   it('a child without ID sends gender, DOB, the guardians and a differentChild reason when given', async () => {
