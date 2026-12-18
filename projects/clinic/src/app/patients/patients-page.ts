@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -12,6 +19,8 @@ import {
   ClgEmptyState,
   ClgInput,
   ClgPageHeader,
+  ClgPagination,
+  CLG_PAGE_SIZES,
   ClgProgressBar,
   ClgSelect,
   ClgSelectOption,
@@ -21,11 +30,17 @@ import {
   toNationalPhone,
 } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Subscription } from 'rxjs';
 
 import { AdminErrors } from '../admin/admin-errors';
 import { RECEPTIONIST } from '../menu';
 import { PatientsApi } from './patients-api';
-import { PatientSearchRequest, PatientStatus, PatientSummary } from './patients.models';
+import {
+  PatientSearchRequest,
+  PatientSearchResult,
+  PatientStatus,
+  PatientSummary,
+} from './patients.models';
 import { ProvisionalDialog, ProvisionalDialogResult } from './provisional-dialog';
 import { RegisterHandoff } from './register/register-handoff';
 
@@ -46,7 +61,7 @@ export interface PatientSearchValues {
   nationality: string;
   mrn: string;
   mobile: string;
-  nameAr: string;
+  name: string;
   dateOfBirth: string;
 }
 
@@ -56,6 +71,9 @@ export const STATUS_TONES: Readonly<Record<PatientStatus, ClgBadgeTone>> = {
   REGISTERED: 'success',
   INACTIVE: 'neutral',
 };
+
+/** Any Arabic letter (not digits or punctuation): the name is searched as nameAr. */
+const ARABIC_LETTER = /(?=\p{Script=Arabic})\p{L}/u;
 
 /** Arabic-Indic digits typed on an Arabic keyboard become ASCII; spaces are dropped. */
 function digits(value: string): string {
@@ -86,19 +104,26 @@ export function searchRequest(
       return mobile ? { mobile } : null;
     }
     case 'name': {
-      const nameAr = values.nameAr.trim().replace(/\s+/g, ' ');
-      if (!nameAr) {
+      // Arabic letters: nameAr; otherwise (Latin): nameEn. dateOfBirth stays optional for both.
+      const name = values.name.trim().replace(/\s+/g, ' ');
+      if (!name) {
         return null;
       }
-      return values.dateOfBirth ? { nameAr, dateOfBirth: values.dateOfBirth } : { nameAr };
+      const key: PatientSearchRequest = ARABIC_LETTER.test(name)
+        ? { nameAr: name }
+        : { nameEn: name };
+      return values.dateOfBirth ? { ...key, dateOfBirth: values.dateOfBirth } : key;
     }
   }
 }
 
 /**
- * Patients search (LLD-PAT-01 §4.4): receptionists and doctors search; only receptionists add a
- * Provisional patient (§3.4). Search values and results live in this component only: never in
- * the URL, query string, localStorage or sessionStorage (PAT-90 §3, A7-rule).
+ * Patients (LLD-PAT-01 §4.4, §4.5): on open, a paged list of the patients of the user's centers
+ * (search with paging only); a search with a key replaces it (org-wide for a receptionist). Both
+ * page with ClgPagination; a new search starts at page 0. Receptionists and doctors search; only
+ * receptionists add a Provisional patient (§3.4). Search values, paging and results live in this
+ * component only: never in the URL, query string, localStorage or sessionStorage (PAT-90 §3,
+ * A7-rule).
  */
 @Component({
   selector: 'app-patients-page',
@@ -110,6 +135,7 @@ export function searchRequest(
     ClgEmptyState,
     ClgInput,
     ClgPageHeader,
+    ClgPagination,
     ClgProgressBar,
     ClgSelect,
     ClgTable,
@@ -119,6 +145,9 @@ export function searchRequest(
   template: `
     <section class="mx-auto flex max-w-screen-2xl flex-col gap-6">
       <clg-page-header eyebrowKey="patients.listEyebrow" titleKey="patients.title">
+        <p class="text-sm text-ink-600" data-testid="patients-hint">
+          {{ 'patients.list.hint' | transloco }}
+        </p>
         @if (canCreate()) {
           <ng-container clgPageHeaderActions>
             <button
@@ -215,11 +244,10 @@ export function searchRequest(
           @case ('name') {
             <div class="min-w-64 flex-1">
               <clg-input
-                labelKey="patients.fields.nameAr"
-                field="nameAr"
-                dir="rtl"
-                lang="ar"
-                formControlName="nameAr"
+                labelKey="patients.fields.name"
+                field="name"
+                dir="auto"
+                formControlName="name"
               />
             </div>
             <div class="w-44">
@@ -232,9 +260,14 @@ export function searchRequest(
             </div>
           }
         }
-        <button clgButton type="submit" data-testid="search" [disabled]="loading()">
+        <button clgButton type="submit" data-testid="search">
           {{ 'patients.search.go' | transloco }}
         </button>
+        @if (searching()) {
+          <button clgButton variant="ghost" type="button" data-testid="clear" (click)="clear()">
+            {{ 'patients.search.clear' | transloco }}
+          </button>
+        }
       </form>
 
       @if (hint()) {
@@ -245,14 +278,20 @@ export function searchRequest(
       @if (loading()) {
         <clg-progress-bar />
       }
-      @if (results(); as rows) {
-        @if (rows.length === 0) {
-          <clg-empty-state titleKey="patients.search.none" data-testid="no-results" />
+      @if (failed()) {
+        <clg-empty-state titleKey="patients.list.failed" data-testid="load-failed">
+          <button clgButton type="button" data-testid="retry" (click)="retry()">
+            {{ 'patients.list.retry' | transloco }}
+          </button>
+        </clg-empty-state>
+      } @else if (result(); as shown) {
+        @if (shown.content.length === 0) {
+          <clg-empty-state
+            data-testid="no-results"
+            [titleKey]="searching() ? 'patients.search.none' : 'patients.list.none'"
+          />
         } @else {
-          <p class="text-sm text-ink-600" role="status" data-testid="result-count">
-            {{ 'patients.search.count' | transloco: { count: rows.length } }}
-          </p>
-          <clg-table [columns]="columns" [rows]="rows" [trackBy]="trackById">
+          <clg-table [columns]="columns" [rows]="shown.content" [trackBy]="trackById">
             <ng-template #cell let-row let-column="column">
               @switch (column.key) {
                 @case ('fullNameAr') {
@@ -303,10 +342,15 @@ export function searchRequest(
               }
             </ng-template>
           </clg-table>
+          <clg-pagination
+            [page]="page()"
+            [size]="size()"
+            [totalElements]="shown.totalElements"
+            [totalPages]="shown.totalPages"
+            (pageChange)="goTo($event)"
+            (sizeChange)="resize($event)"
+          />
         }
-      } @else if (!loading() && !hint()) {
-        <!-- Before the first search: say what to do. -->
-        <clg-empty-state titleKey="patients.search.start" data-testid="search-start" />
       }
     </section>
   `,
@@ -320,6 +364,10 @@ export class PatientsPage {
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
   private readonly handoff = inject(RegisterHandoff);
+  /** The request in flight; cancelled when the user pages or searches again. */
+  private request: Subscription | null = null;
+  /** The last page asked for, for Retry. */
+  private attempt: { key: PatientSearchRequest | null; page: number } = { key: null, page: 0 };
 
   readonly form = new FormGroup({
     kind: new FormControl<PatientSearchKind>('nationalId', { nonNullable: true }),
@@ -328,7 +376,7 @@ export class PatientsPage {
     nationality: new FormControl('', { nonNullable: true }),
     mrn: new FormControl('', { nonNullable: true }),
     mobile: new FormControl('', { nonNullable: true }),
-    nameAr: new FormControl('', { nonNullable: true }),
+    name: new FormControl('', { nonNullable: true }),
     dateOfBirth: new FormControl('', { nonNullable: true }),
   });
 
@@ -350,19 +398,28 @@ export class PatientsPage {
     initialValue: this.form.controls.kind.value,
   });
   protected readonly loading = signal(false);
-  /** null until the first search; then the last results. */
-  protected readonly results = signal<PatientSummary[] | null>(null);
+  /** null until the first page arrives; then the last page. */
+  protected readonly result = signal<PatientSearchResult | null>(null);
+  protected readonly failed = signal(false);
+  /** The key of the shown list: null for the default list (the user's centers). */
+  private readonly key = signal<PatientSearchRequest | null>(null);
+  protected readonly searching = computed(() => this.key() !== null);
+  protected readonly page = signal(0);
+  protected readonly size = signal(CLG_PAGE_SIZES[0]);
   protected readonly hint = signal<string | null>(null);
   /** Doctors only read (PAT-90 §5): no New provisional. */
   protected readonly canCreate = computed(() => this.auth.roles().includes(RECEPTIONIST));
   protected readonly ar = () => this.language.language() === 'ar';
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
     // Coming back from Register (registered, or "Open" on the duplicate card): show that patient.
     const pending = this.handoff.takeSearch();
     if (pending?.mrn) {
       this.form.patchValue({ kind: 'mrn', mrn: pending.mrn });
       this.search();
+    } else {
+      this.load(null, 0);
     }
   }
 
@@ -378,6 +435,7 @@ export class PatientsPage {
     void this.router.navigate(['/patients', row.id, 'register']);
   }
 
+  /** A new search always starts at page 0. */
   search(): void {
     const values = this.form.getRawValue();
     const body = searchRequest(values.kind, values);
@@ -387,15 +445,59 @@ export class PatientsPage {
       return;
     }
     this.hint.set(null);
+    this.load(body, 0);
+  }
+
+  /** Back to the default list of the user's centers, page 0. */
+  protected clear(): void {
+    const kind = this.form.controls.kind.value;
+    this.form.reset({ kind });
+    this.formErrors.clear();
+    this.hint.set(null);
+    this.load(null, 0);
+  }
+
+  protected goTo(page: number): void {
+    this.load(this.key(), page);
+  }
+
+  protected resize(size: number): void {
+    this.size.set(size);
+    this.load(this.key(), 0);
+  }
+
+  protected retry(): void {
+    this.load(this.attempt.key, this.attempt.page);
+  }
+
+  /** Loads one page; a request still in flight is cancelled first. */
+  private load(key: PatientSearchRequest | null, page: number): void {
+    this.request?.unsubscribe();
+    this.attempt = { key, page };
     this.loading.set(true);
-    this.api.search(body).subscribe({
-      next: (rows) => {
-        this.results.set(rows);
+    // The pager moves at once, so a second click asks for the page after it; the key changes
+    // only with what is shown, so paging keeps the shown list.
+    const previousPage = this.page();
+    this.page.set(page);
+    const show = () => this.key.set(key);
+    this.request = this.api.search(key ?? {}, { page, size: this.size() }).subscribe({
+      next: (result) => {
+        show();
+        this.failed.set(false);
+        this.result.set(result);
         this.loading.set(false);
       },
       error: (error: unknown) => {
         this.loading.set(false);
-        this.errors.handle(error, { codeFields: this.searchCodeFields() });
+        const shown = this.errors.handle(error, { codeFields: this.searchCodeFields() });
+        // A bad key stays on its field with the last list; anything else replaces the list.
+        if (shown.onField) {
+          this.page.set(previousPage);
+        } else {
+          show();
+          this.result.set(null);
+          this.failed.set(true);
+        }
       },
     });
   }
@@ -432,7 +534,8 @@ export class PatientsPage {
       'patient.nationality-invalid': 'nationality',
       'patient.mrn-invalid': 'mrn',
       'patient.mobile-invalid': 'mobile',
-      'patient.name-ar-invalid': 'nameAr',
+      'patient.name-ar-invalid': 'name',
+      'patient.name-en-invalid': 'name',
       'patient.date-of-birth-without-name': 'dateOfBirth',
     };
   }

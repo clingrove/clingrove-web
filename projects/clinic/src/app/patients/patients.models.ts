@@ -20,8 +20,9 @@ export interface PatientSummary {
 }
 
 /**
- * Body of POST /api/v1/patients/search: exactly one key (passport + nationality count as one;
- * dateOfBirth only with nameAr). Patient data goes in the body, never the URL.
+ * The search key of POST /api/v1/patients/search: at most one key (passport + nationality count
+ * as one; dateOfBirth only with nameAr or nameEn). No key at all lists the patients of the
+ * user's centers (LLD-PAT-01 §4.4). Patient data goes in the body, never the URL.
  */
 export interface PatientSearchRequest {
   nationalId?: string;
@@ -30,11 +31,21 @@ export interface PatientSearchRequest {
   mrn?: string;
   mobile?: string;
   nameAr?: string;
+  nameEn?: string;
   dateOfBirth?: string;
 }
 
+/** Paging of the search, in the body too (0-based page). */
+export interface PatientPageRequest {
+  page: number;
+  size: number;
+}
+
+/** 200 of POST /api/v1/patients/search (LLD-PAT-01 §4.5). */
 export interface PatientSearchResult {
   content: PatientSummary[];
+  totalElements: number;
+  totalPages: number;
 }
 
 /** Body of POST /api/v1/patients/provisional. */

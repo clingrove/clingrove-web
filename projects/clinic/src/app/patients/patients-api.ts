@@ -9,10 +9,10 @@ import {
   DoctorOption,
   PatientDetail,
   PatientIdentity,
+  PatientPageRequest,
   PatientSearchRequest,
   PatientSearchResult,
   PatientStatusView,
-  PatientSummary,
   PayerOption,
   ProvisionalPatient,
   ProvisionalRequest,
@@ -38,10 +38,24 @@ function quiet(): HttpContext {
 export class PatientsApi {
   private readonly http = inject(HttpClient);
 
-  search(body: PatientSearchRequest): Observable<PatientSummary[]> {
+  /** One page of patients: the key (none = the user's centers) and paging, all in the body. */
+  search(key: PatientSearchRequest, paging: PatientPageRequest): Observable<PatientSearchResult> {
     return this.http
-      .post<PatientSearchResult>(`${PATIENTS_API}/search`, body, { context: quiet() })
-      .pipe(map((result) => result.content ?? []));
+      .post<PatientSearchResult>(
+        `${PATIENTS_API}/search`,
+        { ...key, ...paging },
+        { context: quiet() },
+      )
+      .pipe(
+        map((result) => {
+          const content = result.content ?? [];
+          return {
+            content,
+            totalElements: result.totalElements ?? content.length,
+            totalPages: result.totalPages ?? (content.length ? 1 : 0),
+          };
+        }),
+      );
   }
 
   createProvisional(body: ProvisionalRequest): Observable<ProvisionalPatient> {
