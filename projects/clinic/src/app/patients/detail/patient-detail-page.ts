@@ -1,5 +1,6 @@
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { ConnectedPosition } from '@angular/cdk/overlay';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -37,6 +38,7 @@ import {
   PatientStatusView,
 } from '../patients.models';
 import { ReasonDialog, ReasonDialogData } from '../register/reason-dialog';
+import { GuardianView } from '../register/register.models';
 import { GOVERNORATES, NATIONALITIES } from '../register/reference';
 import { RegisterHandoff } from '../register/register-handoff';
 import { SetInactiveDialog, SetInactiveDialogData, cairoToday } from './set-inactive-dialog';
@@ -119,6 +121,7 @@ export function canReactivate(reason: InactiveReason | null, roles: readonly str
     ClgEmptyState,
     ClgPageHeader,
     ClgProgressBar,
+    NgTemplateOutlet,
     RouterLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -254,6 +257,64 @@ export function canReactivate(reason: InactiveReason | null, roles: readonly str
               {{ 'patients.detail.inactive.action' | transloco }}
             </button>
           </div>
+        </ng-template>
+
+        <ng-template #guardianCard let-g>
+          <li
+            class="flex flex-col gap-3 rounded-lg border border-ink-200 p-4"
+            [class.opacity-70]="!g.active"
+            data-testid="guardian-card"
+          >
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-semibold text-ink-900" data-testid="guardian-name">{{
+                guardianName(g)
+              }}</span>
+              @if (g.primary && g.active) {
+                <clg-badge tone="success" data-testid="guardian-primary">
+                  {{ 'patients.detail.guardians.primary' | transloco }}
+                </clg-badge>
+              }
+              @if (!g.active) {
+                <clg-badge tone="neutral" data-testid="guardian-ended">
+                  {{ 'patients.detail.guardians.ended' | transloco }}
+                </clg-badge>
+              }
+            </div>
+            @if (guardianOtherName(g); as other) {
+              <p class="-mt-2 text-sm text-ink-600" [attr.lang]="ar() ? 'en' : 'ar'">{{ other }}</p>
+            }
+            <dl class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-4 gap-y-2 text-sm">
+              <dt class="text-ink-600">
+                {{ 'patients.detail.guardians.relationship' | transloco }}
+              </dt>
+              <dd class="font-medium text-ink-900" data-testid="guardian-relationship">
+                {{ 'patients.register.relationship.' + g.relationship | transloco }}
+                @if (g.relationshipNote) {
+                  <span class="font-normal text-ink-600">({{ g.relationshipNote }})</span>
+                }
+              </dd>
+              <dt class="text-ink-600">{{ 'patients.fields.mobile' | transloco }}</dt>
+              <dd class="font-medium text-ink-900">
+                @if (g.mobile) {
+                  <a
+                    dir="ltr"
+                    class="rounded-sm text-forest-800 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700"
+                    data-testid="guardian-mobile"
+                    [href]="'tel:' + g.mobile"
+                    >{{ g.mobile }}</a
+                  >
+                } @else {
+                  —
+                }
+              </dd>
+              <dt class="text-ink-600">{{ 'patients.detail.guardians.id' | transloco }}</dt>
+              <dd class="font-medium text-ink-900">
+                <span dir="ltr" class="tabular-nums" data-testid="guardian-id">{{
+                  g.idMasked ?? '—'
+                }}</span>
+              </dd>
+            </dl>
+          </li>
         </ng-template>
 
         @if (readOnly()) {
@@ -471,6 +532,47 @@ export function canReactivate(reason: InactiveReason | null, roles: readonly str
                 }
               </ol>
             }
+
+            @case ('guardians') {
+              @if (guardiansFailed()) {
+                <div
+                  class="flex flex-col items-start gap-3"
+                  role="alert"
+                  data-testid="guardians-failed"
+                >
+                  <p class="text-ink-700">
+                    {{ 'patients.detail.guardians.loadFailed' | transloco }}
+                  </p>
+                  <button clgButton type="button" (click)="loadGuardians()">
+                    {{ 'patients.detail.guardians.retry' | transloco }}
+                  </button>
+                </div>
+              } @else if (guardians(); as list) {
+                @if (list.length === 0) {
+                  <p class="py-6 text-center text-ink-700" data-testid="guardians-empty">
+                    {{ 'patients.detail.guardians.empty' | transloco }}
+                  </p>
+                } @else {
+                  <ul class="grid gap-4 lg:grid-cols-2" data-testid="guardians-active">
+                    @for (g of activeGuardians(); track g.guardianId) {
+                      <ng-container *ngTemplateOutlet="guardianCard; context: { $implicit: g }" />
+                    }
+                  </ul>
+                  @if (endedGuardians().length) {
+                    <h3 class="mt-6 mb-3 text-base font-semibold text-forest-800">
+                      {{ 'patients.detail.guardians.history' | transloco }}
+                    </h3>
+                    <ul class="grid gap-4 lg:grid-cols-2" data-testid="guardians-ended">
+                      @for (g of endedGuardians(); track g.guardianId) {
+                        <ng-container *ngTemplateOutlet="guardianCard; context: { $implicit: g }" />
+                      }
+                    </ul>
+                  }
+                }
+              } @else {
+                <clg-progress-bar />
+              }
+            }
             @default {
               <p class="py-6 text-center text-ink-700" data-testid="later">
                 {{ 'patients.detail.later' | transloco }}
@@ -534,6 +636,18 @@ export class PatientDetailPage implements OnInit {
   protected readonly identity = signal<PatientIdentity | null>(null);
   protected readonly revealing = signal(false);
   private revealTimer: ReturnType<typeof setTimeout> | null = null;
+  /** GET …/guardians, loaded when the Guardians tab is first opened (each read is audited). */
+  protected readonly guardians = signal<GuardianView[] | null>(null);
+  protected readonly guardiansFailed = signal(false);
+  private guardiansLoading = false;
+  protected readonly activeGuardians = computed(() =>
+    (this.guardians() ?? [])
+      .filter((g) => g.active)
+      .sort((a, b) => Number(b.primary) - Number(a.primary)),
+  );
+  protected readonly endedGuardians = computed(() =>
+    (this.guardians() ?? []).filter((g) => !g.active),
+  );
 
   protected readonly ar = () => this.language.language() === 'ar';
 
@@ -677,6 +791,40 @@ export class PatientDetailPage implements OnInit {
 
   protected selectTab(key: PatientTab): void {
     this.tab.set(key);
+    if (key === 'guardians' && this.guardians() === null && !this.guardiansFailed()) {
+      this.loadGuardians();
+    }
+  }
+
+  protected loadGuardians(): void {
+    if (this.guardiansLoading) {
+      return;
+    }
+    this.guardiansLoading = true;
+    this.guardiansFailed.set(false);
+    this.api
+      .guardians(this.id())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list) => {
+          this.guardiansLoading = false;
+          this.guardians.set(list ?? []);
+        },
+        error: (error: unknown) => {
+          this.guardiansLoading = false;
+          this.guardiansFailed.set(true);
+          this.errors.handle(error, { inline: true });
+        },
+      });
+  }
+
+  protected guardianName(g: GuardianView): string {
+    return (this.ar() ? g.fullNameAr : g.fullNameEn) ?? g.fullNameAr ?? g.fullNameEn ?? '—';
+  }
+
+  protected guardianOtherName(g: GuardianView): string | null {
+    const other = this.ar() ? g.fullNameEn : g.fullNameAr;
+    return other && other !== this.guardianName(g) ? other : null;
   }
 
   /** Arrow keys move between tabs (start/end follow the reading direction). */
@@ -690,7 +838,7 @@ export class PatientDetailPage implements OnInit {
     const index = this.tabs.indexOf(this.tab());
     const step = event.key === forward ? 1 : -1;
     const next = this.tabs[(index + step + this.tabs.length) % this.tabs.length];
-    this.tab.set(next);
+    this.selectTab(next);
     // Search the whole tab list: the key was pressed on a tab, which does not contain the others.
     (event.currentTarget as HTMLElement)
       .closest('[role="tablist"]')
@@ -795,6 +943,8 @@ export class PatientDetailPage implements OnInit {
 
   private load(): void {
     this.hideIds();
+    this.guardians.set(null);
+    this.guardiansFailed.set(false);
     this.loading.set(true);
     this.notFound.set(false);
     this.api
@@ -804,6 +954,9 @@ export class PatientDetailPage implements OnInit {
         next: (patient) => {
           this.loading.set(false);
           this.patient.set(patient);
+          if (this.tab() === 'guardians') {
+            this.loadGuardians();
+          }
         },
         error: (error: unknown) => {
           this.loading.set(false);

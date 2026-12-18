@@ -92,6 +92,7 @@ export interface DuplicateProblem {
   existingMrn?: string;
 }
 
+/** A guardian as the API returns it (ID masked), e.g. GET /api/v1/patients/{id}/guardians. */
 export interface GuardianView {
   guardianId: string;
   relationship: GuardianRelationship;
@@ -99,9 +100,11 @@ export interface GuardianView {
   fullNameAr: string | null;
   fullNameEn: string | null;
   mobile: string | null;
+  idType?: GuardianIdType | null;
   idMasked: string | null;
   primary: boolean;
   active: boolean;
+  endedAt?: string | null;
 }
 
 export interface ExistingChild {
