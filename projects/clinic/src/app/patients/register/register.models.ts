@@ -68,7 +68,6 @@ export interface RegisterRequest {
     primary?: boolean;
   }[];
   consents: { type: ConsentType; granted: boolean; textVersion: number }[];
-  referralNote?: string;
   registeredVia: 'DESK_FORM' | 'DESK_SCAN';
   provisionalPatientId?: string;
   linkToExisting?: string;

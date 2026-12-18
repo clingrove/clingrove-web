@@ -1,13 +1,21 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
-import { ClgButton, ClgControlErrorPipe, ClgInput, ClgSectionCard } from '@clingrove/ui';
+import { LanguageService } from '@clingrove/i18n';
+import {
+  ClgButton,
+  ClgControlErrorPipe,
+  ClgInput,
+  ClgSectionCard,
+  ClgSelect,
+  ClgSelectOption,
+} from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { RegisterStore } from './register.store';
 
 /**
- * Step 5 — Coverage: insurance or corporate coverage (optional; none = self-pay) and a referral
- * note. The payer is entered by its id until the payers reference list reaches the clinic app.
+ * Step 5 — Coverage: insurance or corporate coverage (optional; none = self-pay). The insurance
+ * company is chosen from the org's active payers (GET …/reference/payers); its ID is sent.
  */
 @Component({
   selector: 'app-step-coverage',
@@ -18,6 +26,7 @@ import { RegisterStore } from './register.store';
     ClgControlErrorPipe,
     ClgInput,
     ClgSectionCard,
+    ClgSelect,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -42,10 +51,12 @@ import { RegisterStore } from './register.store';
             class="grid items-end gap-4 rounded-md border border-ink-200 p-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_1fr_auto]"
             data-testid="coverage"
           >
-            <clg-input
-              labelKey="patients.register.coverage.payerId"
-              dir="ltr"
+            <clg-select
+              labelKey="patients.register.coverage.payer"
+              placeholderKey="patients.register.choose"
+              data-testid="payer"
               [field]="path + 'payerId'"
+              [options]="payerOptions()"
               [formControl]="c.payerId"
               [error]="c.payerId | clgControlError"
             />
@@ -93,7 +104,11 @@ import { RegisterStore } from './register.store';
             </button>
           </section>
         }
-        @if (f.coverages.length < 5) {
+        @if (store.payers()?.length === 0) {
+          <p class="text-ink-600" data-testid="no-payers">
+            {{ 'patients.register.coverage.noPayers' | transloco }}
+          </p>
+        } @else if (store.payers() && f.coverages.length < 5) {
           <div>
             <button
               clgButton
@@ -110,23 +125,25 @@ import { RegisterStore } from './register.store';
             </button>
           </div>
         }
-        <div class="border-t border-ink-200 pt-4">
-          <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <clg-input
-              class="md:col-span-2"
-              labelKey="patients.register.coverage.referralNote"
-              field="referralNote"
-              [formControl]="f.referralNote"
-              [error]="f.referralNote | clgControlError"
-            />
-          </div>
-        </div>
       </form>
     </clg-section-card>
   `,
 })
 export class StepCoverage {
   protected readonly store = inject(RegisterStore);
+  private readonly language = inject(LanguageService);
+
+  protected readonly payerOptions = computed<ClgSelectOption[]>(() => {
+    const ar = this.language.language() === 'ar';
+    return (this.store.payers() ?? []).map((p) => ({
+      value: p.code,
+      label: (ar ? p.nameAr : p.nameEn) || p.nameAr || p.nameEn,
+    }));
+  });
+
+  constructor() {
+    this.store.loadPayers();
+  }
 
   validate(): boolean {
     return this.store.validate('coverage');

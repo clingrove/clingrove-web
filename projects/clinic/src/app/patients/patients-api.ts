@@ -4,6 +4,7 @@ import { SKIP_ERROR_TOAST } from '@clingrove/ui';
 import { Observable, map } from 'rxjs';
 
 import {
+  CoverageView,
   DeactivateRequest,
   DoctorOption,
   PatientDetail,
@@ -12,6 +13,7 @@ import {
   PatientSearchResult,
   PatientStatusView,
   PatientSummary,
+  PayerOption,
   ProvisionalPatient,
   ProvisionalRequest,
 } from './patients.models';
@@ -83,6 +85,18 @@ export class PatientsApi {
     return this.http.get<GuardianView[]>(`${PATIENTS_API}/${patientId}/guardians`, {
       context: quiet(),
     });
+  }
+
+  /** Coverages of a patient (LLD-PAT-03 §4): payer names included, active first. Audited. */
+  coverages(patientId: string): Observable<CoverageView[]> {
+    return this.http.get<CoverageView[]>(`${PATIENTS_API}/${patientId}/coverages`, {
+      context: quiet(),
+    });
+  }
+
+  /** Active payers of the org, for the Coverage step's insurance company select. */
+  payers(): Observable<PayerOption[]> {
+    return this.http.get<PayerOption[]>(`${PATIENTS_API}/reference/payers`);
   }
 
   /** "Show" on the identifiers (audited): full IDs. The caller keeps them briefly, never caches. */

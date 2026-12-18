@@ -275,7 +275,11 @@ export class StepReview {
           {
             key: 'patients.register.steps.coverage',
             ...(body.coverages.length
-              ? { value: body.coverages.map((c) => c.memberNo).join(', ') }
+              ? {
+                  value: body.coverages
+                    .map((c) => `${this.store.payerName(c.payerId, ar) ?? '—'} · ${c.memberNo}`)
+                    .join(ar ? '، ' : ', '),
+                }
               : { keys: ['patients.register.coverage.selfPay'] }),
           },
         ],
