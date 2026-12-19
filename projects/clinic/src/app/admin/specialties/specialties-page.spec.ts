@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { ClgDialogService, ToastService } from '@clingrove/ui';
+import { LanguageService } from '@clingrove/i18n';
 
-import { AdminHarness, SPECIALTIES, click, problem, setUp, texts } from '../admin-testing';
+import { AdminHarness, SPECIALTIES, setUp, texts } from '../admin-testing';
 import { SpecialtiesPage } from './specialties-page';
 
 const URL = '/api/v1/admin/specialties';
@@ -9,69 +9,44 @@ const URL = '/api/v1/admin/specialties';
 describe('SpecialtiesPage', () => {
   let h: AdminHarness<SpecialtiesPage>;
 
-  async function render() {
+  async function render(lang: 'ar' | 'en') {
     h = setUp(SpecialtiesPage);
+    TestBed.inject(LanguageService).use(lang, false);
     h.backend.expectOne(URL).flush(SPECIALTIES);
     await h.fixture.whenStable();
   }
 
-  afterEach(() => {
-    TestBed.inject(ClgDialogService).closeAll();
-    h.backend.verify();
-  });
+  afterEach(() => h.backend.verify());
 
-  it('lists active and disabled specialties', async () => {
-    await render();
-    expect(texts(h.el, 'specialty-row').length).toBe(2);
-    const toggles = h.el.querySelectorAll<HTMLInputElement>('[data-testid="active-toggle"]');
-    expect(toggles[0].checked).toBeTrue();
-    expect(toggles[1].checked).toBeFalse();
-  });
-
-  it('disable refused with specialty.in-use: explains it under the row, no toast', async () => {
-    await render();
-    click(h.el, 'active-toggle', 0);
-    const { body, opts } = problem(422, 'specialty.in-use');
-    h.backend.expectOne(`${URL}/s1/disable`).flush(body, opts);
-    await h.fixture.whenStable();
-    expect(texts(h.el, 'row-error')).toEqual([h.t('errors.specialty.in-use')]);
-    expect(
-      h.el.querySelector<HTMLInputElement>('[data-testid="active-toggle"]')?.checked,
-    ).toBeTrue();
-    expect(TestBed.inject(ToastService).toasts().length).toBe(0);
-  });
-
-  it('enables a disabled specialty', async () => {
-    await render();
-    click(h.el, 'active-toggle', 1);
-    h.backend.expectOne(`${URL}/s2/enable`).flush({ ...SPECIALTIES[1], active: true });
-    await h.fixture.whenStable();
-    const toggles = h.el.querySelectorAll<HTMLInputElement>('[data-testid="active-toggle"]');
-    expect(toggles[1].checked).toBeTrue();
-  });
-
-  it('"Enable from list" offers only catalog entries not yet enabled', async () => {
-    await render();
-    click(h.el, 'enable-from-list');
-    h.backend.expectOne('/api/v1/admin/reference/specialty-catalog').flush([
-      { code: 'DENTISTRY', nameAr: 'طب الأسنان', nameEn: 'Dentistry', sortOrder: 1 },
-      { code: 'DERMATOLOGY', nameAr: 'الجلدية', nameEn: 'Dermatology', sortOrder: 2 },
+  it('AR/RTL: lists names and active status, read only, with the contact note', async () => {
+    await render('ar');
+    expect(texts(h.el, 'specialty-name')).toEqual(['طب الأسنان', 'تجميل']);
+    expect(texts(h.el, 'specialty-other-name')).toEqual(['Dentistry', 'Aesthetics']);
+    expect(texts(h.el, 'specialty-status')).toEqual([
+      h.t('admin.status.active'),
+      h.t('admin.status.inactive'),
     ]);
-    await h.fixture.whenStable();
-    const items = [...document.querySelectorAll<HTMLInputElement>('[data-testid="catalog-item"]')];
-    expect(items.map((i) => i.value)).toEqual(['DERMATOLOGY']);
+    expect(texts(h.el, 'contact-note')).toEqual([h.t('admin.contactClingrove')]);
+    expect(h.t('admin.contactClingrove')).toContain('كلينغروف');
   });
 
-  it('"Add custom" needs both names', async () => {
-    await render();
-    click(h.el, 'add-custom');
-    await h.fixture.whenStable();
-    document
-      .querySelector<HTMLButtonElement>('.cdk-overlay-container [data-testid="save"]')
-      ?.click();
-    await h.fixture.whenStable();
-    h.backend.expectNone((r) => r.method === 'POST');
-    const errors = document.querySelectorAll('.cdk-overlay-container [data-testid="input-error"]');
-    expect(errors.length).toBe(2);
+  it('EN: lists names and active status, read only, with the contact note', async () => {
+    await render('en');
+    expect(texts(h.el, 'specialty-name')).toEqual(['Dentistry', 'Aesthetics']);
+    expect(texts(h.el, 'specialty-status')).toEqual(['Active', 'Inactive']);
+    expect(texts(h.el, 'contact-note')).toEqual([
+      'To add a specialty or a center, contact Clingrove.',
+    ]);
+  });
+
+  it('has no enable, custom, rename or toggle actions', async () => {
+    await render('en');
+    for (const id of ['enable-from-list', 'add-custom', 'rename', 'active-toggle']) {
+      expect(h.el.querySelector(`[data-testid="${id}"]`))
+        .withContext(id)
+        .toBeNull();
+    }
+    expect(h.el.querySelectorAll('button, input').length).toBe(0);
+    h.backend.expectNone((r) => r.method !== 'GET');
   });
 });

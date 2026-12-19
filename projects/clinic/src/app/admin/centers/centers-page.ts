@@ -1,5 +1,3 @@
-import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
-import { ConnectedPosition } from '@angular/cdk/overlay';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@clingrove/i18n';
@@ -14,22 +12,21 @@ import {
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { AdminCentersApi } from '../admin-api';
-import { AdminErrors } from '../admin-errors';
 import { Center } from '../admin.models';
 import { formatDay, localName } from '../format';
 import { LicenseBadge } from './license-badge';
 
 const PAGE_SIZE = 20;
 
-/** Org Admin: centers (LLD-TA-01 §5.3, UC-6). Never deleted: deactivated and reactivated. */
+/**
+ * Org Admin: centers (LLD-TA-01 §5.3, §14.2, UC-6). Edit only: Clingrove creates, deactivates
+ * and reactivates centers from the platform app (CLG-232).
+ */
 @Component({
   selector: 'app-centers-page',
   imports: [
     TranslocoPipe,
     RouterLink,
-    CdkMenu,
-    CdkMenuItem,
-    CdkMenuTrigger,
     ClgAlert,
     ClgBadge,
     ClgButton,
@@ -43,11 +40,9 @@ const PAGE_SIZE = 20;
     <section class="mx-auto flex max-w-screen-2xl flex-col gap-6">
       <clg-page-header eyebrowKey="admin.eyebrow" titleKey="admin.centers.title" />
 
-      <div class="flex flex-wrap items-center gap-3" data-testid="list-toolbar">
-        <a clgButton variant="primary" class="ms-auto" routerLink="new" data-testid="new-center">
-          {{ 'admin.centers.new' | transloco }}
-        </a>
-      </div>
+      <clg-alert tone="warning" data-testid="contact-note">
+        {{ 'admin.contactClingrove' | transloco }}
+      </clg-alert>
 
       @if (loading() && centers().length === 0) {
         <ul class="grid gap-4 xl:grid-cols-2" aria-hidden="true" data-testid="list-skeleton">
@@ -72,11 +67,7 @@ const PAGE_SIZE = 20;
           <clg-progress-bar />
         }
         @if (centers().length === 0) {
-          <clg-empty-state titleKey="admin.centers.empty">
-            <a clgButton variant="primary" class="mt-2" routerLink="new">
-              {{ 'admin.centers.new' | transloco }}
-            </a>
-          </clg-empty-state>
+          <clg-empty-state titleKey="admin.centers.empty" />
         } @else {
           <ul class="grid items-start gap-4 xl:grid-cols-2">
             @for (c of centers(); track c.id) {
@@ -107,22 +98,6 @@ const PAGE_SIZE = 20;
                   >
                     {{ (c.active ? 'admin.status.active' : 'admin.status.inactive') | transloco }}
                   </clg-badge>
-                  <!-- Above the card link, so it opens its own menu. -->
-                  <button
-                    type="button"
-                    class="relative z-10 -my-1 inline-flex size-9 shrink-0 items-center justify-center rounded-md text-ink-600 transition-colors hover:bg-ink-100 hover:text-ink-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700 aria-expanded:bg-ink-100"
-                    data-testid="row-actions"
-                    [attr.aria-label]="'admin.moreActions' | transloco: { name: name(c) }"
-                    [cdkMenuTriggerFor]="rowMenu"
-                    [cdkMenuTriggerData]="{ $implicit: c.id }"
-                    [cdkMenuPosition]="menuPosition"
-                  >
-                    <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                      <path
-                        d="M3 10a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0Zm5.5 0a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0ZM15.5 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"
-                      />
-                    </svg>
-                  </button>
                 </div>
 
                 <dl class="flex flex-col gap-3 border-t border-ink-200 px-4 py-3 text-sm md:px-5">
@@ -160,12 +135,6 @@ const PAGE_SIZE = 20;
                     </dd>
                   </div>
                 </dl>
-
-                @if (rowErrors()[c.id]; as message) {
-                  <div class="relative z-10 px-4 pb-4 md:px-5">
-                    <clg-alert data-testid="row-error">{{ message }}</clg-alert>
-                  </div>
-                }
               </li>
             }
           </ul>
@@ -189,55 +158,18 @@ const PAGE_SIZE = 20;
         }
       }
     </section>
-
-    <!-- Gets the center id only: the menu reads the current center each time it opens. -->
-    <ng-template #rowMenu let-id>
-      @if (rowById(id); as c) {
-        <div
-          cdkMenu
-          class="flex w-56 flex-col rounded-lg border border-ink-200 bg-surface p-1.5 shadow-lg"
-          data-testid="row-menu"
-        >
-          <button
-            type="button"
-            cdkMenuItem
-            class="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-start text-sm outline-none hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-            [class.text-danger-700]="c.active"
-            [class.text-ink-800]="!c.active"
-            data-testid="toggle-center"
-            [cdkMenuItemDisabled]="busy() === c.id"
-            (cdkMenuItemTriggered)="toggle(c)"
-          >
-            {{ (c.active ? 'admin.centers.deactivate' : 'admin.centers.reactivate') | transloco }}
-          </button>
-        </div>
-      }
-    </ng-template>
   `,
 })
 export class CentersPage {
   private readonly api = inject(AdminCentersApi);
-  private readonly errors = inject(AdminErrors);
   private readonly language = inject(LanguageService);
 
   protected readonly loading = signal(false);
   protected readonly centers = signal<Center[]>([]);
   protected readonly page = signal(0);
   protected readonly totalPages = signal(0);
-  protected readonly busy = signal<string | null>(null);
-  /** Messages under a row, e.g. center.has-active-doctors (R-5). */
-  protected readonly rowErrors = signal<Readonly<Record<string, string>>>({});
   private readonly lang = computed(() => this.language.language());
   protected readonly skeletonRows = [1, 2, 3, 4];
-  /** The card menu opens under its button, aligned to the end edge. */
-  protected readonly menuPosition: ConnectedPosition[] = [
-    { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 4 },
-    { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -4 },
-  ];
-
-  protected rowById(id: string): Center | undefined {
-    return this.centers().find((c) => c.id === id);
-  }
 
   constructor() {
     this.load();
@@ -266,34 +198,5 @@ export class CentersPage {
 
   protected day(iso: string): string {
     return formatDay(iso, this.lang());
-  }
-
-  protected toggle(center: Center): void {
-    const call = center.active ? this.api.deactivate(center.id) : this.api.reactivate(center.id);
-    this.setRowError(center.id, null);
-    this.busy.set(center.id);
-    call.subscribe({
-      next: (saved) => {
-        this.busy.set(null);
-        this.centers.update((list) => list.map((c) => (c.id === saved.id ? saved : c)));
-      },
-      error: (error: unknown) => {
-        this.busy.set(null);
-        const result = this.errors.handle(error, { inline: true });
-        if (result.message) {
-          this.setRowError(center.id, result.message);
-        }
-      },
-    });
-  }
-
-  private setRowError(id: string, message: string | null): void {
-    const next = { ...this.rowErrors() };
-    if (message) {
-      next[id] = message;
-    } else {
-      delete next[id];
-    }
-    this.rowErrors.set(next);
   }
 }

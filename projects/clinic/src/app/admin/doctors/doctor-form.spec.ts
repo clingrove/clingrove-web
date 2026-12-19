@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { LanguageService } from '@clingrove/i18n';
 
 import { SPECIALTIES, click, problem, setUp, type } from '../admin-testing';
 import { Doctor, Page } from '../admin.models';
@@ -26,8 +27,9 @@ function choose(el: HTMLElement, field: string, value: string): void {
 }
 
 describe('DoctorForm', () => {
-  async function render(doctor?: Doctor) {
+  async function render(doctor?: Doctor, lang: 'ar' | 'en' = 'ar') {
     const h = setUp(DoctorForm);
+    TestBed.inject(LanguageService).use(lang, false);
     spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     if (doctor) {
       h.fixture.componentRef.setInput('id', doctor.id);
@@ -54,6 +56,19 @@ describe('DoctorForm', () => {
     type(el, 'mobile', '01001234567');
     type(el, 'nationalId', '29001150101245');
     type(el, 'dateOfBirth', '1990-01-15');
+  }
+
+  for (const [lang, name] of [
+    ['ar', 'طب الأسنان'],
+    ['en', 'Dentistry'],
+  ] as const) {
+    it(`${lang}: still reads the specialty and center lists (read-only for the Org Admin)`, async () => {
+      const h = await render(undefined, lang);
+      const options = [
+        ...h.el.querySelectorAll<HTMLOptionElement>('select[name="specialtyId"] option'),
+      ].map((o) => o.textContent?.trim());
+      expect(options).toContain(name);
+    });
   }
 
   it('creates a doctor with centers offering the chosen specialty only', async () => {
