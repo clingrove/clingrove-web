@@ -6,22 +6,20 @@ import {
   ClgButton,
   ClgDialogService,
   ClgEmptyState,
+  ClgEnableFromCatalogDialog,
   ClgPageHeader,
   ClgProgressBar,
+  ClgSpecialtyNameDialog,
   ClgSwitch,
+  EnableFromCatalogData,
+  SpecialtyNameData,
 } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Observable } from 'rxjs';
 
-import { AdminSpecialtiesApi } from '../admin-api';
+import { AdminReferenceApi, AdminSpecialtiesApi } from '../admin-api';
 import { AdminErrors } from '../admin-errors';
 import { Specialty } from '../admin.models';
-import {
-  EnableFromCatalogData,
-  EnableFromCatalogDialog,
-  SpecialtyNameData,
-  SpecialtyNameDialog,
-} from './specialty-dialogs';
 
 /** Org Admin: specialties (LLD-TA-01 §5.2, UC-5). Never deleted: disabled and enabled. */
 @Component({
@@ -153,6 +151,7 @@ import {
 })
 export class SpecialtiesPage {
   private readonly api = inject(AdminSpecialtiesApi);
+  private readonly reference = inject(AdminReferenceApi);
   private readonly errors = inject(AdminErrors);
   private readonly dialogs = inject(ClgDialogService);
   private readonly language = inject(LanguageService);
@@ -208,23 +207,27 @@ export class SpecialtiesPage {
   }
 
   protected enableFromList(): void {
-    const data: EnableFromCatalogData = { existing: this.specialties() };
+    const data: EnableFromCatalogData = {
+      specialties: this.api,
+      reference: this.reference,
+      existing: this.specialties(),
+    };
     this.dialogs
-      .open<boolean>(EnableFromCatalogDialog, { data })
+      .open<boolean>(ClgEnableFromCatalogDialog, { data })
       .closed.subscribe((changed) => changed && this.load());
   }
 
   protected addCustom(): void {
-    this.openNameDialog({});
+    this.openNameDialog({ specialties: this.api });
   }
 
   protected rename(specialty: Specialty): void {
-    this.openNameDialog({ specialty });
+    this.openNameDialog({ specialties: this.api, specialty });
   }
 
   private openNameDialog(data: SpecialtyNameData): void {
     this.dialogs
-      .open<boolean>(SpecialtyNameDialog, { data })
+      .open<boolean>(ClgSpecialtyNameDialog, { data })
       .closed.subscribe((changed) => changed && this.load());
   }
 

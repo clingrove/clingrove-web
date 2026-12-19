@@ -23,6 +23,14 @@ export const routes: Routes = [
           import('./organizations/wizard/organization-wizard').then((m) => m.OrganizationWizard),
       },
       {
+        path: ':orgId/centers/new',
+        loadComponent: () => import('./organizations/org-center-page').then((m) => m.OrgCenterPage),
+      },
+      {
+        path: ':orgId/centers/:centerId',
+        loadComponent: () => import('./organizations/org-center-page').then((m) => m.OrgCenterPage),
+      },
+      {
         path: ':orgId',
         loadComponent: () =>
           import('./organizations/organization-summary').then((m) => m.OrganizationSummaryPage),

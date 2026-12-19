@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 import { of } from 'rxjs';
 
@@ -11,6 +11,8 @@ import { OrganizationSummaryPage } from './organization-summary';
 import { OrganizationSummary } from './organizations.models';
 
 const URL = '/api/v1/platform/organizations/o-1';
+const SPECIALTIES_URL = `${URL}/specialties`;
+const CENTERS_URL = `${URL}/centers`;
 
 const ORG: OrganizationSummary = {
   id: 'o-1',
@@ -27,7 +29,7 @@ const ORG: OrganizationSummary = {
 describe('OrganizationSummaryPage', () => {
   let backend: HttpTestingController;
 
-  async function render() {
+  async function render(query: Record<string, string> = {}) {
     TestBed.configureTestingModule({
       imports: [OrganizationSummaryPage, translocoTesting()],
       providers: [
@@ -37,7 +39,10 @@ describe('OrganizationSummaryPage', () => {
         provideHttpClientTesting(),
         {
           provide: ActivatedRoute,
-          useValue: { paramMap: of(convertToParamMap({ orgId: 'o-1' })) },
+          useValue: {
+            paramMap: of(convertToParamMap({ orgId: 'o-1' })),
+            queryParamMap: of(convertToParamMap(query)),
+          },
         },
       ],
     });
@@ -57,6 +62,7 @@ describe('OrganizationSummaryPage', () => {
 
     backend.expectOne(URL).flush(ORG);
     await fixture.whenStable();
+    backend.expectOne(SPECIALTIES_URL).flush([]);
     expect(el.querySelector('[data-testid="summary-skeleton"]')).toBeNull();
     expect(el.querySelector('h2 [data-testid="org-name"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="no-invite-hint"]')).toBeNull();
@@ -69,6 +75,7 @@ describe('OrganizationSummaryPage', () => {
     const { fixture, el } = await render();
     backend.expectOne(URL).flush({ ...ORG, orgAdminLoginStatus: null });
     await fixture.whenStable();
+    backend.expectOne(SPECIALTIES_URL).flush([]);
     const resend = el.querySelector<HTMLButtonElement>('[data-testid="resend-invite"]')!;
     expect(resend.disabled).toBeTrue();
     expect(resend.getAttribute('aria-describedby')).toBe('no-invite-hint');
@@ -99,7 +106,69 @@ describe('OrganizationSummaryPage', () => {
     TestBed.tick();
     backend.expectOne(URL).flush(ORG);
     await fixture.whenStable();
+    backend.expectOne(SPECIALTIES_URL).flush([]);
     expect(el.querySelector('[data-testid="load-error"]')).toBeNull();
     expect(el.querySelector('[data-testid="org-name"]')).not.toBeNull();
+  });
+
+  it('shows the Specialties tab first, as an ARIA tab with its panel', async () => {
+    const { fixture, el } = await render();
+    backend.expectOne(URL).flush(ORG);
+    await fixture.whenStable();
+    backend.expectOne(SPECIALTIES_URL).flush([]);
+    await fixture.whenStable();
+    const tab = el.querySelector('[data-testid="tab-specialties"]')!;
+    expect(tab.getAttribute('role')).toBe('tab');
+    expect(tab.getAttribute('aria-selected')).toBe('true');
+    expect(el.querySelector('[data-testid="tab-centers"]')?.getAttribute('aria-selected')).toBe(
+      'false',
+    );
+    const panel = el.querySelector('[role="tabpanel"]')!;
+    expect(panel.getAttribute('aria-labelledby')).toBe('org-tab-specialties');
+    expect(panel.querySelector('app-org-specialties-tab')).not.toBeNull();
+  });
+
+  it('opens the Centers tab from ?tab=centers', async () => {
+    const { fixture, el } = await render({ tab: 'centers' });
+    backend.expectOne(URL).flush(ORG);
+    await fixture.whenStable();
+    backend
+      .expectOne((r) => r.url === CENTERS_URL)
+      .flush({
+        content: [],
+        page: 0,
+        size: 20,
+        totalElements: 0,
+        totalPages: 0,
+      });
+    await fixture.whenStable();
+    expect(el.querySelector('[data-testid="tab-centers"]')?.getAttribute('aria-selected')).toBe(
+      'true',
+    );
+    expect(el.querySelector('app-org-centers-tab')).not.toBeNull();
+  });
+
+  it('switches tabs on click and keeps the choice in the URL', async () => {
+    const { fixture, el } = await render();
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    backend.expectOne(URL).flush(ORG);
+    await fixture.whenStable();
+    backend.expectOne(SPECIALTIES_URL).flush([]);
+    await fixture.whenStable();
+
+    el.querySelector<HTMLButtonElement>('[data-testid="tab-centers"]')!.click();
+    await fixture.whenStable();
+    backend
+      .expectOne((r) => r.url === CENTERS_URL)
+      .flush({
+        content: [],
+        page: 0,
+        size: 20,
+        totalElements: 0,
+        totalPages: 0,
+      });
+    await fixture.whenStable();
+    expect(el.querySelector('app-org-centers-tab')).not.toBeNull();
+    expect(navigate.calls.mostRecent().args[1]?.queryParams).toEqual({ tab: 'centers' });
   });
 });

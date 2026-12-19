@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { SKIP_ERROR_TOAST } from '@clingrove/ui';
+import { IDEMPOTENCY_KEY_HEADER, SKIP_ERROR_TOAST } from '@clingrove/ui';
 import { Observable } from 'rxjs';
 
 import {
@@ -15,7 +15,7 @@ import {
 
 /** Platform API base, same origin through the gateway (platform.localhost). */
 export const PLATFORM_API = '/api/v1/platform';
-export const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
+export { IDEMPOTENCY_KEY_HEADER };
 
 /** tenant-admin Platform API (LLD-TA-01 §9.1), Super User only. */
 @Injectable({ providedIn: 'root' })

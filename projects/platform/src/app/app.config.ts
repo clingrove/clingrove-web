@@ -4,7 +4,7 @@ import {
   provideZonelessChangeDetection,
 } from '@angular/core';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { ClingroveAuthConfig, apiTokenInterceptor, provideClingroveAuth } from '@clingrove/auth';
 import { provideClingroveI18n } from '@clingrove/i18n';
 import { acceptLanguageInterceptor, problemDetailsInterceptor } from '@clingrove/ui';
@@ -16,7 +16,7 @@ export function appConfig(auth: ClingroveAuthConfig): ApplicationConfig {
     providers: [
       provideBrowserGlobalErrorListeners(),
       provideZonelessChangeDetection(),
-      provideRouter(routes),
+      provideRouter(routes, withComponentInputBinding()),
       provideHttpClient(
         withFetch(),
         withInterceptors([

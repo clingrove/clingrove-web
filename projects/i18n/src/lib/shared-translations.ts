@@ -20,6 +20,13 @@ export const SHARED_TRANSLATIONS: Record<Language, Translation> = {
       },
       actions: {
         close: 'إغلاق',
+        save: 'حفظ',
+        cancel: 'إلغاء',
+      },
+      choose: 'اختر…',
+      status: {
+        active: 'نشط',
+        inactive: 'غير نشط',
       },
       menu: {
         label: 'القائمة الرئيسية',
@@ -42,6 +49,36 @@ export const SHARED_TRANSLATIONS: Record<Language, Translation> = {
         network: 'تعذّر الاتصال بالخادم. تحقّق من الاتصال وحاول مرة أخرى.',
         server: 'حدث خطأ غير متوقع في الخادم. حاول مرة أخرى لاحقًا.',
         correlationId: 'رقم المرجع',
+        stale: 'عدّل شخص آخر هذه البيانات أثناء تعديلك. تم تحميل أحدث نسخة؛ راجعها وحاول مرة أخرى.',
+      },
+      orgSetup: {
+        specialties: {
+          enableFromList: 'تفعيل من القائمة',
+          enableChosen: 'تفعيل ({{n}})',
+          catalogDone: 'كل تخصصات القائمة موجودة لديك بالفعل.',
+          addCustom: 'إضافة تخصص خاص',
+          rename: 'إعادة تسمية',
+        },
+        centers: {
+          noSpecialties: 'لا توجد تخصصات نشطة. فعّل تخصصًا أولًا.',
+          sections: {
+            center: 'المركز',
+            license: 'التراخيص والتسجيل',
+            location: 'الموقع والتواصل',
+          },
+        },
+        fields: {
+          governorate: 'المحافظة',
+          city: 'المدينة',
+          address: 'العنوان',
+          phone: 'الهاتف',
+          centerName: 'اسم المركز',
+          mohLicenseNo: 'رقم ترخيص وزارة الصحة',
+          mohLicenseExpiry: 'تاريخ انتهاء الترخيص',
+          etaBranchCode: 'كود الفرع لدى مصلحة الضرائب (اختياري)',
+          centerSpecialties: 'التخصصات المتاحة',
+          specialtyName: 'اسم التخصص',
+        },
       },
     },
   },
@@ -61,6 +98,13 @@ export const SHARED_TRANSLATIONS: Record<Language, Translation> = {
       },
       actions: {
         close: 'Close',
+        save: 'Save',
+        cancel: 'Cancel',
+      },
+      choose: 'Choose…',
+      status: {
+        active: 'Active',
+        inactive: 'Inactive',
       },
       menu: {
         label: 'Main menu',
@@ -83,6 +127,37 @@ export const SHARED_TRANSLATIONS: Record<Language, Translation> = {
         network: 'Could not reach the server. Check your connection and try again.',
         server: 'Something went wrong on the server. Please try again later.',
         correlationId: 'Reference',
+        stale:
+          'Someone else changed this while you were editing. The latest version was loaded; check it and try again.',
+      },
+      orgSetup: {
+        specialties: {
+          enableFromList: 'Enable from list',
+          enableChosen: 'Enable ({{n}})',
+          catalogDone: 'Every catalog specialty is already in your list.',
+          addCustom: 'Add custom',
+          rename: 'Rename',
+        },
+        centers: {
+          noSpecialties: 'No active specialties. Enable a specialty first.',
+          sections: {
+            center: 'Center',
+            license: 'Licenses and registration',
+            location: 'Location and contact',
+          },
+        },
+        fields: {
+          governorate: 'Governorate',
+          city: 'City',
+          address: 'Address',
+          phone: 'Phone',
+          centerName: 'Center name',
+          mohLicenseNo: 'Ministry of Health license no.',
+          mohLicenseExpiry: 'License expiry',
+          etaBranchCode: 'ETA branch code (optional)',
+          centerSpecialties: 'Specialties offered',
+          specialtyName: 'Specialty name',
+        },
       },
     },
   },
