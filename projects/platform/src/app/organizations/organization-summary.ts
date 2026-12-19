@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LanguageService } from '@clingrove/i18n';
 import {
   ClgBadge,
@@ -18,10 +18,19 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { finalize, map } from 'rxjs';
 
 import { formatDate } from './format';
+import { OrgCentersTab } from './org-centers-tab';
+import { OrgSpecialtiesTab } from './org-specialties-tab';
 import { OrganizationsApi } from './organizations-api';
 import { inviteTone, statusTone } from './tones';
 
-/** Organization summary (LLD-TA-01 §14.1): registry fields, Org Admin invite, resend. */
+/** The tabs under the summary; `?tab=` keeps the choice in the URL. */
+export type SummaryTab = 'specialties' | 'centers';
+const TABS: readonly SummaryTab[] = ['specialties', 'centers'];
+
+/**
+ * Organization summary (LLD-TA-01 §14.1): registry fields, Org Admin invite, resend, and the
+ * Specialties and Centers tabs (§5.2, §5.3).
+ */
 @Component({
   selector: 'app-organization-summary',
   imports: [
@@ -33,6 +42,8 @@ import { inviteTone, statusTone } from './tones';
     ClgPageHeader,
     ClgProgressBar,
     ClgSectionCard,
+    OrgCentersTab,
+    OrgSpecialtiesTab,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -138,6 +149,47 @@ import { inviteTone, statusTone } from './tones';
             </div>
           </clg-section-card>
         </div>
+
+        <div class="flex flex-col gap-4">
+          <div
+            class="flex gap-1 border-b border-ink-200"
+            role="tablist"
+            [attr.aria-label]="'organizations.tabs.label' | transloco"
+          >
+            @for (t of tabs; track t) {
+              <button
+                type="button"
+                role="tab"
+                class="-mb-px border-b-2 px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700"
+                [class.border-forest-700]="tab() === t"
+                [class.text-forest-800]="tab() === t"
+                [class.border-transparent]="tab() !== t"
+                [class.text-ink-600]="tab() !== t"
+                [id]="'org-tab-' + t"
+                [attr.data-testid]="'tab-' + t"
+                [attr.aria-selected]="tab() === t"
+                [attr.aria-controls]="'org-panel-' + t"
+                [attr.tabindex]="tab() === t ? 0 : -1"
+                (click)="select(t)"
+                (keydown)="onTabKey($event)"
+              >
+                {{ 'organizations.tabs.' + t | transloco }}
+              </button>
+            }
+          </div>
+          <div
+            role="tabpanel"
+            [id]="'org-panel-' + tab()"
+            [attr.aria-labelledby]="'org-tab-' + tab()"
+            [attr.data-testid]="'panel-' + tab()"
+          >
+            @if (tab() === 'specialties') {
+              <app-org-specialties-tab [orgId]="org.id" />
+            } @else {
+              <app-org-centers-tab [orgId]="org.id" />
+            }
+          </div>
+        </div>
       } @else if (organization.error()) {
         <clg-empty-state [titleKey]="errorKey()" data-testid="load-error">
           @if (!notFound()) {
@@ -188,6 +240,19 @@ export class OrganizationSummaryPage {
     { initialValue: '' },
   );
   private readonly governorates = toSignal(this.api.governorates(), { initialValue: [] });
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly queryTab = toSignal(
+    this.route.queryParamMap.pipe(map((params) => params.get('tab'))),
+    { initialValue: null },
+  );
+  /** Chosen on this page, else from the URL, else Specialties. */
+  private readonly chosenTab = signal<SummaryTab | null>(null);
+  protected readonly tabs = TABS;
+  protected readonly tab = computed<SummaryTab>(() => {
+    const query = this.queryTab();
+    return this.chosenTab() ?? TABS.find((t) => t === query) ?? 'specialties';
+  });
 
   protected readonly ar = computed(() => this.language.language() === 'ar');
   protected readonly resending = signal(false);
@@ -210,6 +275,42 @@ export class OrganizationSummaryPage {
     if (this.notFound()) return 'errors.organization.not-found';
     return this.errorStatus() === 0 ? NETWORK_ERROR_KEY : SERVER_ERROR_KEY;
   });
+
+  protected select(tab: SummaryTab): void {
+    this.chosenTab.set(tab);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  /** Arrow keys, Home and End move between the tabs (in reading order, so mirrored in RTL). */
+  protected onTabKey(event: KeyboardEvent): void {
+    const index = TABS.indexOf(this.tab());
+    const rtl = this.ar();
+    const step: Record<string, number> = {
+      ArrowRight: rtl ? -1 : 1,
+      ArrowLeft: rtl ? 1 : -1,
+    };
+    let next: number;
+    if (event.key in step) {
+      next = (index + step[event.key] + TABS.length) % TABS.length;
+    } else if (event.key === 'Home') {
+      next = 0;
+    } else if (event.key === 'End') {
+      next = TABS.length - 1;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    this.select(TABS[next]);
+    const button = (event.currentTarget as HTMLElement).parentElement?.querySelector<HTMLElement>(
+      `#org-tab-${TABS[next]}`,
+    );
+    button?.focus();
+  }
 
   protected governorate(code: string): string {
     const item = this.governorates().find((g) => g.code === code);

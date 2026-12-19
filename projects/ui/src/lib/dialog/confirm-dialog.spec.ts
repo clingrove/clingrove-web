@@ -1,0 +1,53 @@
+import { provideZonelessChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+
+import { ClgConfirmService } from './confirm-dialog';
+import { ClgDialogService } from './dialog';
+
+describe('ClgConfirmService', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [
+        TranslocoTestingModule.forRoot({
+          langs: { ar: { ask: 'إيقاف {{name}}؟', yes: 'إيقاف', title: 'تأكيد' } },
+          translocoConfig: { availableLangs: ['ar'], defaultLang: 'ar' },
+          preloadLangs: true,
+        }),
+      ],
+      providers: [provideZonelessChangeDetection()],
+    });
+  });
+
+  afterEach(() => TestBed.inject(ClgDialogService).closeAll());
+
+  function ask() {
+    const answers: boolean[] = [];
+    TestBed.inject(ClgConfirmService)
+      .ask({ titleKey: 'title', messageKey: 'ask', confirmKey: 'yes', params: { name: 'أ' } })
+      .subscribe((ok) => answers.push(ok));
+    TestBed.tick();
+    return answers;
+  }
+
+  function button(id: string): HTMLButtonElement {
+    return document.querySelector<HTMLButtonElement>(
+      `.cdk-overlay-container [data-testid="${id}"]`,
+    )!;
+  }
+
+  it('shows the message with its parameters and answers true on confirm', () => {
+    const answers = ask();
+    expect(
+      document.querySelector('.cdk-overlay-container [data-testid="confirm-message"]')?.textContent,
+    ).toContain('إيقاف أ؟');
+    button('confirm-ok').click();
+    expect(answers).toEqual([true]);
+  });
+
+  it('answers false on cancel', () => {
+    const answers = ask();
+    button('confirm-cancel').click();
+    expect(answers).toEqual([false]);
+  });
+});

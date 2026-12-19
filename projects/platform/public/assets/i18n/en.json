@@ -154,6 +154,37 @@
       "noInvite": "This organization has no Org Admin invite to resend.",
       "resent": "The invite will be sent again.",
       "retry": "Try again"
+    },
+    "tabs": {
+      "label": "Organization setup",
+      "specialties": "Specialties",
+      "centers": "Centers"
+    },
+    "saved": "Saved.",
+    "specialties": {
+      "empty": "No specialties yet",
+      "catalog": "Catalog",
+      "custom": "Custom",
+      "disableDialog": {
+        "title": "Disable specialty?",
+        "message": "“{{name}}” will no longer be offered for new centers and doctors. You can enable it again later.",
+        "confirm": "Disable"
+      }
+    },
+    "centers": {
+      "new": "New center",
+      "edit": "Edit",
+      "editTitle": "Edit center",
+      "editNamed": "Edit {{name}}",
+      "back": "Back to the organization",
+      "empty": "No centers yet",
+      "deactivate": "Deactivate",
+      "reactivate": "Reactivate",
+      "deactivateDialog": {
+        "title": "Deactivate center?",
+        "message": "“{{name}}” will stop taking new appointments. You can reactivate it later.",
+        "confirm": "Deactivate"
+      }
     }
   },
   "errors": {
@@ -162,24 +193,29 @@
       "forbidden": "You are not allowed to do this.",
       "not-found": "Not found.",
       "conflict": "This request is still being processed. Try again in a moment.",
-      "idempotency-conflict": "This request was already sent with different data. Try again."
+      "idempotency-conflict": "This request was already sent with different data. Try again.",
+      "precondition-failed": "Someone else changed this while you were editing. Reload and try again.",
+      "precondition-required": "Reload the page and try again."
     },
     "organization": {
       "duplicate-cr": "An organization with this commercial registration number already exists.",
       "not-found": "Organization not found."
     },
     "specialty": {
-      "in-use": "This specialty is used by an active center or doctor.",
+      "in-use": "This specialty cannot be disabled while an active center offers it or an active doctor has it. Remove it from those centers and doctors first.",
       "duplicate": "This specialty already exists.",
-      "required": "Choose at least one specialty."
+      "required": "Choose at least one specialty.",
+      "not-found": "The specialty was not found."
     },
     "center": {
-      "has-active-doctors": "This center has active doctors.",
-      "specialty-in-use": "Doctors of this specialty work at this center.",
+      "has-active-doctors": "This center cannot be deactivated while active doctors are assigned to it. Move or deactivate those doctors first.",
+      "specialty-in-use": "This specialty cannot be removed from the center while doctors of this specialty work there.",
       "specialty-required": "Choose at least one specialty for the center.",
       "inactive": "This center is inactive.",
       "duplicate-name": "Another center has the same English name.",
-      "required": "Add at least one center."
+      "required": "Add at least one center.",
+      "not-found": "The center was not found.",
+      "specialty-inactive": "A disabled specialty cannot be added to a center. Enable it first."
     },
     "doctor": {
       "specialty-invalid": "Choose one of the organization's specialties.",

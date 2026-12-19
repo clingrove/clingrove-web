@@ -1,6 +1,11 @@
 import { HttpClient, HttpContext, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { SKIP_ERROR_TOAST } from '@clingrove/ui';
+import {
+  CentersBackend,
+  ReferenceBackend,
+  SKIP_ERROR_TOAST,
+  SpecialtiesBackend,
+} from '@clingrove/ui';
 import { Observable, map } from 'rxjs';
 
 import {
@@ -67,7 +72,7 @@ export class AdminOrganizationApi {
 
 /** Specialties (UC-5). No DELETE: disable and enable. */
 @Injectable({ providedIn: 'root' })
-export class AdminSpecialtiesApi {
+export class AdminSpecialtiesApi implements SpecialtiesBackend {
   private readonly http = inject(HttpClient);
   private readonly url = `${ADMIN_API}/specialties`;
 
@@ -114,7 +119,7 @@ export class AdminSpecialtiesApi {
 
 /** Centers (UC-6). No DELETE: deactivate and reactivate. */
 @Injectable({ providedIn: 'root' })
-export class AdminCentersApi {
+export class AdminCentersApi implements CentersBackend {
   private readonly http = inject(HttpClient);
   private readonly url = `${ADMIN_API}/centers`;
 
@@ -246,7 +251,7 @@ export class DoctorsApi {
 
 /** Global reference lists for the admin screens. */
 @Injectable({ providedIn: 'root' })
-export class AdminReferenceApi {
+export class AdminReferenceApi implements ReferenceBackend {
   private readonly http = inject(HttpClient);
   private readonly url = `${ADMIN_API}/reference`;
 

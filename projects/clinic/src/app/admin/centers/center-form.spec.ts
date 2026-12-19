@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
-import { ToastService } from '@clingrove/ui';
+import { ClgCenterForm, ToastService } from '@clingrove/ui';
 
 import { STALE_KEY } from '../admin-errors';
 import { Center } from '../admin.models';
@@ -58,6 +59,11 @@ describe('CenterForm', () => {
     await h.fixture.whenStable();
   }
 
+  function form() {
+    return h.fixture.debugElement.query(By.directive(ClgCenterForm)).componentInstance
+      .form as ClgCenterForm['form'];
+  }
+
   function specialtyBoxes(): HTMLInputElement[] {
     return [...h.el.querySelectorAll<HTMLInputElement>('[data-testid="center-specialty"]')];
   }
@@ -94,7 +100,7 @@ describe('CenterForm', () => {
     type(h.el, 'city', 'Giza');
     type(h.el, 'address', 'Street 1');
     type(h.el, 'phone', '01001234567');
-    h.fixture.componentInstance.form.controls.governorateCode.setValue('GIZ');
+    form().controls.governorateCode.setValue('GIZ');
     specialtyBoxes()[0].click();
     click(h.el, 'save');
     const post = h.backend.expectOne((r) => r.method === 'POST' && r.url === URL);
@@ -107,7 +113,7 @@ describe('CenterForm', () => {
     await render('c1');
     expect(specialtyBoxes().map((b) => b.value)).toEqual(['s1', 's2']);
     expect(specialtyBoxes()[1].checked).toBeTrue();
-    expect(h.fixture.componentInstance.form.valid).toBeTrue();
+    expect(form().valid).toBeTrue();
   });
 
   it('edit: duplicate name goes to the English name field', async () => {
@@ -136,7 +142,7 @@ describe('CenterForm', () => {
       .expectOne((r) => r.method === 'GET' && r.url === `${URL}/c1`)
       .flush({ ...CENTER, nameEn: 'Renamed', version: 5 }, { headers: { ETag: '"5"' } });
     await h.fixture.whenStable();
-    expect(h.fixture.componentInstance.form.value.nameEn).toBe('Renamed');
+    expect(form().value.nameEn).toBe('Renamed');
 
     click(h.el, 'save');
     const retry = h.backend.expectOne((r) => r.method === 'PUT');
