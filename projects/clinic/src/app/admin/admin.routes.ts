@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 
+import { uuidIdGuard } from './uuid-id.guard';
+
 /** /admin: Org Admin screens (LLD-TA-01 §14.2). The parent route checks ORG_ADMIN. */
 export const ADMIN_ROUTES: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'profile' },
@@ -15,8 +17,12 @@ export const ADMIN_ROUTES: Routes = [
     path: 'centers',
     loadComponent: () => import('./centers/centers-page').then((m) => m.CentersPage),
   },
+  // The Org Admin no longer creates centers (CLG-232): "new" and any id that is not a UUID go
+  // back to the list, before CenterForm loads. Specialties have no :id route (read-only).
+  { path: 'centers/new', redirectTo: 'centers' },
   {
     path: 'centers/:id',
+    canMatch: [uuidIdGuard('/admin/centers')],
     loadComponent: () => import('./centers/center-form').then((m) => m.CenterForm),
   },
   {
