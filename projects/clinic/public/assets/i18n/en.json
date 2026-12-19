@@ -748,9 +748,19 @@
     "use": "Use this photo",
     "ready": "Ready",
     "frameLabel": "Outline of an ID card: hold the phone so the card fills it",
+    "capture": "Capture",
+    "cancel": "Cancel",
+    "cameraLabel": "Live camera: put the card inside the frame",
+    "fallback": {
+      "insecure": "The live camera needs a secure (HTTPS) link, so Take photo opens the phone camera.",
+      "unsupported": "This browser has no live camera, so Take photo opens the phone camera.",
+      "denied": "Camera access was not allowed, so Take photo opens the phone camera.",
+      "noCamera": "No camera was found, so Take photo opens the phone camera.",
+      "failed": "The live camera could not start, so Take photo opens the phone camera."
+    },
     "hints": {
-      "flat": "Card flat on a dark surface",
-      "fill": "Fill the frame with the card",
+      "frame": "Put the card inside the frame",
+      "flat": "Flat on a dark surface",
       "glare": "No glare"
     },
     "quality": {
