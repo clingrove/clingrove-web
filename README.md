@@ -59,6 +59,30 @@ set), not only on `localhost`; allow ports 4200/4201 from the Docker bridge if a
 firewall blocks them. The dev server is then reachable from your network too, so use it only
 on a trusted network.
 
+### Scan ID live camera on a phone
+
+The phone Scan ID page (`/scan/<token>`) shows the live rear camera with a card frame. Browsers
+only give a page the camera (`getUserMedia`) in a secure context: HTTPS, or `localhost` on the
+same device. Over plain HTTP from a phone (`http://192.168.x.x:4200`) the page falls back to the
+native camera input and says why in one line.
+
+To try the live camera on a phone on the same Wi-Fi:
+
+1. Serve the clinic app over HTTPS on all interfaces:
+   `npx ng serve clinic --ssl --host 0.0.0.0` (Angular makes a self-signed certificate).
+2. Start a scan on the desk and open the QR link on the phone with the host replaced by
+   `https://<your-pc-lan-ip>:4200`; accept the certificate warning once.
+3. Allow the camera when the browser asks. Put the card inside the frame, flat on a dark
+   surface, and tap Capture; check the preview (it shows the crop: the frame plus 12 % margin).
+4. To send the photos too, the page must reach `/api` on the same origin: use an HTTPS tunnel
+   or gateway in front of the stack instead of the bare dev server.
+
+Alternatives: Chrome on Android can treat one HTTP origin as secure
+(`chrome://flags/#unsafely-treat-insecure-origin-as-secure`, add `http://<lan-ip>:8080`), or use
+USB port forwarding (`chrome://inspect` → Port forwarding) so the phone opens `localhost`.
+Denying the camera permission, or a phone without a camera, shows the native camera fallback.
+Photos stay in memory only and the camera stops after Capture, on Cancel and when the page is hidden.
+
 ## Lint, test, build
 
 ```bash
