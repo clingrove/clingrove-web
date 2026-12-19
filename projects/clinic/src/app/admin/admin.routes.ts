@@ -16,10 +16,6 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () => import('./centers/centers-page').then((m) => m.CentersPage),
   },
   {
-    path: 'centers/new',
-    loadComponent: () => import('./centers/center-form').then((m) => m.CenterForm),
-  },
-  {
     path: 'centers/:id',
     loadComponent: () => import('./centers/center-form').then((m) => m.CenterForm),
   },

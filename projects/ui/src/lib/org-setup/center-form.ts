@@ -18,8 +18,9 @@ import {
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@clingrove/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Observable, forkJoin } from 'rxjs';
+import { Observable, forkJoin, of } from 'rxjs';
 
+import { ClgBadge } from '../components/badge.component';
 import { ClgButton } from '../components/button.directive';
 import { ClgCheckChip } from '../components/check-chip.directive';
 import { ClgInput } from '../components/input.component';
@@ -37,8 +38,8 @@ import { IdempotencyKeys } from '../http/idempotency';
 import { WriteErrors } from '../http/write-errors';
 import {
   Center,
+  CenterFormBackend,
   CenterRequest,
-  CentersBackend,
   GovernorateItem,
   ReferenceBackend,
   SpecialtiesBackend,
@@ -78,6 +79,7 @@ const required = (max: number) => [Validators.required, Validators.maxLength(max
     ReactiveFormsModule,
     RouterLink,
     TranslocoPipe,
+    ClgBadge,
     ClgBilingualField,
     ClgButton,
     ClgCheckChip,
@@ -174,31 +176,49 @@ const required = (max: number) => [Validators.required, Validators.maxLength(max
           <legend class="sr-only">
             {{ 'common.orgSetup.fields.centerSpecialties' | transloco }}
           </legend>
-          @if (specialtyOptions().length === 0 && !loading()) {
-            <p class="text-sm text-ink-600" data-testid="no-specialties">
-              {{ 'common.orgSetup.centers.noSpecialties' | transloco }}
-            </p>
-          }
-          <ul class="flex flex-wrap gap-2">
-            @for (s of specialtyOptions(); track s.id) {
-              <li>
-                <label clgCheckChip [class.text-ink-500]="!s.active">
-                  <input
-                    type="checkbox"
-                    data-testid="center-specialty"
-                    [value]="s.id"
-                    [checked]="chosen().includes(s.id)"
-                    [disabled]="!s.active && !chosen().includes(s.id)"
-                    (change)="toggle(s.id, $event)"
-                  />
-                  <span>{{ name(s) }}</span>
-                  @if (!s.active) {
-                    <span class="text-xs">({{ 'common.status.inactive' | transloco }})</span>
-                  }
-                </label>
-              </li>
+          @if (readOnlySpecialties()) {
+            <!-- Shown only: the save sends them back unchanged. -->
+            <ul class="flex flex-wrap gap-1.5">
+              @for (s of center()?.specialties ?? []; track s.id) {
+                <li data-testid="center-specialty-chip">
+                  <clg-badge
+                    [tone]="s.active ? 'info' : 'neutral'"
+                    [class.line-through]="!s.active"
+                  >
+                    {{ name(s) }}
+                  </clg-badge>
+                </li>
+              } @empty {
+                <li class="text-ink-500">—</li>
+              }
+            </ul>
+          } @else {
+            @if (specialtyOptions().length === 0 && !loading()) {
+              <p class="text-sm text-ink-600" data-testid="no-specialties">
+                {{ 'common.orgSetup.centers.noSpecialties' | transloco }}
+              </p>
             }
-          </ul>
+            <ul class="flex flex-wrap gap-2">
+              @for (s of specialtyOptions(); track s.id) {
+                <li>
+                  <label clgCheckChip [class.text-ink-500]="!s.active">
+                    <input
+                      type="checkbox"
+                      data-testid="center-specialty"
+                      [value]="s.id"
+                      [checked]="chosen().includes(s.id)"
+                      [disabled]="!s.active && !chosen().includes(s.id)"
+                      (change)="toggle(s.id, $event)"
+                    />
+                    <span>{{ name(s) }}</span>
+                    @if (!s.active) {
+                      <span class="text-xs">({{ 'common.status.inactive' | transloco }})</span>
+                    }
+                  </label>
+                </li>
+              }
+            </ul>
+          }
           @if (
             (f.specialtyIds | clgControlError) ?? formErrors.errors()['specialtyIds'];
             as message
@@ -261,9 +281,12 @@ export class ClgCenterForm implements OnInit {
 
   /** The center to edit; missing when creating. */
   readonly centerId = input<string>();
-  readonly centers = input.required<CentersBackend>();
-  readonly specialties = input.required<SpecialtiesBackend>();
-  readonly reference = input.required<ReferenceBackend>();
+  readonly centers = input.required<CenterFormBackend>();
+  /** The org's specialties to choose from; not read when they are read-only. */
+  readonly specialties = input<Pick<SpecialtiesBackend, 'list'>>();
+  readonly reference = input.required<Pick<ReferenceBackend, 'governorates'>>();
+  /** Show the center's specialties as chips and send them back unchanged. */
+  readonly readOnlySpecialties = input(false);
   /** Where Cancel goes. */
   readonly cancelLink = input.required<string | readonly unknown[]>();
   readonly cancelQuery = input<Record<string, string> | null>(null);
@@ -274,7 +297,7 @@ export class ClgCenterForm implements OnInit {
   protected readonly saving = signal(false);
   private readonly governorates = signal<GovernorateItem[]>([]);
   private readonly specialtyList = signal<Specialty[]>([]);
-  private readonly center = signal<Center | null>(null);
+  protected readonly center = signal<Center | null>(null);
   private etag = '';
 
   readonly form = new FormGroup({
@@ -318,7 +341,11 @@ export class ClgCenterForm implements OnInit {
 
   ngOnInit(): void {
     this.loading.set(true);
-    forkJoin([this.reference().governorates(), this.specialties().list()]).subscribe({
+    const specialties = this.readOnlySpecialties() ? undefined : this.specialties();
+    forkJoin([
+      this.reference().governorates(),
+      specialties ? specialties.list() : of([]),
+    ]).subscribe({
       next: ([governorates, specialties]) => {
         this.governorates.set(governorates);
         this.specialtyList.set(specialties);
@@ -369,9 +396,15 @@ export class ClgCenterForm implements OnInit {
     }
     const id = this.centerId();
     const body = this.request();
-    const call: Observable<unknown> = id
-      ? this.centers().update(id, body, this.etag)
-      : this.centers().create(body, this.keys.key());
+    const centers = this.centers();
+    let call: Observable<unknown>;
+    if (id) {
+      call = centers.update(id, body, this.etag);
+    } else if (centers.create) {
+      call = centers.create(body, this.keys.key());
+    } else {
+      return;
+    }
     this.saving.set(true);
     call.subscribe({
       next: () => {

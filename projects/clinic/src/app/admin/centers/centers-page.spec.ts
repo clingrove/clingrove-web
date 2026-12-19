@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { LanguageService } from '@clingrove/i18n';
 
-import { AdminHarness, problem, setUp, texts } from '../admin-testing';
+import { AdminHarness, setUp, texts } from '../admin-testing';
 import { Center, Page } from '../admin.models';
 import { CentersPage } from './centers-page';
 
@@ -32,16 +32,6 @@ function page(content: Center[]): Page<Center> {
   return { content, page: 0, size: 20, totalElements: content.length, totalPages: 1 };
 }
 
-const overlay = () => document.querySelector('.cdk-overlay-container') as HTMLElement;
-
-/** Opens the menu of card `index` and returns its items. */
-async function openMenu(h: AdminHarness<CentersPage>, index: number): Promise<HTMLElement[]> {
-  h.el.querySelectorAll<HTMLButtonElement>('[data-testid="row-actions"]')[index].click();
-  await h.fixture.whenStable();
-  const menus = overlay().querySelectorAll('[data-testid="row-menu"]');
-  return Array.from(menus[menus.length - 1].querySelectorAll<HTMLElement>('[role="menuitem"]'));
-}
-
 describe('CentersPage', () => {
   let h: AdminHarness<CentersPage>;
 
@@ -52,33 +42,35 @@ describe('CentersPage', () => {
     await h.fixture.whenStable();
   }
 
-  afterEach(() => {
-    overlay().innerHTML = '';
-    h.backend.verify();
-  });
+  afterEach(() => h.backend.verify());
 
-  it('lists centers: the name opens Edit, the menu holds Deactivate or Reactivate', async () => {
+  it('EN: lists centers; the name opens Edit; specialties as chips', async () => {
     await render('en');
     expect(texts(h.el, 'edit-center')).toEqual(['Maadi', 'Zamalek']);
     expect(h.el.querySelector('[data-testid="edit-center"]')?.getAttribute('href')).toContain('c1');
     expect(texts(h.el, 'specialty-chip')).toEqual(['Dentistry', 'Dentistry']);
-    expect(h.el.querySelector('[data-testid="row-actions"]')?.getAttribute('aria-label')).toContain(
-      'Maadi',
-    );
-
-    const active = await openMenu(h, 0);
-    expect(active.map((i) => i.textContent?.trim())).toEqual([h.t('admin.centers.deactivate')]);
-    overlay().innerHTML = '';
-    const inactive = await openMenu(h, 1);
-    expect(inactive.map((i) => i.textContent?.trim())).toEqual([h.t('admin.centers.reactivate')]);
+    expect(texts(h.el, 'center-status')).toEqual(['Active', 'Inactive']);
+    expect(texts(h.el, 'contact-note')).toEqual([
+      'To add a specialty or a center, contact Clingrove.',
+    ]);
   });
 
-  it('deactivates from the menu; a refusal shows under the card', async () => {
-    await render();
-    (await openMenu(h, 0))[0].click();
-    const { body, opts } = problem(409, 'center.has-active-doctors');
-    h.backend.expectOne(`${URL}/c1/deactivate`).flush(body, opts);
-    await h.fixture.whenStable();
-    expect(texts(h.el, 'row-error')).toEqual([h.t('errors.center.has-active-doctors')]);
+  it('AR/RTL: Arabic names and the contact note', async () => {
+    await render('ar');
+    expect(texts(h.el, 'edit-center')).toEqual(['المعادي', 'الزمالك']);
+    expect(texts(h.el, 'specialty-chip')).toEqual(['طب الأسنان', 'طب الأسنان']);
+    expect(texts(h.el, 'contact-note')).toEqual([h.t('admin.contactClingrove')]);
+  });
+
+  it('has no New center, Deactivate or Reactivate', async () => {
+    await render('en');
+    for (const id of ['new-center', 'row-actions', 'row-menu', 'toggle-center']) {
+      expect(h.el.querySelector(`[data-testid="${id}"]`))
+        .withContext(id)
+        .toBeNull();
+    }
+    expect(h.el.querySelector('a[href$="/new"]')).toBeNull();
+    expect(h.el.textContent).not.toContain('New center');
+    expect(h.el.textContent).not.toContain('Deactivate');
   });
 });

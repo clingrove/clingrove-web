@@ -5,13 +5,10 @@ export type {
   Center,
   CenterRequest,
   CenterSpecialty,
-  CreateSpecialtyRequest,
   GovernorateItem,
   NamedRef,
   Page,
-  RenameSpecialtyRequest,
   Specialty,
-  SpecialtyCatalogItem,
   Tagged,
 } from '@clingrove/ui';
 

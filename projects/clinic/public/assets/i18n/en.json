@@ -39,6 +39,7 @@
     "next": "Next",
     "page": "Page {{page}} of {{total}}",
     "moreActions": "More actions for {{name}}",
+    "contactClingrove": "To add a specialty or a center, contact Clingrove.",
     "actions": {
       "save": "Save",
       "cancel": "Cancel",
@@ -71,31 +72,15 @@
     },
     "specialties": {
       "title": "Specialties",
-      "empty": "No specialties yet",
-      "enableFromList": "Enable from list",
-      "enableChosen": "Enable ({{n}})",
-      "catalogDone": "Every catalog specialty is already in your list.",
-      "addCustom": "Add custom",
-      "rename": "Rename",
-      "catalog": "Catalog",
-      "custom": "Custom"
+      "empty": "No specialties yet"
     },
     "centers": {
       "title": "Centers",
-      "new": "New center",
       "edit": "Edit center",
       "empty": "No centers yet",
-      "deactivate": "Deactivate",
-      "reactivate": "Reactivate",
-      "noSpecialties": "No active specialties. Enable a specialty first.",
       "license": {
         "expired": "License expired",
         "expiring": "Expires within 30 days"
-      },
-      "sections": {
-        "center": "Center",
-        "license": "Licenses and registration",
-        "location": "Location and contact"
       }
     },
     "fields": {
@@ -118,12 +103,8 @@
       "subscriptionPlan": "Plan",
       "defaultLocale": "Default language",
       "status": "Status",
-      "centerName": "Center name",
-      "mohLicenseNo": "Ministry of Health license no.",
       "mohLicenseExpiry": "License expiry",
-      "etaBranchCode": "ETA branch code (optional)",
-      "centerSpecialties": "Specialties offered",
-      "specialtyName": "Specialty name"
+      "centerSpecialties": "Specialties offered"
     },
     "doctors": {
       "title": "Doctors",

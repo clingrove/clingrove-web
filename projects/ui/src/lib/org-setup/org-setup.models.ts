@@ -114,6 +114,13 @@ export interface CentersBackend {
   reactivate(centerId: string): Observable<Center>;
 }
 
+/**
+ * What the center form calls. Without `create` the form only edits (the Org Admin, who no
+ * longer creates centers, LLD-TA-01 §14.2).
+ */
+export type CenterFormBackend = Pick<CentersBackend, 'get' | 'update'> &
+  Partial<Pick<CentersBackend, 'create'>>;
+
 /** Global reference lists. */
 export interface ReferenceBackend {
   specialtyCatalog(): Observable<SpecialtyCatalogItem[]>;

@@ -39,6 +39,7 @@
     "next": "التالي",
     "page": "صفحة {{page}} من {{total}}",
     "moreActions": "إجراءات أخرى لـ {{name}}",
+    "contactClingrove": "لإضافة تخصص أو مركز، تواصل مع كلينغروف.",
     "actions": {
       "save": "حفظ",
       "cancel": "إلغاء",
@@ -71,31 +72,15 @@
     },
     "specialties": {
       "title": "التخصصات",
-      "empty": "لا توجد تخصصات بعد",
-      "enableFromList": "تفعيل من القائمة",
-      "enableChosen": "تفعيل ({{n}})",
-      "catalogDone": "كل تخصصات القائمة موجودة لديك بالفعل.",
-      "addCustom": "إضافة تخصص خاص",
-      "rename": "إعادة تسمية",
-      "catalog": "من القائمة",
-      "custom": "خاص"
+      "empty": "لا توجد تخصصات بعد"
     },
     "centers": {
       "title": "المراكز",
-      "new": "مركز جديد",
       "edit": "تعديل المركز",
       "empty": "لا توجد مراكز بعد",
-      "deactivate": "إيقاف",
-      "reactivate": "إعادة تفعيل",
-      "noSpecialties": "لا توجد تخصصات نشطة. فعّل تخصصًا أولًا.",
       "license": {
         "expired": "الترخيص منتهٍ",
         "expiring": "ينتهي خلال 30 يومًا"
-      },
-      "sections": {
-        "center": "المركز",
-        "license": "التراخيص والتسجيل",
-        "location": "الموقع والتواصل"
       }
     },
     "fields": {
@@ -118,12 +103,8 @@
       "subscriptionPlan": "الباقة",
       "defaultLocale": "اللغة الافتراضية",
       "status": "الحالة",
-      "centerName": "اسم المركز",
-      "mohLicenseNo": "رقم ترخيص وزارة الصحة",
       "mohLicenseExpiry": "تاريخ انتهاء الترخيص",
-      "etaBranchCode": "كود الفرع لدى مصلحة الضرائب (اختياري)",
-      "centerSpecialties": "التخصصات المتاحة",
-      "specialtyName": "اسم التخصص"
+      "centerSpecialties": "التخصصات المتاحة"
     },
     "doctors": {
       "title": "الأطباء",

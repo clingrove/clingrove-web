@@ -1,17 +1,11 @@
 import { HttpClient, HttpContext, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import {
-  CentersBackend,
-  ReferenceBackend,
-  SKIP_ERROR_TOAST,
-  SpecialtiesBackend,
-} from '@clingrove/ui';
+import { SKIP_ERROR_TOAST } from '@clingrove/ui';
 import { Observable, map } from 'rxjs';
 
 import {
   Center,
   CenterRequest,
-  CreateSpecialtyRequest,
   Doctor,
   DoctorCreateRequest,
   DoctorFilters,
@@ -22,9 +16,7 @@ import {
   OrganizationProfile,
   OrganizationUpdate,
   Page,
-  RenameSpecialtyRequest,
   Specialty,
-  SpecialtyCatalogItem,
   Tagged,
 } from './admin.models';
 
@@ -70,56 +62,20 @@ export class AdminOrganizationApi {
   }
 }
 
-/** Specialties (UC-5). No DELETE: disable and enable. */
+/** Specialties (UC-5): read only for the Org Admin (§14.2); the doctor screens list them. */
 @Injectable({ providedIn: 'root' })
-export class AdminSpecialtiesApi implements SpecialtiesBackend {
+export class AdminSpecialtiesApi {
   private readonly http = inject(HttpClient);
   private readonly url = `${ADMIN_API}/specialties`;
 
   list(): Observable<Specialty[]> {
     return this.http.get<Specialty[]>(this.url);
   }
-
-  get(specialtyId: string): Observable<Tagged<Specialty>> {
-    return this.http
-      .get<Specialty>(`${this.url}/${id(specialtyId)}`, { observe: 'response' })
-      .pipe(map(tagged));
-  }
-
-  create(body: CreateSpecialtyRequest): Observable<Specialty> {
-    return this.http.post<Specialty>(this.url, body, { context: quiet() });
-  }
-
-  rename(
-    specialtyId: string,
-    body: RenameSpecialtyRequest,
-    etag: string,
-  ): Observable<Tagged<Specialty>> {
-    return this.http
-      .put<Specialty>(`${this.url}/${id(specialtyId)}`, body, {
-        observe: 'response',
-        headers: { 'If-Match': etag },
-        context: quiet(),
-      })
-      .pipe(map(tagged));
-  }
-
-  disable(specialtyId: string): Observable<Specialty> {
-    return this.http.post<Specialty>(`${this.url}/${id(specialtyId)}/disable`, null, {
-      context: quiet(),
-    });
-  }
-
-  enable(specialtyId: string): Observable<Specialty> {
-    return this.http.post<Specialty>(`${this.url}/${id(specialtyId)}/enable`, null, {
-      context: quiet(),
-    });
-  }
 }
 
-/** Centers (UC-6). No DELETE: deactivate and reactivate. */
+/** Centers (UC-6): the Org Admin lists and edits them; Clingrove creates and deactivates (§14.2). */
 @Injectable({ providedIn: 'root' })
-export class AdminCentersApi implements CentersBackend {
+export class AdminCentersApi {
   private readonly http = inject(HttpClient);
   private readonly url = `${ADMIN_API}/centers`;
 
@@ -137,10 +93,6 @@ export class AdminCentersApi implements CentersBackend {
       .pipe(map(tagged));
   }
 
-  create(body: CenterRequest): Observable<Center> {
-    return this.http.post<Center>(this.url, body, { context: quiet() });
-  }
-
   update(centerId: string, body: CenterRequest, etag: string): Observable<Tagged<Center>> {
     return this.http
       .put<Center>(`${this.url}/${id(centerId)}`, body, {
@@ -149,18 +101,6 @@ export class AdminCentersApi implements CentersBackend {
         context: quiet(),
       })
       .pipe(map(tagged));
-  }
-
-  deactivate(centerId: string): Observable<Center> {
-    return this.http.post<Center>(`${this.url}/${id(centerId)}/deactivate`, null, {
-      context: quiet(),
-    });
-  }
-
-  reactivate(centerId: string): Observable<Center> {
-    return this.http.post<Center>(`${this.url}/${id(centerId)}/reactivate`, null, {
-      context: quiet(),
-    });
   }
 }
 
@@ -251,13 +191,9 @@ export class DoctorsApi {
 
 /** Global reference lists for the admin screens. */
 @Injectable({ providedIn: 'root' })
-export class AdminReferenceApi implements ReferenceBackend {
+export class AdminReferenceApi {
   private readonly http = inject(HttpClient);
   private readonly url = `${ADMIN_API}/reference`;
-
-  specialtyCatalog(): Observable<SpecialtyCatalogItem[]> {
-    return this.http.get<SpecialtyCatalogItem[]>(`${this.url}/specialty-catalog`);
-  }
 
   governorates(): Observable<GovernorateItem[]> {
     return this.http.get<GovernorateItem[]>(`${this.url}/governorates`);

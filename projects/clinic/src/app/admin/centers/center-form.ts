@@ -3,19 +3,20 @@ import { Router, RouterLink } from '@angular/router';
 import { ClgButton, ClgCenterForm, ClgPageHeader, ToastService } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import { AdminCentersApi, AdminReferenceApi, AdminSpecialtiesApi } from '../admin-api';
+import { AdminCentersApi, AdminReferenceApi } from '../admin-api';
 
-/** Create (`/admin/centers/new`) or edit (`/admin/centers/:id`) a center (§5.3, UC-6). */
+/**
+ * Edit a center (`/admin/centers/:id`, §5.3, §14.2, UC-6). The Org Admin no longer creates
+ * centers or chooses their specialties: they are shown as chips and the PUT sends them back
+ * unchanged, as tenant-admin still requires specialtyIds (CLG-232).
+ */
 @Component({
   selector: 'app-center-form',
   imports: [RouterLink, TranslocoPipe, ClgButton, ClgCenterForm, ClgPageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mx-auto flex max-w-screen-2xl flex-col gap-6">
-      <clg-page-header
-        eyebrowKey="admin.centers.title"
-        [titleKey]="id() ? 'admin.centers.edit' : 'admin.centers.new'"
-      >
+      <clg-page-header eyebrowKey="admin.centers.title" titleKey="admin.centers.edit">
         <a clgButton clgPageHeaderActions variant="secondary" routerLink="/admin/centers">
           <svg
             class="size-4 shrink-0 rtl:rotate-180"
@@ -36,8 +37,8 @@ import { AdminCentersApi, AdminReferenceApi, AdminSpecialtiesApi } from '../admi
         cancelLink="/admin/centers"
         [centerId]="id()"
         [centers]="centers"
-        [specialties]="specialties"
         [reference]="reference"
+        [readOnlySpecialties]="true"
         (saved)="saved()"
       />
     </section>
@@ -47,11 +48,10 @@ export class CenterForm {
   private readonly toasts = inject(ToastService);
   private readonly router = inject(Router);
   protected readonly centers = inject(AdminCentersApi);
-  protected readonly specialties = inject(AdminSpecialtiesApi);
   protected readonly reference = inject(AdminReferenceApi);
 
-  /** Route parameter; missing when creating. */
-  readonly id = input<string>();
+  /** Route parameter. */
+  readonly id = input.required<string>();
 
   protected saved(): void {
     this.toasts.show({ kind: 'success', messageKey: 'admin.saved' });
