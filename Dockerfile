@@ -1,6 +1,7 @@
 # One image per app. Build from the repository root:
 #   docker build --build-arg APP=clinic   -t clingrove-web-clinic .
 #   docker build --build-arg APP=platform -t clingrove-web-platform .
+#   docker build --build-arg APP=intake   -t clingrove-web-intake .
 
 ARG APP=clinic
 

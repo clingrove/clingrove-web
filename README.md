@@ -125,10 +125,12 @@ nginx serves the app with an SPA fallback to `index.html`, `Cache-Control: no-st
 other security headers: the gateway in front of it owns them. The image has a `HEALTHCHECK`
 (`GET /` on 8080); `docker ps` shows it as `healthy`.
 
-CI builds both images on every pull request. On `main` it pushes
-`ghcr.io/clingrove/clingrove-web-clinic` and `ghcr.io/clingrove/clingrove-web-platform`
-tagged `main` and `sha-<commit sha>`. Pushing a tag `vX.Y.Z` runs `release.yml`, which pushes
-both images tagged `X.Y.Z`.
+CI (`ci.yml`) builds all three images (clinic, platform, intake). On every pull request it builds
+each image without pushing and smoke tests it (`GET /` and a deep route return the app on 8080).
+On a push to `main` it pushes `ghcr.io/clingrove/clingrove-web-clinic`,
+`ghcr.io/clingrove/clingrove-web-platform` and `ghcr.io/clingrove/clingrove-web-intake` tagged
+`main` and `sha-<commit sha>`. Pushing a tag `vX.Y.Z` runs `release.yml`, which builds and pushes
+all three images tagged `X.Y.Z`.
 
 ## Languages and RTL
 
