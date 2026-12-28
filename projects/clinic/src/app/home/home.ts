@@ -4,7 +4,8 @@ import { AuthService } from '@clingrove/auth';
 import { CLG_MENU_ICONS, ClgPageHeader, groupMenuItems, visibleMenuItems } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import { CLINIC_MENU } from '../menu';
+import { SCHEDULER_ENABLED } from '../clinic-config';
+import { clinicMenu } from '../menu';
 
 /**
  * Start page inside the shell: a welcome and one shortcut card per page the user may open, in
@@ -84,12 +85,13 @@ import { CLINIC_MENU } from '../menu';
 })
 export class Home {
   private readonly auth = inject(AuthService);
+  private readonly menu = clinicMenu(inject(SCHEDULER_ENABLED));
 
   protected readonly icons: Readonly<Record<string, string>> = CLG_MENU_ICONS;
   /** The side menu's pages this user may open (no placeholders), in its groups. */
   protected readonly groups = computed(() =>
     groupMenuItems(
-      visibleMenuItems(CLINIC_MENU, this.auth.roles()).filter((i) => i.route && !i.disabled),
+      visibleMenuItems(this.menu, this.auth.roles()).filter((i) => i.route && !i.disabled),
     ),
   );
 }

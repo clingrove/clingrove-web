@@ -15,6 +15,8 @@
   },
   "menu": {
     "patients": "المرضى",
+    "schedule": "جدول المواعيد",
+    "scheduleConfiguration": "إعدادات الجدول",
     "specialties": "التخصصات",
     "centers": "المراكز",
     "doctors": "الأطباء",
@@ -26,6 +28,7 @@
     "checkInQr": "رمز تسجيل الحضور",
     "groups": {
       "frontDesk": "الاستقبال",
+      "scheduling": "المواعيد",
       "organization": "المؤسسة",
       "people": "الفريق",
       "settings": "الإعدادات"

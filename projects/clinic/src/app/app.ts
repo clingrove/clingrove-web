@@ -6,7 +6,8 @@ import { AuthService, ClgUserMenu } from '@clingrove/auth';
 import { ClgShell } from '@clingrove/ui';
 import { filter, map } from 'rxjs';
 
-import { CLINIC_MENU } from './menu';
+import { SCHEDULER_ENABLED } from './clinic-config';
+import { clinicMenu } from './menu';
 
 @Component({
   selector: 'app-root',
@@ -26,7 +27,7 @@ import { CLINIC_MENU } from './menu';
 })
 export class App {
   protected readonly auth = inject(AuthService);
-  protected readonly menu = CLINIC_MENU;
+  protected readonly menu = clinicMenu(inject(SCHEDULER_ENABLED));
 
   /** Public pages without the shell: the phone scan page (no menu, no user). */
   protected readonly bare = toSignal(
