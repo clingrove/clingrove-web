@@ -15,6 +15,7 @@
     "paths": {
       "@clingrove/auth": ["./projects/auth/src/public-api.ts"],
       "@clingrove/i18n": ["./projects/i18n/src/public-api.ts"],
+      "@clingrove/scheduler": ["./projects/scheduler/src/public-api.ts"],
       "@clingrove/ui": ["./projects/ui/src/public-api.ts"]
     },
     "resolveJsonModule": true
@@ -57,6 +58,12 @@
     },
     {
       "path": "./projects/i18n/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/scheduler/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/scheduler/tsconfig.spec.json"
     },
     {
       "path": "./projects/auth/tsconfig.lib.json"

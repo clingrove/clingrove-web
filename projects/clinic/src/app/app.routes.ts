@@ -1,6 +1,8 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { NO_ACCESS_PATH, roleGuard } from '@clingrove/auth';
 
+import { SCHEDULER_ENABLED } from './clinic-config';
 import { DOCTOR, ORG_ADMIN, RECEPTIONIST } from './menu';
 
 export const routes: Routes = [
@@ -49,6 +51,13 @@ export const routes: Routes = [
     path: 'patients',
     canActivate: [roleGuard([RECEPTIONIST, DOCTOR])],
     loadComponent: () => import('./patients/patients-page').then((m) => m.PatientsPage),
+  },
+  {
+    // Scheduler library, behind the schedulerEnabled flag: off, the path does not match and its
+    // chunk is never loaded. The roles differ per page, so the guards are on the child routes.
+    path: 'scheduling',
+    canMatch: [() => inject(SCHEDULER_ENABLED)],
+    loadChildren: () => import('./scheduling/scheduling.routes').then((m) => m.SCHEDULING_ROUTES),
   },
   {
     // Phone side of the desk ID scan (LLD-PAT-01 §4.3): public, no login. The pairing token in

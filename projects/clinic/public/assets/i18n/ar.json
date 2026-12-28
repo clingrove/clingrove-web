@@ -31,6 +31,14 @@
       "settings": "الإعدادات"
     }
   },
+  "scheduler": {
+    "schedule": {
+      "title": "جدول المواعيد"
+    },
+    "configuration": {
+      "title": "إعدادات الجدولة"
+    }
+  },
   "admin": {
     "eyebrow": "إدارة المؤسسة",
     "choose": "اختر…",

@@ -1,6 +1,6 @@
 # clingrove-web
 
-Angular 20 workspace for the Clingrove web front ends: two applications and two shared libraries.
+Angular 20 workspace for the Clingrove web front ends: three applications and four libraries.
 Standalone components, strict TypeScript, Tailwind CSS 4, Angular CDK, Transloco (Arabic / English).
 
 ## Folder layout
@@ -14,14 +14,16 @@ projects/
   auth/              @clingrove/auth: provideClingroveAuth(), AuthService, apiTokenInterceptor,
                      roleGuard(), <clg-user-menu>
   i18n/              @clingrove/i18n: provideClingroveI18n(), LanguageService, shared keys
+  scheduler/         @clingrove/scheduler: SCHEDULER_ROUTES, lazy loaded by the clinic app under
+                     /scheduling; imports only ui and i18n
   ui/                @clingrove/ui: shared presentational building blocks (ClgButton)
 Dockerfile           one image per app (build arg APP=clinic|platform)
 docker/nginx/        nginx server config used by both images
 .github/workflows/   ci.yml (lint, format, test, build, images) and release.yml (tag v*)
 ```
 
-Apps import the libraries from source through the `@clingrove/auth`, `@clingrove/i18n` and `@clingrove/ui` paths in
-`tsconfig.json`, so there is no need to build the libraries first.
+Apps import the libraries from source through the `@clingrove/auth`, `@clingrove/i18n`,
+`@clingrove/scheduler` and `@clingrove/ui` paths in `tsconfig.json`, so there is no need to build the libraries first.
 
 ## Run locally
 
@@ -161,6 +163,10 @@ tokens and silent renew (`@clingrove/auth`).
   | platform | `clingrove-platform` | `http://platform.localhost:8080`              |
 
   `authority` in dev is `http://127.0.0.1:8180/realms/clingrove`.
+
+- **Feature flag** (clinic): `schedulerEnabled` (`true` / `false`) in `assets/config.json` turns the
+  `/scheduling` routes on or off. Left out, as in the committed file, it is on in development
+  (`ng serve`) and off in production builds.
 
 - **CSP**: the browser calls Keycloak's token endpoint directly, so its origin must be in
   `connect-src`. The images take it from `CSP_CONNECT_SRC` (default `http://127.0.0.1:8180`); set it

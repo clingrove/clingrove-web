@@ -33,11 +33,16 @@ export function parseAuthConfig(value: unknown): ClingroveAuthConfig {
   return config;
 }
 
-/** Fetches the runtime config before the app starts (call it in main.ts). */
-export async function loadClingroveAuthConfig(url = AUTH_CONFIG_URL): Promise<ClingroveAuthConfig> {
+/** Fetches assets/config.json as is, for an app that also keeps its own settings in it. */
+export async function fetchRuntimeConfig(url = AUTH_CONFIG_URL): Promise<unknown> {
   const response = await fetch(url, { cache: 'no-store' });
   if (!response.ok) {
     throw new Error(`Cannot load ${url}: HTTP ${response.status}`);
   }
-  return parseAuthConfig(await response.json());
+  return response.json();
+}
+
+/** Fetches the runtime config before the app starts (call it in main.ts). */
+export async function loadClingroveAuthConfig(url = AUTH_CONFIG_URL): Promise<ClingroveAuthConfig> {
+  return parseAuthConfig(await fetchRuntimeConfig(url));
 }

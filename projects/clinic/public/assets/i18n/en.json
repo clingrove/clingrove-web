@@ -31,6 +31,14 @@
       "settings": "Settings"
     }
   },
+  "scheduler": {
+    "schedule": {
+      "title": "Schedule"
+    },
+    "configuration": {
+      "title": "Scheduling configuration"
+    }
+  },
   "admin": {
     "eyebrow": "Organization admin",
     "choose": "Choose…",
