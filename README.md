@@ -15,7 +15,8 @@ projects/
                      roleGuard(), <clg-user-menu>
   i18n/              @clingrove/i18n: provideClingroveI18n(), LanguageService, shared keys
   scheduler/         @clingrove/scheduler: SCHEDULER_ROUTES, lazy loaded by the clinic app under
-                     /scheduling; imports only ui and i18n
+                     /scheduling; imports only ui and i18n. Its testing/ entry point is a fake API
+                     for local development, never in production builds (npm run check:bundle)
   ui/                @clingrove/ui: shared presentational building blocks (ClgButton)
 Dockerfile           one image per app (build arg APP=clinic|platform)
 docker/nginx/        nginx server config used by both images

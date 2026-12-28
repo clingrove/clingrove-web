@@ -26,6 +26,8 @@ jobs:
         run: npm run test:ci
       - name: Build
         run: npm run build
+      - name: No fake data in the production bundles
+        run: npm run check:bundle
       - name: E2E (phone viewport, stubbed backend)
         run: |
           npx playwright install --with-deps chromium

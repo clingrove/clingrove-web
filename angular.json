@@ -58,7 +58,13 @@
             "development": {
               "optimization": false,
               "extractLicenses": false,
-              "sourceMap": true
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "projects/clinic/src/app/scheduling/scheduler-api.provider.ts",
+                  "with": "projects/clinic/src/app/scheduling/scheduler-api.provider.dev.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -289,7 +295,8 @@
         "test": {
           "builder": "@angular/build:karma",
           "options": {
-            "tsConfig": "projects/scheduler/tsconfig.spec.json"
+            "tsConfig": "projects/scheduler/tsconfig.spec.json",
+            "include": ["**/*.spec.ts", "../testing/**/*.spec.ts"]
           }
         },
         "lint": {

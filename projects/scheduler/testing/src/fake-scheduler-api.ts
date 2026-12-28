@@ -1,0 +1,411 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  Absence,
+  AbsenceRequest,
+  AppointmentSearchRequest,
+  AppointmentSearchResult,
+  CenterConfig,
+  ClosedDate,
+  DoctorDay,
+  DoctorDayState,
+  DoctorHours,
+  HAS_APPOINTMENTS_CODE,
+  LocalDate,
+  Period,
+  Schedule,
+  ScheduleAppointment,
+  SchedulerApi,
+  WeekPeriods,
+  cairoToday,
+  datesBetween,
+  isValidPeriod,
+  overlapOf,
+  slotsOfDay,
+  weekdayIndex,
+} from '@clingrove/scheduler';
+import { Observable, defer, map, timer } from 'rxjs';
+
+import {
+  FAKE_DOCTORS,
+  FAKE_OWN_DOCTOR,
+  FAKE_SPECIALTIES,
+  FakeAppointment,
+  FakeCenter,
+  fakeAbsences,
+  fakeCenter,
+} from './fake-data';
+
+export interface FakeViewer {
+  /** Role names as in the access token: RECEPTIONIST, DOCTOR, ORG_ADMIN. */
+  roles: readonly string[];
+  /** The doctor this user is; sara when left out. */
+  doctorId?: string;
+}
+
+export interface FakeSchedulerOptions {
+  /** Read on every call, so a change of user is seen. */
+  viewer: () => FakeViewer;
+  delayMs?: number;
+  today?: LocalDate;
+}
+
+export type FakeFailure = 'network' | 'server' | 'forbidden' | 'stale' | 'has-appointments';
+
+const FAILURES: Readonly<Record<FakeFailure, () => HttpErrorResponse>> = {
+  network: () => new HttpErrorResponse({ status: 0 }),
+  server: () => problem(500, 'common.internal'),
+  forbidden: () => problem(403, 'common.forbidden'),
+  stale: () => problem(412, 'common.precondition-failed'),
+  'has-appointments': () => hasAppointments(3),
+};
+
+/**
+ * scheduling-service in memory: answers after a small delay, keeps changes until the page is
+ * reloaded and leaves patient names out by role, as the server will. Errors go straight to the
+ * caller: there is no HTTP request, so the error toast interceptor does not see them.
+ */
+export class FakeSchedulerApi extends SchedulerApi {
+  private readonly today: LocalDate;
+  private readonly delayMs: number;
+  private readonly centers = new Map<string, FakeCenter>();
+  private absences: Absence[];
+  private nextAbsence = 100;
+  private failure: FakeFailure | null = null;
+
+  constructor(private readonly options: FakeSchedulerOptions) {
+    super();
+    this.today = options.today ?? cairoToday();
+    this.delayMs = options.delayMs ?? 300;
+    this.absences = fakeAbsences(this.today);
+  }
+
+  /** The next call fails this way, once. */
+  failNext(failure: FakeFailure): void {
+    this.failure = failure;
+  }
+
+  override centerConfig(centerId: string): Observable<CenterConfig> {
+    return this.answer(() => this.center(centerId).config);
+  }
+
+  override saveCenterConfig(config: CenterConfig): Observable<CenterConfig> {
+    return this.answer(() => {
+      const center = this.center(config.centerId);
+      checkVersion(config.version, center.config.version);
+      checkSlot('defaultSlotMinutes', config.defaultSlotMinutes);
+      checkDays(config.days);
+      const saved = structuredClone({ ...config, version: config.version + 1 });
+      this.refuseIfBooked({ ...center, config: saved });
+      center.config = saved;
+      return saved;
+    });
+  }
+
+  override closedDates(centerId: string): Observable<ClosedDate[]> {
+    return this.answer(() =>
+      [...this.center(centerId).closedDates].sort().map((date) => ({ centerId, date })),
+    );
+  }
+
+  override addClosedDate(centerId: string, date: LocalDate): Observable<ClosedDate> {
+    return this.answer(() => {
+      const center = this.center(centerId);
+      if (!center.closedDates.includes(date)) {
+        const closedDates = [...center.closedDates, date];
+        this.refuseIfBooked({ ...center, closedDates });
+        center.closedDates = closedDates;
+      }
+      return { centerId, date };
+    });
+  }
+
+  override removeClosedDate(centerId: string, date: LocalDate): Observable<void> {
+    return this.answer(() => {
+      const center = this.center(centerId);
+      if (!center.closedDates.includes(date)) {
+        throw notFound();
+      }
+      center.closedDates = center.closedDates.filter((closed) => closed !== date);
+    });
+  }
+
+  override doctorHours(doctorId: string, centerId: string): Observable<DoctorHours> {
+    return this.answer(() => hoursOf(this.center(centerId), doctorId));
+  }
+
+  override saveDoctorHours(hours: DoctorHours): Observable<DoctorHours> {
+    return this.answer(() => {
+      const center = this.center(hours.centerId);
+      checkVersion(hours.version, hoursOf(center, hours.doctorId).version);
+      if (hours.slotMinutes !== null) {
+        checkSlot('slotMinutes', hours.slotMinutes);
+      }
+      checkDays(hours.days);
+      const saved = structuredClone({ ...hours, version: hours.version + 1 });
+      const all = center.hours.map((item) => (item.doctorId === hours.doctorId ? saved : item));
+      this.refuseIfBooked({ ...center, hours: all });
+      center.hours = all;
+      return saved;
+    });
+  }
+
+  /** Not refused when appointments are booked: they are then shown as needing rebooking. */
+  override addAbsence(absence: AbsenceRequest): Observable<Absence> {
+    return this.answer(() => {
+      if (!FAKE_DOCTORS.some((doctor) => doctor.id === absence.doctorId)) {
+        throw notFound();
+      }
+      checkRange(absence.from, absence.to);
+      const saved: Absence = { ...absence, id: `absence-${this.nextAbsence++}` };
+      this.absences = [...this.absences, saved];
+      return saved;
+    });
+  }
+
+  override removeAbsence(absenceId: string): Observable<void> {
+    return this.answer(() => {
+      if (!this.absences.some((absence) => absence.id === absenceId)) {
+        throw notFound();
+      }
+      this.absences = this.absences.filter((absence) => absence.id !== absenceId);
+    });
+  }
+
+  override schedule(centerId: string, from: LocalDate, to: LocalDate): Observable<Schedule> {
+    return this.answer(() => {
+      checkRange(from, to);
+      const access = this.access();
+      const center = this.center(centerId);
+      const doctors = FAKE_DOCTORS.filter((doctor) => access.seesDoctor(doctor.id));
+      return {
+        centerId,
+        from,
+        to,
+        specialties: [...FAKE_SPECIALTIES],
+        doctors,
+        days: doctors.flatMap((doctor) =>
+          datesBetween(from, to).map((date) => this.doctorDay(center, doctor.id, date, access)),
+        ),
+      };
+    });
+  }
+
+  override searchAppointments(
+    request: AppointmentSearchRequest,
+  ): Observable<AppointmentSearchResult[]> {
+    return this.answer(() => {
+      const access = this.access();
+      if (!access.seesAnyNames) {
+        throw problem(403, 'common.forbidden');
+      }
+      const query = request.query.trim().toLowerCase();
+      if (!query) {
+        return [];
+      }
+      return this.center(request.centerId)
+        .appointments.filter(
+          (item) =>
+            access.seesNames(item.doctorId) &&
+            (item.patientNameAr.includes(query) ||
+              item.patientNameEn.toLowerCase().includes(query) ||
+              item.mobile === query),
+        )
+        .map((item) => ({
+          ...this.toAppointment(item),
+          doctorId: item.doctorId,
+          date: item.date,
+          mobileLast3: item.mobile.slice(-3),
+        }));
+    });
+  }
+
+  /** Runs the work when the delay is over; the caller gets a copy, never the stored objects. */
+  private answer<T>(work: () => T): Observable<T> {
+    return defer(() => {
+      const failure = this.failure;
+      this.failure = null;
+      return timer(this.delayMs).pipe(
+        map(() => {
+          if (failure) {
+            throw FAILURES[failure]();
+          }
+          return structuredClone(work());
+        }),
+      );
+    });
+  }
+
+  private center(centerId: string): FakeCenter {
+    let center = this.centers.get(centerId);
+    if (!center) {
+      center = fakeCenter(centerId, this.today);
+      this.centers.set(centerId, center);
+    }
+    return center;
+  }
+
+  /**
+   * RECEPTIONIST: every name. DOCTOR: only their own day. ORG_ADMIN: every doctor, counts only.
+   * DOCTOR and ORG_ADMIN: every doctor's counts, names on their own days.
+   */
+  private access() {
+    const { roles, doctorId = FAKE_OWN_DOCTOR } = this.options.viewer();
+    const receptionist = roles.includes('RECEPTIONIST');
+    const doctor = roles.includes('DOCTOR');
+    const orgAdmin = roles.includes('ORG_ADMIN');
+    if (!receptionist && !doctor && !orgAdmin) {
+      throw problem(403, 'common.forbidden');
+    }
+    return {
+      seesDoctor: (id: string) => receptionist || orgAdmin || id === doctorId,
+      seesNames: (id: string) => receptionist || (doctor && id === doctorId),
+      seesAnyNames: receptionist || doctor,
+    };
+  }
+
+  private doctorDay(
+    center: FakeCenter,
+    doctorId: string,
+    date: LocalDate,
+    access: { seesNames(id: string): boolean },
+  ): DoctorDay {
+    const planned = plannedDay(center, doctorId, date);
+    const absent =
+      this.isAbsent(doctorId, date) && (planned.state === 'WORKING' || planned.state === 'OFF');
+    const { state, periods }: PlannedDay = absent ? { state: 'ABSENT', periods: [] } : planned;
+    const slotMinutes = hoursOf(center, doctorId).slotMinutes ?? center.config.defaultSlotMinutes;
+    const booked = center.appointments
+      .filter((item) => item.doctorId === doctorId && item.date === date)
+      .sort((a, b) => a.start.localeCompare(b.start));
+    const busy = booked.map(timeOf);
+    const free = slotsOfDay(periods, slotMinutes).filter(
+      (slot) => !busy.some((period) => overlapOf(slot, period)),
+    );
+    return {
+      doctorId,
+      date,
+      state,
+      periods,
+      slotMinutes,
+      bookedCount: booked.length,
+      freeCount: free.length,
+      ...(access.seesNames(doctorId)
+        ? { appointments: booked.map((item) => this.toAppointment(item)) }
+        : { busyPeriods: busy }),
+    };
+  }
+
+  private toAppointment(item: FakeAppointment): ScheduleAppointment {
+    const { id, start, end, patientNameAr, patientNameEn, status } = item;
+    const needsRebooking = status === 'BOOKED' && this.isAbsent(item.doctorId, item.date);
+    return { id, start, end, patientNameAr, patientNameEn, status, needsRebooking };
+  }
+
+  private isAbsent(doctorId: string, date: LocalDate): boolean {
+    return this.absences.some(
+      (absence) => absence.doctorId === doctorId && absence.from <= date && date <= absence.to,
+    );
+  }
+
+  /** 409 when an appointment from today on would no longer be inside its doctor's hours. */
+  private refuseIfBooked(changed: FakeCenter): void {
+    const affected = changed.appointments.filter(
+      (item) =>
+        item.date >= this.today &&
+        !this.isAbsent(item.doctorId, item.date) &&
+        !plannedDay(changed, item.doctorId, item.date).periods.some((period) => {
+          const shared = overlapOf(period, timeOf(item));
+          return shared?.from === item.start && shared.to === item.end;
+        }),
+    ).length;
+    if (affected > 0) {
+      throw hasAppointments(affected);
+    }
+  }
+}
+
+interface PlannedDay {
+  state: DoctorDayState;
+  periods: Period[];
+}
+
+/** The day by the center's and the doctor's hours, absences aside. */
+function plannedDay(center: FakeCenter, doctorId: string, date: LocalDate): PlannedDay {
+  const day = weekdayIndex(date);
+  const open = center.config.days?.[day];
+  if (center.closedDates.includes(date) || open?.length === 0) {
+    return { state: 'CENTER_CLOSED', periods: [] };
+  }
+  const own = hoursOf(center, doctorId).days?.[day];
+  if (!open || !own) {
+    return { state: 'HOURS_NOT_SET', periods: [] };
+  }
+  const periods = own.flatMap((period) =>
+    open.map((hours) => overlapOf(period, hours)).filter((shared) => shared !== null),
+  );
+  return { state: periods.length ? 'WORKING' : 'OFF', periods };
+}
+
+function hoursOf(center: FakeCenter, doctorId: string): DoctorHours {
+  const hours = center.hours.find((item) => item.doctorId === doctorId);
+  if (!hours) {
+    throw notFound();
+  }
+  return hours;
+}
+
+function timeOf(item: FakeAppointment): Period {
+  return { from: item.start, to: item.end };
+}
+
+function checkVersion(sent: number, current: number): void {
+  if (sent !== current) {
+    throw FAILURES.stale();
+  }
+}
+
+function checkSlot(field: string, minutes: number): void {
+  if (!Number.isInteger(minutes) || minutes <= 0) {
+    throw invalid(field);
+  }
+}
+
+function checkDays(days: WeekPeriods | null): void {
+  const valid =
+    days === null ||
+    (days.length === 7 &&
+      days.every((periods) =>
+        periods.every(
+          (period, i) =>
+            isValidPeriod(period) && !periods.slice(0, i).some((other) => overlapOf(period, other)),
+        ),
+      ));
+  if (!valid) {
+    throw invalid('days');
+  }
+}
+
+function checkRange(from: LocalDate, to: LocalDate): void {
+  if (to < from) {
+    throw invalid('to');
+  }
+}
+
+function problem(status: number, code: string, extra: object = {}): HttpErrorResponse {
+  return new HttpErrorResponse({
+    status,
+    error: { status, code, title: `Fake scheduler error: ${code}`, ...extra },
+  });
+}
+
+function notFound(): HttpErrorResponse {
+  return problem(404, 'common.not-found');
+}
+
+function invalid(field: string): HttpErrorResponse {
+  return problem(400, 'common.validation', { errors: [{ field, code: 'invalid' }] });
+}
+
+function hasAppointments(affectedCount: number): HttpErrorResponse {
+  return problem(409, HAS_APPOINTMENTS_CODE, { affectedCount });
+}
