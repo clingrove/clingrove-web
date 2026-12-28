@@ -4,6 +4,7 @@
 @import '@angular/cdk/overlay-prebuilt.css';
 @source '../../ui/src';
 @source '../../auth/src';
+@source '../../scheduler/src';
 
 /* Check-in QR print page (A5, LLD-PAT-02 §4.1): only the QR sheets are printed. */
 @media print {

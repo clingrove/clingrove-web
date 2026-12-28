@@ -1,0 +1,16 @@
+/* To learn more about Typescript configuration file: https://www.typescriptlang.org/docs/handbook/tsconfig-json.html. */
+/* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
+{
+  "extends": "./tsconfig.lib.json",
+  "compilerOptions": {
+    "declarationMap": false,
+    /* ng-packagr compiles against the packaged sibling libraries (npm run build:libs builds them first). */
+    "paths": {
+      "@clingrove/i18n": ["../../dist/i18n"],
+      "@clingrove/ui": ["../../dist/ui"]
+    }
+  },
+  "angularCompilerOptions": {
+    "compilationMode": "partial"
+  }
+}

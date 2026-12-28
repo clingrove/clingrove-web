@@ -1,0 +1,25 @@
+import { Routes } from '@angular/router';
+import { roleGuard } from '@clingrove/auth';
+import { SCHEDULER_ROUTES } from '@clingrove/scheduler';
+
+import { DOCTOR, ORG_ADMIN, RECEPTIONIST } from '../menu';
+
+const PAGE_ROLES: Readonly<Record<string, string[]>> = {
+  schedule: [RECEPTIONIST, DOCTOR, ORG_ADMIN],
+  configuration: [ORG_ADMIN],
+};
+
+/** /scheduling: the scheduler library's pages, each with this app's role guard. */
+export const SCHEDULING_ROUTES: Routes = SCHEDULER_ROUTES.map((route) => ({
+  ...route,
+  canActivate: [roleGuard(rolesOf(route.path ?? ''))],
+}));
+
+/** A new library page must get its roles here: without them it fails instead of being open. */
+function rolesOf(path: string): string[] {
+  const roles = PAGE_ROLES[path];
+  if (!roles) {
+    throw new Error(`No roles set for /scheduling/${path}`);
+  }
+  return roles;
+}
