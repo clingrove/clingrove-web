@@ -165,7 +165,7 @@ tokens and silent renew (`@clingrove/auth`).
   `authority` in dev is `http://127.0.0.1:8180/realms/clingrove`.
 
 - **Feature flag** (clinic): `schedulerEnabled` (`true` / `false`) in `assets/config.json` turns the
-  `/scheduling` routes on or off. Left out, as in the committed file, it is on in development
+  `/scheduling` routes and their menu section on or off. Left out, as in the committed file, it is on in development
   (`ng serve`) and off in production builds.
 
 - **CSP**: the browser calls Keycloak's token endpoint directly, so its origin must be in

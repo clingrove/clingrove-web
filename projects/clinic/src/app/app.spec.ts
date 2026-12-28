@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { AuthService } from '@clingrove/auth';
 
 import { App } from './app';
+import { SCHEDULER_ENABLED } from './clinic-config';
 import { translocoTesting } from './testing';
 
 describe('App', () => {
@@ -16,6 +17,7 @@ describe('App', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        { provide: SCHEDULER_ENABLED, useValue: false },
         {
           provide: AuthService,
           useValue: {

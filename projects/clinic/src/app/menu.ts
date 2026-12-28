@@ -5,8 +5,10 @@ export const CENTER_ADMIN = 'CENTER_ADMIN';
 export const RECEPTIONIST = 'RECEPTIONIST';
 export const DOCTOR = 'DOCTOR';
 
-/** Clinic side menu, grouped: front desk, organization, people, settings. */
-export const CLINIC_MENU: readonly ClgMenuItem[] = [
+const SCHEDULING_GROUP = 'menu.groups.scheduling';
+
+/** Clinic side menu, grouped: front desk, scheduling, organization, people, settings. */
+const CLINIC_MENU: readonly ClgMenuItem[] = [
   {
     labelKey: 'menu.patients',
     route: '/patients',
@@ -20,6 +22,20 @@ export const CLINIC_MENU: readonly ClgMenuItem[] = [
     roles: [RECEPTIONIST],
     icon: 'qr',
     groupKey: 'menu.groups.frontDesk',
+  },
+  {
+    labelKey: 'menu.schedule',
+    route: '/scheduling/schedule',
+    roles: [RECEPTIONIST, DOCTOR, ORG_ADMIN],
+    icon: 'schedule',
+    groupKey: SCHEDULING_GROUP,
+  },
+  {
+    labelKey: 'menu.scheduleConfiguration',
+    route: '/scheduling/configuration',
+    roles: [ORG_ADMIN],
+    icon: 'settings',
+    groupKey: SCHEDULING_GROUP,
   },
   {
     labelKey: 'menu.profile',
@@ -78,3 +94,13 @@ export const CLINIC_MENU: readonly ClgMenuItem[] = [
     groupKey: 'menu.groups.settings',
   },
 ];
+
+/**
+ * The side menu, without the Scheduling section when `schedulerEnabled` is off. Only what is
+ * shown: access is decided by the route guards.
+ */
+export function clinicMenu(schedulerEnabled: boolean): readonly ClgMenuItem[] {
+  return schedulerEnabled
+    ? CLINIC_MENU
+    : CLINIC_MENU.filter((item) => item.groupKey !== SCHEDULING_GROUP);
+}

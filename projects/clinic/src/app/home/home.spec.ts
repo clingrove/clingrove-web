@@ -4,16 +4,18 @@ import { provideRouter } from '@angular/router';
 import { AuthService } from '@clingrove/auth';
 import { TranslocoService } from '@jsverse/transloco';
 
+import { SCHEDULER_ENABLED } from '../clinic-config';
 import { DOCTOR, ORG_ADMIN, RECEPTIONIST } from '../menu';
 import { translocoTesting } from '../testing';
 import { Home } from './home';
 
-async function render(roles: string[]) {
+async function render(roles: string[], schedulerEnabled = false) {
   TestBed.configureTestingModule({
     imports: [Home, translocoTesting()],
     providers: [
       provideZonelessChangeDetection(),
       provideRouter([]),
+      { provide: SCHEDULER_ENABLED, useValue: schedulerEnabled },
       { provide: AuthService, useValue: { roles: signal(roles) } },
     ],
   });
@@ -61,6 +63,11 @@ describe('Home', () => {
     expect(h.shortcuts()[0]).toBe('/admin/profile');
     expect(h.shortcuts()).toContain('/admin/check-in-qr');
     expect(h.shortcuts()).not.toContain('/patients');
+  });
+
+  it('has the scheduling pages only when the scheduler is enabled', async () => {
+    const h = await render([DOCTOR], true);
+    expect(h.shortcuts()).toEqual(['/patients', '/scheduling/schedule']);
   });
 
   it('no roles: no shortcuts', async () => {
