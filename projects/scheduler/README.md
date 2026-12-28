@@ -4,7 +4,29 @@ Scheduling pages, exported as `SCHEDULER_ROUTES` (`schedule`, `configuration`) f
 
 - May import `@clingrove/ui` and `@clingrove/i18n` only, never code from an app (checked by ESLint).
   The app that loads the routes adds the role guards.
+- Pages inject `SchedulerApi`. The app provides `HttpSchedulerApi`; the clinic app's development
+  configuration provides the fake below instead.
+- Dates (`YYYY-MM-DD`) and times (`HH:mm`, end up to `24:00`) are Cairo wall-clock text. Use the
+  helpers in `schedule-time.ts`, not a browser-local `Date`. Weeks start on Saturday.
 - Texts are under `scheduler.*` in the app's `assets/i18n/{ar,en}.json`.
+
+## Fake API (`@clingrove/scheduler/testing`)
+
+scheduling-service does not exist yet, so `npm run start:clinic` uses `FakeSchedulerApi`: in memory,
+relative to today, reset by a page reload. Production builds must not contain it;
+`npm run check:bundle` (also in CI) checks that after `npm run build`.
+
+- Roles come from the signed-in user. A doctor is taken for `sara`. An Org Admin gets counts and
+  `busyPeriods`, never `appointments`.
+- Any center id gets the example data; `fake-center-empty` has no hours set.
+- Doctors: `sara` split shifts; `karim` center default slot, a remainder, a slot ending at 24:00;
+  `laila` fully booked; `hany` absent with an appointment to rebook; `mona` hours not set;
+  `tamer` inactive.
+- Closed dates and changes of hours that would strand appointments are refused (409); a stale
+  version is refused (412).
+- In the browser console, `fakeScheduler.failNext('server')` fails the next call (also `network`,
+  `forbidden`, `stale`, `has-appointments`). The fake makes no HTTP request, so the error toast
+  interceptor does not run.
 
 ```bash
 npx ng lint scheduler

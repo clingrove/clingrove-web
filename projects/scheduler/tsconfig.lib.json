@@ -9,6 +9,6 @@
     "inlineSources": true,
     "types": []
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "testing/**/*.ts"],
   "exclude": ["**/*.spec.ts"]
 }

@@ -16,6 +16,7 @@
       "@clingrove/auth": ["./projects/auth/src/public-api.ts"],
       "@clingrove/i18n": ["./projects/i18n/src/public-api.ts"],
       "@clingrove/scheduler": ["./projects/scheduler/src/public-api.ts"],
+      "@clingrove/scheduler/testing": ["./projects/scheduler/testing/src/public-api.ts"],
       "@clingrove/ui": ["./projects/ui/src/public-api.ts"]
     },
     "resolveJsonModule": true
