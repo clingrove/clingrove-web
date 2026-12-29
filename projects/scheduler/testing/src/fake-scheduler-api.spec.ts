@@ -78,17 +78,17 @@ describe('FakeSchedulerApi', () => {
       const appointments = days.flatMap((day) => day.appointments ?? []);
       expect(appointments.filter((item) => item.needsRebooking).length)
         .withContext(today)
-        .toBe(1);
+        .toBe(2);
       expect(appointments.some((item) => item.status === 'ARRIVED'))
         .withContext(today)
         .toBeTrue();
       expect(appointments.some((item) => item.end === '24:00'))
         .withContext(today)
         .toBeTrue();
-      // Only the absent doctor's appointment is outside working hours.
+      // The appointments of the absent doctor and of the one who left are outside working hours.
       expect(days.filter((day) => day.state !== 'WORKING' && day.bookedCount > 0).length)
         .withContext(today)
-        .toBe(1);
+        .toBe(2);
       expect(days.some((day) => day.date > today && day.appointments?.[0]?.status === 'ARRIVED'))
         .withContext(today)
         .toBeFalse();
@@ -232,12 +232,46 @@ describe('FakeSchedulerApi', () => {
     it('an absence marks the appointments for rebooking until it is removed', async () => {
       const api = create(['RECEPTIONIST']);
       const today = async () => dayOf(await twoWeeks(api), 'sara', TODAY);
-      const absence = await get(api.addAbsence({ doctorId: 'sara', from: TODAY, to: TODAY }));
+      const absence = { doctorId: 'sara', centerId: CENTER, date: TODAY };
+      const before = (await get(api.rebooking(CENTER))).count;
+      expect(await get(api.addAbsence(absence))).toEqual(absence);
+      expect((await get(api.rebooking(CENTER))).count).toBe(before + 1);
+      // Only that day, and only that center.
+      expect(dayOf(await twoWeeks(api), 'sara', addDays(TODAY, 1)).state).not.toBe('ABSENT');
+      const [elsewhere] = (await get(api.schedule('c2', TODAY, TODAY))).days;
+      expect(elsewhere.state).toBe('WORKING');
       expect((await today()).state).toBe('ABSENT');
       expect((await today()).appointments?.[0].needsRebooking).toBeTrue();
-      await get(api.removeAbsence(absence.id));
+      await get(api.removeAbsence(absence));
       expect((await today()).state).toBe('WORKING');
       expect((await today()).appointments?.[0].needsRebooking).toBeFalse();
+    });
+
+    it('an absence is refused for a past date, a doctor, and another center', async () => {
+      const absence = { doctorId: 'sara', centerId: CENTER, date: TODAY };
+      const past = { ...absence, date: addDays(TODAY, -1) };
+      expect((await errorOf(create(['ORG_ADMIN']).addAbsence(past))).status).toBe(400);
+      expect((await errorOf(create(['DOCTOR']).addAbsence(absence))).status).toBe(403);
+      expect((await errorOf(create(['DOCTOR']).rebooking(CENTER))).status).toBe(403);
+      const viewer = (role: string) =>
+        new FakeSchedulerApi({
+          viewer: () => ({ roles: [role], centerIds: ['c2'] }),
+          delayMs: 0,
+          today: TODAY,
+        });
+      expect((await errorOf(viewer('RECEPTIONIST').addAbsence(absence))).status).toBe(403);
+      expect(await get(viewer('ORG_ADMIN').addAbsence(absence))).toEqual(absence);
+      expect((await errorOf(create(['ORG_ADMIN']).removeAbsence(absence))).status).toBe(404);
+    });
+
+    it('rebooking: reasons and names for a receptionist, the count only for an org admin', async () => {
+      const { count, appointments } = await get(create(['RECEPTIONIST']).rebooking(CENTER));
+      expect(count).toBe(2);
+      expect(appointments!.map((item) => [item.doctorId, item.reason]).sort()).toEqual([
+        ['hany', 'ABSENT'],
+        ['tamer', 'INACTIVE'],
+      ]);
+      expect(await get(create(['ORG_ADMIN']).rebooking(CENTER))).toEqual({ count: 2 });
     });
 
     it('what a caller does to an answer does not change the stored data', async () => {

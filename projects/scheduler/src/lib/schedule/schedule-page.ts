@@ -4,6 +4,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
 import { DayView } from './day-view';
 import { MonthView } from './month-view';
+import { RebookingStore } from './rebooking.store';
 import { ScheduleAccess } from './schedule-access';
 import { ScheduleToolbar } from './schedule-toolbar';
 import { ScheduleStore } from './schedule.store';
@@ -25,7 +26,7 @@ import { WeekView } from './week-view';
     WeekView,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [ScheduleAccess, ScheduleStore],
+  providers: [RebookingStore, ScheduleAccess, ScheduleStore],
   template: `
     <section class="mx-auto flex max-w-screen-2xl flex-col gap-6">
       <clg-page-header eyebrowKey="scheduler.eyebrow" titleKey="scheduler.schedule.title" />

@@ -215,10 +215,12 @@ describe('DayView', () => {
     expect(all('appointment').length).toBe(0);
   });
 
-  it('is read-only: free slots are text', async () => {
+  it('free slots and appointments are text, not controls', async () => {
     await open();
     expect(textsOf('free', column('adel'))[0]).toBe('09:00–09:45 free en');
-    expect(root.querySelectorAll('button, a, input').length).toBe(0);
+    for (const item of all('day-column')) {
+      expect(item.querySelectorAll('button, a, input').length).toBe(0);
+    }
   });
 
   it('every grey area has its reason as text', async () => {

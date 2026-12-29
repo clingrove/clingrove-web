@@ -6,13 +6,13 @@ import { Observable } from 'rxjs';
 import { SchedulerApi } from './scheduler-api';
 import {
   Absence,
-  AbsenceRequest,
   AppointmentSearchRequest,
   AppointmentSearchResult,
   CenterConfig,
   ClosedDate,
   DoctorHours,
   LocalDate,
+  Rebooking,
   Schedule,
 } from './scheduler.models';
 
@@ -81,12 +81,22 @@ export class HttpSchedulerApi extends SchedulerApi {
     );
   }
 
-  override addAbsence(absence: AbsenceRequest): Observable<Absence> {
-    return this.http.post<Absence>(url('absences'), absence, { context: quiet() });
+  override addAbsence({ doctorId, centerId, date }: Absence): Observable<Absence> {
+    return this.http.post<Absence>(
+      url('doctors', doctorId, 'centers', centerId, 'absences'),
+      { date },
+      { context: quiet() },
+    );
   }
 
-  override removeAbsence(absenceId: string): Observable<void> {
-    return this.http.delete<void>(url('absences', absenceId), { context: quiet() });
+  override removeAbsence({ doctorId, centerId, date }: Absence): Observable<void> {
+    return this.http.delete<void>(url('doctors', doctorId, 'centers', centerId, 'absences', date), {
+      context: quiet(),
+    });
+  }
+
+  override rebooking(centerId: string): Observable<Rebooking> {
+    return this.http.get<Rebooking>(url('centers', centerId, 'rebooking'));
   }
 
   override schedule(centerId: string, from: LocalDate, to: LocalDate): Observable<Schedule> {

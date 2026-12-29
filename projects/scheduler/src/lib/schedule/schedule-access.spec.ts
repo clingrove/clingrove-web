@@ -17,7 +17,8 @@ import { ScheduleView } from './schedule-range';
 
 /** A Sunday, on which sara, karim and laila have appointments. */
 const DATE = '2026-03-01';
-const EVERYONE = ['sara', 'hany', 'karim', 'laila', 'mona'];
+/** With tamer, who left but has an appointment to rebook. */
+const EVERYONE = ['sara', 'hany', 'karim', 'laila', 'mona', 'tamer'];
 const CENTERS: SchedulerCenter[] = [
   { id: 'maadi', nameAr: 'المعادي', nameEn: 'Maadi' },
   { id: 'dokki', nameAr: 'الدقي', nameEn: 'Dokki' },

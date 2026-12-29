@@ -19,6 +19,9 @@ export class ScheduleAccess {
     this.roles().some((role) => role === 'RECEPTIONIST' || role === 'ORG_ADMIN'),
   );
 
+  /** Marking a doctor absent, and seeing what has to be rebooked in the center. */
+  readonly managesAbsences = this.choosesDoctors;
+
   /** Searching patients' appointments is for the desk only; the server refuses anyone else. */
   readonly findsAppointments = computed(() => this.roles().includes('RECEPTIONIST'));
 

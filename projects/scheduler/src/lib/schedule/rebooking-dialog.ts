@@ -1,0 +1,71 @@
+import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { LanguageService } from '@clingrove/i18n';
+import { ClgDialog, localName } from '@clingrove/ui';
+import { TranslocoPipe } from '@jsverse/transloco';
+
+import { dateLabel } from '../configuration/closed-dates';
+import { rangeText } from '../configuration/week-hours';
+import { RebookingAppointment } from '../data/scheduler.models';
+
+/** The appointments of a center that need rebooking. Closes with the chosen one, or with nothing. */
+@Component({
+  selector: 'clg-rebooking-dialog',
+  imports: [ClgDialog, TranslocoPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <clg-dialog titleKey="scheduler.schedule.rebooking.title">
+      <ul
+        class="flex max-h-[60vh] flex-col divide-y divide-ink-200 overflow-y-auto rounded-md border border-ink-200"
+      >
+        @for (item of items(); track item.appointment.id) {
+          <li>
+            <button
+              type="button"
+              class="flex w-full flex-col gap-1 px-3 py-2 text-start text-sm text-ink-700 hover:bg-ink-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700"
+              data-testid="rebooking-item"
+              (click)="ref.close(item.appointment)"
+            >
+              <span class="font-semibold text-ink-900" data-testid="rebooking-patient">{{
+                item.patient
+              }}</span>
+              <span class="flex flex-wrap gap-x-2">
+                <span data-testid="rebooking-date">{{ item.date }}</span>
+                <span class="tabular-nums" data-testid="rebooking-time">{{ item.time }}</span>
+              </span>
+              <span class="flex flex-wrap gap-x-2">
+                <span data-testid="rebooking-doctor">{{ item.doctor }}</span>
+                <span aria-hidden="true">·</span>
+                <span data-testid="rebooking-reason">{{
+                  'scheduler.schedule.rebooking.reason.' + item.appointment.reason | transloco
+                }}</span>
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    </clg-dialog>
+  `,
+})
+export class RebookingDialog {
+  protected readonly ref = inject<DialogRef<RebookingAppointment, RebookingDialog>>(DialogRef);
+  private readonly appointments = inject<readonly RebookingAppointment[]>(DIALOG_DATA);
+  private readonly language = inject(LanguageService);
+
+  protected readonly items = computed(() => {
+    const language = this.language.language();
+    return this.appointments.map((appointment) => ({
+      appointment,
+      patient: localName(
+        { nameAr: appointment.patientNameAr, nameEn: appointment.patientNameEn },
+        language,
+      ),
+      doctor: localName(
+        { nameAr: appointment.doctorNameAr, nameEn: appointment.doctorNameEn },
+        language,
+      ),
+      date: dateLabel(appointment.date, language),
+      time: rangeText({ from: appointment.start, to: appointment.end }),
+    }));
+  });
+}

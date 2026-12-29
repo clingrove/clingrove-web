@@ -89,6 +89,32 @@
         "mobile": "Mobile ending in {{digits}}",
         "needsRebooking": "Needs rebooking"
       },
+      "absence": {
+        "menu": "Options for {{doctor}}",
+        "rejected": "The absence could not be saved. Check that the date is today or later.",
+        "mark": {
+          "action": "Mark absent",
+          "title": "Mark the doctor absent?",
+          "message": "{{doctor}} will be absent on {{date}} at {{center}}. Appointments affected: {{count}}. They stay booked and are marked \"Needs rebooking\".",
+          "done": "The doctor is marked absent."
+        },
+        "remove": {
+          "action": "Remove absence",
+          "title": "Remove the absence?",
+          "message": "{{doctor}} will be working again on {{date}} at {{center}}. Appointments affected: {{count}}. They no longer need rebooking.",
+          "done": "The absence is removed."
+        }
+      },
+      "rebooking": {
+        "badge": "Needs rebooking",
+        "status": "{{status}}, Needs rebooking",
+        "count": "Needs rebooking: {{count}}",
+        "title": "Appointments that need rebooking",
+        "reason": {
+          "ABSENT": "Doctor absent",
+          "INACTIVE": "Doctor no longer at this center"
+        }
+      },
       "dayView": {
         "label": "Day schedule",
         "time": "Time",
@@ -103,6 +129,7 @@
           "OFF": "Off",
           "CENTER_CLOSED": "Center closed",
           "ABSENT": "Absent",
+          "INACTIVE": "No longer at this center",
           "HOURS_NOT_SET": "Hours not set",
           "OUTSIDE_HOURS": "Outside working hours",
           "BREAK": "Break"

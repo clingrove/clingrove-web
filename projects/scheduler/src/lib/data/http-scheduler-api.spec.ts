@@ -77,7 +77,7 @@ describe('HttpSchedulerApi', () => {
   });
 
   it('adds and removes closed dates and absences', () => {
-    const absence = { doctorId: 'd1', from: '2026-12-29', to: '2026-12-30' };
+    const absence = { doctorId: 'd1', centerId: 'c1', date: '2026-12-29' };
     const write = (call: string, body: unknown = null) => ({
       call,
       body,
@@ -90,8 +90,21 @@ describe('HttpSchedulerApi', () => {
     expect(sent(api.removeClosedDate('c1', '2027-01-07'))).toEqual(
       write('DELETE centers/c1/closed-dates/2027-01-07'),
     );
-    expect(sent(api.addAbsence(absence))).toEqual(write('POST absences', absence));
-    expect(sent(api.removeAbsence('x1'))).toEqual(write('DELETE absences/x1'));
+    expect(sent(api.addAbsence(absence))).toEqual(
+      write('POST doctors/d1/centers/c1/absences', { date: '2026-12-29' }),
+    );
+    expect(sent(api.removeAbsence(absence))).toEqual(
+      write('DELETE doctors/d1/centers/c1/absences/2026-12-29'),
+    );
+  });
+
+  it('reads what needs rebooking in a center', () => {
+    expect(sent(api.rebooking('c1'))).toEqual({
+      call: 'GET centers/c1/rebooking',
+      body: null,
+      ifMatch: null,
+      quiet: false,
+    });
   });
 
   it('searches in the body: no name or mobile in the URL', () => {
