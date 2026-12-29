@@ -12,7 +12,9 @@ export const SCHEDULER_API_PROVIDERS: Provider[] = [
     provide: SchedulerApi,
     useFactory: () => {
       const auth = inject(AuthService);
-      const fakeScheduler = new FakeSchedulerApi({ viewer: () => ({ roles: auth.roles() }) });
+      const fakeScheduler = new FakeSchedulerApi({
+        viewer: () => ({ roles: auth.roles(), centerIds: auth.centerIds() }),
+      });
       Object.assign(globalThis, { fakeScheduler });
       return fakeScheduler;
     },

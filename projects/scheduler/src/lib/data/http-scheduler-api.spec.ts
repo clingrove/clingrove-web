@@ -95,7 +95,7 @@ describe('HttpSchedulerApi', () => {
   });
 
   it('searches in the body: no name or mobile in the URL', () => {
-    const request = { centerId: 'c1', query: '01900000101' };
+    const request = { mobile: '01900000101' };
     expect(sent(api.searchAppointments(request))).toEqual({
       call: 'POST appointments/search',
       body: request,

@@ -28,6 +28,11 @@ never opens; when that fails it shows all seven days. `month-view.ts` is over `m
 counts per specialty or doctor, never names. Specialty colors are the `specialty-1` … `-8`
 tokens of the `@clingrove/ui` theme.
 
+"Find appointment" (`find-appointment-dialog.ts`, receptionists only) searches upcoming appointments by
+mobile or name in the user's own centers; the server decides that scope. Search values go in the POST
+body only and, like the results, live in the dialog: never in a URL, a log or storage. Choosing a
+result calls `ScheduleStore.openAppointment`, and `day-view.ts` scrolls to it and focuses it.
+
 The configuration page's cards share `week-editor.ts` (day rows and periods), `slot-picker.ts` and
 `save-bar.ts` (409, 412, unsaved changes). Doctor hours are checked against the saved center hours
 and the doctor's hours in the other centers of `SCHEDULER_CENTERS`.
@@ -39,7 +44,8 @@ relative to today, reset by a page reload. Production builds must not contain it
 `npm run check:bundle` (also in CI) checks that after `npm run build`.
 
 - Roles come from the signed-in user. A doctor is taken for `sara`. An Org Admin gets counts and
-  `busyPeriods`, never `appointments`.
+  `busyPeriods`, never `appointments`. The appointment search is for a receptionist, in the centers of
+  their token.
 - Any center id gets the example data; `fake-center-empty` has no hours set.
 - Doctors: `sara` split shifts; `karim` center default slot, a remainder, a slot ending at 24:00;
   `laila` fully booked; `hany` absent with an appointment to rebook; `mona` hours not set;

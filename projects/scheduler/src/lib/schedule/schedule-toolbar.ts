@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LanguageService } from '@clingrove/i18n';
 import {
   ClgButton,
   ClgCheckChip,
+  ClgDialogService,
   ClgMultiSelect,
   ClgMultiSelectGroup,
   ClgSelect,
@@ -11,6 +12,7 @@ import {
 } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
+import { openFindAppointment } from './find-appointment-dialog';
 import { ScheduleAccess } from './schedule-access';
 import { GROUP_BY } from './schedule-preferences';
 import { SCHEDULE_VIEWS, rangeTitle } from './schedule-range';
@@ -23,6 +25,19 @@ import { ScheduleStore } from './schedule.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   template: `
+    @if (access.findsAppointments()) {
+      <div class="flex justify-end">
+        <button
+          clgButton
+          type="button"
+          aria-haspopup="dialog"
+          data-testid="find-appointment"
+          (click)="find()"
+        >
+          {{ 'scheduler.schedule.find.action' | transloco }}
+        </button>
+      </div>
+    }
     @if (access.picksCenter(centers().length)) {
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <clg-select
@@ -131,6 +146,8 @@ export class ScheduleToolbar {
   protected readonly store = inject(ScheduleStore);
   protected readonly access = inject(ScheduleAccess);
   private readonly language = inject(LanguageService);
+  private readonly dialogs = inject(ClgDialogService);
+  private readonly injector = inject(Injector);
 
   protected readonly views = SCHEDULE_VIEWS;
   protected readonly groupings = GROUP_BY.map((value) => ({
@@ -152,6 +169,16 @@ export class ScheduleToolbar {
   protected readonly title = computed(() =>
     rangeTitle(this.store.view(), this.store.range(), this.language.language()),
   );
+
+  protected find(): void {
+    openFindAppointment(this.dialogs, this.injector, {
+      centers: this.store.centers() ?? [],
+    }).closed.subscribe((appointment) => {
+      if (appointment) {
+        this.store.openAppointment(appointment);
+      }
+    });
+  }
 
   private option(item: { id: string; nameAr: string; nameEn: string }) {
     return { value: item.id, label: localName(item, this.language.language()) };
