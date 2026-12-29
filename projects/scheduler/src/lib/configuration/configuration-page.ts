@@ -25,8 +25,9 @@ import { Observable, of } from 'rxjs';
 
 import { SCHEDULER_CENTERS, SchedulerCenter } from '../data/scheduler-centers';
 import { CenterSettingsCard } from './center-settings-card';
+import { ClosedDatesCard } from './closed-dates-card';
 
-/** Scheduling configuration: choose a center, then edit its settings. */
+/** Scheduling configuration: choose a center, then edit its settings and closed dates. */
 @Component({
   selector: 'clg-scheduler-configuration-page',
   imports: [
@@ -37,6 +38,7 @@ import { CenterSettingsCard } from './center-settings-card';
     ClgPageHeader,
     ClgProgressBar,
     ClgSelect,
+    ClosedDatesCard,
     ReactiveFormsModule,
     TranslocoPipe,
   ],
@@ -64,6 +66,7 @@ import { CenterSettingsCard } from './center-settings-card';
         } @else {
           @if (centerId(); as id) {
             <clg-center-settings-card [centerId]="id" />
+            <clg-closed-dates-card [centerId]="id" [centers]="list" />
           } @else {
             <clg-empty-state
               data-testid="choose-center"
