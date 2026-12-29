@@ -4,7 +4,9 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { LanguageService } from '@clingrove/i18n';
 import { TranslocoTestingModule } from '@jsverse/transloco';
+import { of } from 'rxjs';
 
+import { SCHEDULER_CENTERS } from './data/scheduler-centers';
 import { SCHEDULER_ROUTES } from './scheduler.routes';
 
 // The real texts belong to the app; its own spec checks them.
@@ -31,7 +33,11 @@ describe('SCHEDULER_ROUTES', () => {
           preloadLangs: true,
         }),
       ],
-      providers: [provideZonelessChangeDetection(), provideRouter(SCHEDULER_ROUTES)],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter(SCHEDULER_ROUTES),
+        { provide: SCHEDULER_CENTERS, useValue: of([]) },
+      ],
     });
     harness = await RouterTestingHarness.create();
   });
