@@ -74,7 +74,26 @@
         "title": "No doctors selected",
         "message": "Select at least one specialty and one doctor to see the schedule."
       },
-      "placeholder": "The calendar will show here."
+      "placeholder": "The calendar will show here.",
+      "dayView": {
+        "label": "Day schedule",
+        "time": "Time",
+        "slot": "Slot length: {{minutes}} min",
+        "free": "Free",
+        "card": "{{patient}}, {{time}}, {{doctor}}, {{status}}",
+        "status": {
+          "BOOKED": "Booked",
+          "ARRIVED": "Arrived"
+        },
+        "grey": {
+          "OFF": "Off",
+          "CENTER_CLOSED": "Center closed",
+          "ABSENT": "Absent",
+          "HOURS_NOT_SET": "Hours not set",
+          "OUTSIDE_HOURS": "Outside working hours",
+          "BREAK": "Break"
+        }
+      }
     },
     "configuration": {
       "title": "Scheduling configuration",
