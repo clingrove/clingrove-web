@@ -22,15 +22,15 @@ let nextId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <div class="flex flex-col gap-1">
-      <label class="text-sm font-medium text-ink-700" [for]="id">
+    <div class="grid gap-1 sm:grid-cols-[auto_9rem] sm:items-center sm:gap-x-2">
+      <label class="text-sm text-ink-600" [for]="id">
         {{ labelKey() | transloco }}
       </label>
       <input
         #box
         type="time"
         dir="ltr"
-        class="min-h-11 w-full rounded-md border bg-surface px-3 py-2 text-base text-ink-900 focus-visible:outline-2 focus-visible:outline-forest-700 md:min-h-0 md:text-sm"
+        class="min-h-11 w-full min-w-0 scroll-mt-24 scroll-mb-32 rounded-md border bg-surface px-3 py-2 text-base text-ink-900 tabular-nums transition-colors hover:border-forest-400 focus-visible:outline-2 focus-visible:outline-forest-700 max-sm:px-2 md:min-h-10 md:text-sm"
         [class.border-danger-600]="error()"
         [class.border-ink-400]="!error()"
         [id]="id"
@@ -39,12 +39,16 @@ let nextId = 0;
         (input)="value.set(box.value)"
       />
       @if (hintKey(); as hint) {
-        <p class="text-sm text-ink-600" data-testid="time-hint" [id]="id + '-hint'">
+        <p class="text-xs text-ink-600 sm:col-start-2" data-testid="time-hint" [id]="id + '-hint'">
           {{ hint | transloco }}
         </p>
       }
       @if (error(); as message) {
-        <p class="text-sm text-danger-700" data-testid="time-error" [id]="id + '-error'">
+        <p
+          class="text-sm text-danger-700 sm:col-start-2"
+          data-testid="time-error"
+          [id]="id + '-error'"
+        >
           {{ message }}
         </p>
       }
