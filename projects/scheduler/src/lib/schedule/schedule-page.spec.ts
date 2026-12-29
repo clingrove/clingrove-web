@@ -177,9 +177,9 @@ describe('SchedulePage', () => {
     expect(all('week-row')[0].dataset['date']).toBe('2026-02-28');
     await view('month');
     expect(all('week-view').length).toBe(0);
-    expect(all('calendar-placeholder').length).toBe(1);
+    expect(all('month-view').length).toBe(1);
     await view('day');
-    expect(all('calendar-placeholder').length).toBe(0);
+    expect(all('month-view').length).toBe(0);
     expect(textsOf('column-heading')).toEqual([jasmine.stringMatching(/^Sunday,? 1 March 2026$/)]);
     await choose('group-by', 'doctor');
     expect(all('column-heading').length).toBe(0);

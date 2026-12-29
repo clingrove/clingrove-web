@@ -74,7 +74,6 @@
         "title": "No doctors selected",
         "message": "Select at least one specialty and one doctor to see the schedule."
       },
-      "placeholder": "The calendar will show here.",
       "dayView": {
         "label": "Day schedule",
         "time": "Time",
@@ -104,6 +103,15 @@
           "open": "{{doctor}}, {{date}}, Booked: {{booked}}, Free: {{free}}",
           "past": "{{doctor}}, {{date}}, Booked: {{booked}}",
           "grey": "{{doctor}}, {{date}}, {{reason}}, Booked: {{booked}}"
+        }
+      },
+      "monthView": {
+        "label": "Month schedule",
+        "closed": "Closed",
+        "more": "+{{count}} more",
+        "day": {
+          "open": "{{date}}, Booked: {{total}}",
+          "closed": "{{date}}, Closed, Booked: {{total}}"
         }
       }
     },

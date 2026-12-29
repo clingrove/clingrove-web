@@ -2,23 +2,23 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ClgAlert, ClgButton, ClgEmptyState, ClgPageHeader, ClgProgressBar } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import { CalendarPlaceholder } from './calendar-placeholder';
 import { DayView } from './day-view';
+import { MonthView } from './month-view';
 import { ScheduleToolbar } from './schedule-toolbar';
 import { ScheduleStore } from './schedule.store';
 import { WeekView } from './week-view';
 
-/** The schedule of one center: the toolbar and the calendar. The month is a placeholder for now. */
+/** The schedule of one center: the toolbar and the calendar by day, week or month. */
 @Component({
   selector: 'clg-schedule-page',
   imports: [
-    CalendarPlaceholder,
     ClgAlert,
     ClgButton,
     ClgEmptyState,
     ClgPageHeader,
     ClgProgressBar,
     DayView,
+    MonthView,
     ScheduleToolbar,
     TranslocoPipe,
     WeekView,
@@ -69,7 +69,7 @@ import { WeekView } from './week-view';
               } @else if (store.view() === 'week') {
                 <clg-week-view />
               } @else {
-                <clg-calendar-placeholder />
+                <clg-month-view />
               }
             }
           }

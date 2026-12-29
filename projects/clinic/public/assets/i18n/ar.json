@@ -74,7 +74,6 @@
         "title": "لم يتم اختيار أطباء",
         "message": "اختر تخصصًا واحدًا وطبيبًا واحدًا على الأقل لعرض الجدول."
       },
-      "placeholder": "سيظهر التقويم هنا.",
       "dayView": {
         "label": "جدول اليوم",
         "time": "الوقت",
@@ -104,6 +103,15 @@
           "open": "{{doctor}}، {{date}}، محجوز: {{booked}}، متاح: {{free}}",
           "past": "{{doctor}}، {{date}}، محجوز: {{booked}}",
           "grey": "{{doctor}}، {{date}}، {{reason}}، محجوز: {{booked}}"
+        }
+      },
+      "monthView": {
+        "label": "جدول الشهر",
+        "closed": "مغلق",
+        "more": "+{{count}} أخرى",
+        "day": {
+          "open": "{{date}}، محجوز: {{total}}",
+          "closed": "{{date}}، مغلق، محجوز: {{total}}"
         }
       }
     },
