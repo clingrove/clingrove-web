@@ -38,7 +38,10 @@ export abstract class SchedulerApi {
   /** Both dates included. What each day holds depends on the user's roles (see DoctorDay). */
   abstract schedule(centerId: string, from: LocalDate, to: LocalDate): Observable<Schedule>;
 
-  /** A POST, so the patient's name or mobile never gets into a URL. */
+  /**
+   * Upcoming appointments, soonest first, for a receptionist only. The server limits them to the
+   * user's own centers. A POST, so the patient's name or mobile never gets into a URL.
+   */
   abstract searchAppointments(
     request: AppointmentSearchRequest,
   ): Observable<AppointmentSearchResult[]>;

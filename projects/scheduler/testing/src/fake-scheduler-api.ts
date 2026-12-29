@@ -40,6 +40,8 @@ export interface FakeViewer {
   roles: readonly string[];
   /** The doctor this user is; sara when left out. */
   doctorId?: string;
+  /** The user's own centers, which the appointment search is limited to; none when left out. */
+  centerIds?: readonly string[];
 }
 
 export interface FakeSchedulerOptions {
@@ -194,28 +196,28 @@ export class FakeSchedulerApi extends SchedulerApi {
     request: AppointmentSearchRequest,
   ): Observable<AppointmentSearchResult[]> {
     return this.answer(() => {
-      const access = this.access();
-      if (!access.seesAnyNames) {
+      const { roles, centerIds = [] } = this.options.viewer();
+      if (!roles.includes('RECEPTIONIST')) {
         throw problem(403, 'common.forbidden');
       }
-      const query = request.query.trim().toLowerCase();
-      if (!query) {
-        return [];
-      }
-      return this.center(request.centerId)
-        .appointments.filter(
-          (item) =>
-            access.seesNames(item.doctorId) &&
-            (item.patientNameAr.includes(query) ||
-              item.patientNameEn.toLowerCase().includes(query) ||
-              item.mobile === query),
+      return centerIds
+        .flatMap((centerId) =>
+          this.center(centerId)
+            .appointments.filter((item) => item.date >= this.today && matches(item, request))
+            .map((item) => {
+              const doctor = FAKE_DOCTORS.find(({ id }) => id === item.doctorId)!;
+              return {
+                ...this.toAppointment(item),
+                centerId,
+                doctorId: doctor.id,
+                doctorNameAr: doctor.nameAr,
+                doctorNameEn: doctor.nameEn,
+                date: item.date,
+                mobileLast3: item.mobile.slice(-3),
+              };
+            }),
         )
-        .map((item) => ({
-          ...this.toAppointment(item),
-          doctorId: item.doctorId,
-          date: item.date,
-          mobileLast3: item.mobile.slice(-3),
-        }));
+        .sort((a, b) => `${a.date} ${a.start}`.localeCompare(`${b.date} ${b.start}`));
     });
   }
 
@@ -259,7 +261,6 @@ export class FakeSchedulerApi extends SchedulerApi {
     return {
       seesDoctor: (id: string) => receptionist || orgAdmin || id === doctorId,
       seesNames: (id: string) => receptionist || (doctor && id === doctorId),
-      seesAnyNames: receptionist || doctor,
     };
   }
 
@@ -352,6 +353,15 @@ function hoursOf(center: FakeCenter, doctorId: string): DoctorHours {
     throw notFound();
   }
   return hours;
+}
+
+function matches(item: FakeAppointment, request: AppointmentSearchRequest): boolean {
+  if ('mobile' in request) {
+    return item.mobile.includes(request.mobile);
+  }
+  return 'nameAr' in request
+    ? item.patientNameAr.includes(request.nameAr)
+    : item.patientNameEn.toLowerCase().includes(request.nameEn.toLowerCase());
 }
 
 function timeOf(item: FakeAppointment): Period {

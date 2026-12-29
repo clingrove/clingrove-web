@@ -8,6 +8,7 @@ import { SchedulerApi } from '../data/scheduler-api';
 import { SCHEDULER_CENTERS, SchedulerCenter } from '../data/scheduler-centers';
 import { SCHEDULER_USER_ID } from '../data/scheduler-user';
 import {
+  AppointmentSearchResult,
   LocalDate,
   Schedule,
   ScheduleDoctor,
@@ -28,6 +29,14 @@ export type ColumnGroup =
 interface SpecialtyDoctors {
   specialty: ScheduleSpecialty;
   doctors: ScheduleDoctor[];
+}
+
+/** The appointment chosen in the search: IDs only. */
+interface FoundAppointment {
+  id: string;
+  doctorId: string;
+  /** Not shown yet: its day is still to be loaded, scrolled to and focused. */
+  pending: boolean;
 }
 
 interface ScheduleQuery extends DateRange {
@@ -66,6 +75,7 @@ export class ScheduleStore {
   private readonly _loading = signal(false);
   private readonly _failed = signal(false);
   private readonly attempt = signal(0);
+  private readonly found = signal<FoundAppointment | null>(null);
 
   /** null until they are read. */
   readonly centers = this._centers.asReadonly();
@@ -82,6 +92,14 @@ export class ScheduleStore {
   readonly centerDays = this._centerDays.asReadonly();
   readonly loading = this._loading.asReadonly();
   readonly failed = this._failed.asReadonly();
+
+  /** The appointment to highlight in the day view. */
+  readonly foundId = computed(() => this.found()?.id ?? null);
+  /** The same, once its day is loaded and until the day view has moved to it. */
+  readonly arrivingId = computed(() => {
+    const found = this.found();
+    return found?.pending && !this._loading() && !this._failed() ? found.id : null;
+  });
 
   readonly range = computed(() => rangeOf(this._view(), this._date()));
   private readonly query = computed<ScheduleQuery | null>(
@@ -238,24 +256,78 @@ export class ScheduleStore {
 
   /** One day, week or month forward (1) or back (-1). */
   move(step: 1 | -1): void {
+    this.found.set(null);
     this._date.update((date) => stepDate(this._view(), date, step));
   }
 
   goToToday(): void {
+    this.found.set(null);
     this._date.set(this.today());
   }
 
   /** The day view of a date; the center, the grouping and both lists stay. */
   openDay(date: LocalDate): void {
+    this.found.set(null);
     this._date.set(date);
     this.setView('day');
+  }
+
+  /** The day view at an appointment from the search, which may be in another center. */
+  openAppointment({ id, centerId, doctorId, date }: AppointmentSearchResult): void {
+    if (centerId !== this._centerId()) {
+      this.showCenter(centerId);
+    }
+    this.openDay(date);
+    this.found.set({ id, doctorId, pending: true });
+    // Read again even when the day is there: the appointment may be newer than it.
+    this._loading.set(true);
+    this.retry();
+  }
+
+  /** The day view has moved to the appointment; it stays highlighted. */
+  arrived(): void {
+    this.found.update((found) => found && { ...found, pending: false });
   }
 
   retry(): void {
     this.attempt.update((attempt) => attempt + 1);
   }
 
+  /** Adds the doctor, and only them, to what the lists show. */
+  private reveal(doctorId: string): void {
+    const doctors = this.selectedDoctorIds();
+    const all = this.specialties() ?? [];
+    const own = all.find((item) => item.doctors.some((doctor) => doctor.id === doctorId));
+    if (!own || doctors.includes(doctorId)) {
+      return;
+    }
+    this.specialtyChoice.set(
+      toSelection(
+        [...this.selectedSpecialtyIds(), own.specialty.id],
+        all.map(({ specialty }) => specialty.id),
+      ),
+    );
+    this.setDoctors([...doctors, doctorId]);
+  }
+
+  /** Shows the doctor of a chosen appointment, or drops it when it is no longer on that day. */
+  private settleFound(schedule: Schedule): void {
+    const found = this.found();
+    if (!found?.pending) {
+      return;
+    }
+    this.reveal(found.doctorId);
+    const there = schedule.days.some(
+      (day) =>
+        day.doctorId === found.doctorId && day.appointments?.some((item) => item.id === found.id),
+    );
+    if (!there || !this.selectedDoctorIds().includes(found.doctorId)) {
+      this.found.set(null);
+    }
+  }
+
   private showCenter(centerId: string): void {
+    this.found.set(null);
     this._centerId.set(centerId);
     this.specialtyChoice.set(null);
     this.doctorChoice.set(null);
@@ -280,6 +352,7 @@ export class ScheduleStore {
       next: ([schedule, days]) => {
         this._centerDays.set(days);
         this.loaded.set({ ...schedule, centerId, from, to });
+        this.settleFound(schedule);
         this._loading.set(false);
       },
       error: () => {

@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
+  AppointmentSearchRequest,
   DoctorDay,
   Schedule,
   addDays,
@@ -156,18 +157,31 @@ describe('FakeSchedulerApi', () => {
 
     const twoWeeksCall = (api: FakeSchedulerApi) => api.schedule(CENTER, TODAY, TODAY);
 
-    it('search follows the same rules and gives the last three digits only', async () => {
-      const search = (roles: string[], query: string) =>
-        create(roles).searchAppointments({ centerId: CENTER, query });
-      const found = await get(search(['RECEPTIONIST'], '01900000101'));
-      expect(found.map((item) => [item.id, item.mobileLast3])).toEqual([['a1', '101']]);
+    it('search: a receptionist, upcoming, own centers, the last three digits only', async () => {
+      const search = (request: AppointmentSearchRequest, roles = ['RECEPTIONIST']) =>
+        new FakeSchedulerApi({
+          viewer: () => ({ roles, centerIds: [CENTER, 'c2'] }),
+          delayMs: 0,
+          today: TODAY,
+        }).searchAppointments(request);
+      const found = await get(search({ mobile: '01900000101' }));
+      expect(found.map((item) => [item.centerId, item.id, item.mobileLast3])).toEqual([
+        [CENTER, 'a1', '101'],
+        ['c2', 'a1', '101'],
+      ]);
       expect(JSON.stringify(found)).not.toContain('01900000');
 
-      const all = await get(search(['RECEPTIONIST'], 'omar'));
-      const own = await get(search(['DOCTOR', 'ORG_ADMIN'], 'omar'));
-      expect(all.length).toBeGreaterThan(own.length);
-      expect(own.every((item) => item.doctorId === 'sara')).toBeTrue();
-      expect((await errorOf(search(['ORG_ADMIN'], 'omar'))).status).toBe(403);
+      expect((await get(search({ nameAr: 'عمر' }))).length).toBeGreaterThan(0);
+      // One of the two bookings of this patient is in the past.
+      const upcoming = await get(search({ nameEn: 'ziad' }));
+      expect(upcoming.map((item) => item.id)).toEqual(['a11', 'a11']);
+
+      expect(await get(create(['RECEPTIONIST']).searchAppointments({ nameEn: 'omar' }))).toEqual(
+        [],
+      );
+      for (const role of ['DOCTOR', 'ORG_ADMIN']) {
+        expect((await errorOf(search({ nameEn: 'omar' }, [role]))).status).toBe(403);
+      }
     });
   });
 

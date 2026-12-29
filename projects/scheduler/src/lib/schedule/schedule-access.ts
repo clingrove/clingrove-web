@@ -19,6 +19,9 @@ export class ScheduleAccess {
     this.roles().some((role) => role === 'RECEPTIONIST' || role === 'ORG_ADMIN'),
   );
 
+  /** Searching patients' appointments is for the desk only; the server refuses anyone else. */
+  readonly findsAppointments = computed(() => this.roles().includes('RECEPTIONIST'));
+
   /** A doctor picks a center only when there is more than one. */
   picksCenter(centers: number): boolean {
     return this.choosesDoctors() || centers > 1;

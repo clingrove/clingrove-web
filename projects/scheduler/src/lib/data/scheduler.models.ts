@@ -100,14 +100,16 @@ export interface Schedule {
   days: DoctorDay[];
 }
 
-/** Sent in a POST body only: the query is a patient's name or mobile. */
-export interface AppointmentSearchRequest {
-  centerId: string;
-  query: string;
-}
+/** Sent in a POST body only. Exactly one key, as in the patient search; each may be a part. */
+export type AppointmentSearchRequest = { mobile: string } | { nameAr: string } | { nameEn: string };
 
+/** An upcoming appointment in one of the user's centers. */
 export interface AppointmentSearchResult extends ScheduleAppointment {
+  centerId: string;
   doctorId: string;
+  /** With the names: the doctor may be of a center whose schedule is not loaded. */
+  doctorNameAr: string;
+  doctorNameEn: string;
   date: LocalDate;
   /** The last three digits; the full mobile is never sent. */
   mobileLast3: string;

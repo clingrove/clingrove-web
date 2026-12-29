@@ -74,6 +74,21 @@
         "title": "No doctors selected",
         "message": "Select at least one specialty and one doctor to see the schedule."
       },
+      "find": {
+        "action": "Find appointment",
+        "title": "Find a patient's appointment",
+        "label": "Mobile or patient name",
+        "hint": "Enter at least 3 digits or letters. Upcoming appointments in your centers only.",
+        "loading": "Searching…",
+        "count": "Appointments found: {{count}}",
+        "failed": "The search did not work. Try again.",
+        "empty": {
+          "title": "No upcoming appointments found",
+          "message": "Check the mobile or the spelling of the name."
+        },
+        "mobile": "Mobile ending in {{digits}}",
+        "needsRebooking": "Needs rebooking"
+      },
       "dayView": {
         "label": "Day schedule",
         "time": "Time",

@@ -27,6 +27,7 @@ import {
   ClgTable,
   ClgTableColumn,
   FormErrorsService,
+  nameSearchKey,
   toNationalPhone,
 } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -72,9 +73,6 @@ export const STATUS_TONES: Readonly<Record<PatientStatus, ClgBadgeTone>> = {
   INACTIVE: 'neutral',
 };
 
-/** Any Arabic letter (not digits or punctuation): the name is searched as nameAr. */
-const ARABIC_LETTER = /(?=\p{Script=Arabic})\p{L}/u;
-
 /** Arabic-Indic digits typed on an Arabic keyboard become ASCII; spaces are dropped. */
 function digits(value: string): string {
   return value.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/\s+/g, '');
@@ -105,13 +103,10 @@ export function searchRequest(
     }
     case 'name': {
       // Arabic letters: nameAr; otherwise (Latin): nameEn. dateOfBirth stays optional for both.
-      const name = values.name.trim().replace(/\s+/g, ' ');
-      if (!name) {
+      const key = nameSearchKey(values.name);
+      if (!key) {
         return null;
       }
-      const key: PatientSearchRequest = ARABIC_LETTER.test(name)
-        ? { nameAr: name }
-        : { nameEn: name };
       return values.dateOfBirth ? { ...key, dateOfBirth: values.dateOfBirth } : key;
     }
   }

@@ -48,6 +48,7 @@ export interface BusyBlock extends BlockBase {
 
 export interface AppointmentBlock extends BlockBase {
   kind: 'appointment';
+  appointmentId: string;
   time: string;
   patient: string;
   status: AppointmentStatus;
@@ -145,6 +146,7 @@ function blocksOf(day: DoctorDay, axis: DayAxis, language: Language): DayBlock[]
       kind: 'appointment',
       ...placed('appointment', { from: item.start, to: item.end }),
       id: `appointment-${item.id}`,
+      appointmentId: item.id,
       patient: localName({ nameAr: item.patientNameAr, nameEn: item.patientNameEn }, language),
       status: item.status,
     })),

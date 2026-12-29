@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  inject,
+} from '@angular/core';
 import { LanguageService } from '@clingrove/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -59,10 +66,14 @@ const REM_PER_MINUTE = 0.125;
             >
               <ul [attr.aria-labelledby]="frame.labelledBy(i)">
                 @for (block of column.blocks; track block.id) {
+                  @let found =
+                    block.kind === 'appointment' && block.appointmentId === store.foundId();
                   <li
                     class="absolute inset-x-0"
                     [attr.data-testid]="block.kind"
                     [class.z-10]="block.kind === 'appointment' || block.kind === 'busy'"
+                    [attr.tabindex]="found ? -1 : null"
+                    [attr.aria-current]="found ? 'true' : null"
                     [style.top.rem]="rem(block.start - grid.axis.start)"
                     [style.height.rem]="rem(block.end - block.start)"
                   >
@@ -114,6 +125,9 @@ const REM_PER_MINUTE = 0.125;
                             class="h-full overflow-hidden rounded-sm border border-s-4 px-1.5 text-xs leading-4"
                             aria-hidden="true"
                             data-testid="card"
+                            [class.ring-2]="found"
+                            [class.ring-inset]="found"
+                            [class.ring-forest-700]="found"
                             [class]="
                               color(column.specialtyIndex).heading +
                               ' ' +
@@ -175,6 +189,7 @@ const REM_PER_MINUTE = 0.125;
 export class DayView {
   protected readonly store = inject(ScheduleStore);
   private readonly language = inject(LanguageService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly grid = computed(() => {
     const schedule = this.store.schedule();
@@ -182,6 +197,18 @@ export class DayView {
   });
 
   protected readonly color = specialtyColor;
+
+  constructor() {
+    // An appointment from the search: once its day is on the page, go to it.
+    afterRenderEffect(() => {
+      if (this.store.arrivingId() && this.grid()) {
+        const item = this.host.nativeElement.querySelector<HTMLElement>('li[aria-current]');
+        item?.scrollIntoView({ block: 'center', inline: 'center' });
+        item?.focus({ preventScroll: true });
+        this.store.arrived();
+      }
+    });
+  }
 
   protected rem(minutes: number): number {
     return minutes * REM_PER_MINUTE;
