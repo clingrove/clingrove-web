@@ -44,21 +44,32 @@ import { CenterSettingsCard } from './center-settings-card';
   host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
   template: `
     <section class="mx-auto flex max-w-screen-2xl flex-col gap-6">
-      <clg-page-header titleKey="scheduler.configuration.title" />
-      @if (centers(); as list) {
-        @if (list.length === 0) {
-          <clg-empty-state titleKey="scheduler.configuration.noCenters" />
-        } @else {
+      <clg-page-header eyebrowKey="scheduler.eyebrow" titleKey="scheduler.configuration.title">
+        <p class="text-sm text-ink-600">{{ 'scheduler.configuration.hint' | transloco }}</p>
+        @if (centers()?.length) {
           <clg-select
-            class="block sm:max-w-sm"
+            clgPageHeaderActions
+            class="block w-64 sm:w-72"
             labelKey="scheduler.configuration.centerPicker"
             data-testid="center-picker"
             [placeholderKey]="centerId() ? undefined : 'common.choose'"
             [options]="options()"
             [formControl]="picker"
           />
+        }
+      </clg-page-header>
+      @if (centers(); as list) {
+        @if (list.length === 0) {
+          <clg-empty-state titleKey="scheduler.configuration.noCenters" />
+        } @else {
           @if (centerId(); as id) {
             <clg-center-settings-card [centerId]="id" />
+          } @else {
+            <clg-empty-state
+              data-testid="choose-center"
+              titleKey="scheduler.configuration.choose.title"
+              messageKey="scheduler.configuration.choose.message"
+            />
           }
         }
       } @else if (failed()) {

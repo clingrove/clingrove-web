@@ -134,9 +134,9 @@ function toPeriod({ from, to }: PeriodDraft): Period {
   return { from, to: to === MIDNIGHT ? END_OF_DAY : to };
 }
 
-/** Isolated left to right, so an Arabic sentence does not swap the two times. */
+/** Isolated left to right, so an Arabic sentence does not swap the two times; never broken. */
 function rangeText({ from, to }: Period): string {
-  return `\u{2066}${from}–${to}\u{2069}`;
+  return `\u{2066}${from}\u{2060}–\u{2060}${to}\u{2069}`;
 }
 
 function error(name: string, params?: Record<string, unknown>): DraftError {
