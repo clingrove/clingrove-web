@@ -10,7 +10,7 @@ import { FakeSchedulerApi } from '../../../testing/src/public-api';
 import { TODAY } from '../configuration/closed-dates';
 import { SchedulerApi } from '../data/scheduler-api';
 import { SCHEDULER_CENTERS, SchedulerCenter } from '../data/scheduler-centers';
-import { SCHEDULER_USER_ID } from '../data/scheduler-user';
+import { SCHEDULER_USER_ID, SCHEDULER_USER_ROLES } from '../data/scheduler-user';
 import { SCHEDULER_ROUTES } from '../scheduler.routes';
 import { preferencesKey } from './schedule-preferences';
 
@@ -63,6 +63,7 @@ describe('SchedulePage', () => {
         { provide: SchedulerApi, useValue: api },
         { provide: SCHEDULER_CENTERS, useValue: of(centers) },
         { provide: SCHEDULER_USER_ID, useValue: () => 'page-user' },
+        { provide: SCHEDULER_USER_ROLES, useValue: () => ['ORG_ADMIN'] },
         { provide: TODAY, useValue: () => '2026-03-01' },
       ],
     });

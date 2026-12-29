@@ -11,6 +11,7 @@ import {
 } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
+import { ScheduleAccess } from './schedule-access';
 import { GROUP_BY } from './schedule-preferences';
 import { SCHEDULE_VIEWS, rangeTitle } from './schedule-range';
 import { ScheduleStore } from './schedule.store';
@@ -22,41 +23,43 @@ import { ScheduleStore } from './schedule.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   template: `
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <clg-select
-        labelKey="scheduler.configuration.centerPicker"
-        data-testid="center-picker"
-        [placeholderKey]="store.centerId() ? undefined : 'common.choose'"
-        [options]="centers()"
-        [ngModel]="store.centerId()"
-        (ngModelChange)="store.setCenter($event)"
-      />
-      @if (store.centerId()) {
-        <clg-multi-select
-          labelKey="scheduler.schedule.specialties.label"
-          allKey="scheduler.schedule.specialties.all"
-          data-testid="specialty-list"
-          [groups]="specialties()"
-          [value]="store.selectedSpecialtyIds()"
-          (valueChange)="store.setSpecialties($event)"
-        />
-        <clg-multi-select
-          labelKey="scheduler.schedule.doctors.label"
-          allKey="scheduler.schedule.doctors.all"
-          data-testid="doctor-list"
-          [groups]="doctors()"
-          [value]="store.selectedDoctorIds()"
-          (valueChange)="store.setDoctors($event)"
-        />
+    @if (access.picksCenter(centers().length)) {
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <clg-select
-          labelKey="scheduler.schedule.groupBy.label"
-          data-testid="group-by"
-          [options]="groupings"
-          [ngModel]="store.groupBy()"
-          (ngModelChange)="store.setGroupBy($event)"
+          labelKey="scheduler.configuration.centerPicker"
+          data-testid="center-picker"
+          [placeholderKey]="store.centerId() ? undefined : 'common.choose'"
+          [options]="centers()"
+          [ngModel]="store.centerId()"
+          (ngModelChange)="store.setCenter($event)"
         />
-      }
-    </div>
+        @if (store.centerId() && access.choosesDoctors()) {
+          <clg-multi-select
+            labelKey="scheduler.schedule.specialties.label"
+            allKey="scheduler.schedule.specialties.all"
+            data-testid="specialty-list"
+            [groups]="specialties()"
+            [value]="store.selectedSpecialtyIds()"
+            (valueChange)="store.setSpecialties($event)"
+          />
+          <clg-multi-select
+            labelKey="scheduler.schedule.doctors.label"
+            allKey="scheduler.schedule.doctors.all"
+            data-testid="doctor-list"
+            [groups]="doctors()"
+            [value]="store.selectedDoctorIds()"
+            (valueChange)="store.setDoctors($event)"
+          />
+          <clg-select
+            labelKey="scheduler.schedule.groupBy.label"
+            data-testid="group-by"
+            [options]="groupings"
+            [ngModel]="store.groupBy()"
+            (ngModelChange)="store.setGroupBy($event)"
+          />
+        }
+      </div>
+    }
     @if (store.centerId()) {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
@@ -126,6 +129,7 @@ import { ScheduleStore } from './schedule.store';
 })
 export class ScheduleToolbar {
   protected readonly store = inject(ScheduleStore);
+  protected readonly access = inject(ScheduleAccess);
   private readonly language = inject(LanguageService);
 
   protected readonly views = SCHEDULE_VIEWS;

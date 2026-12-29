@@ -14,6 +14,7 @@ import {
   ScheduleSpecialty,
   WeekPeriods,
 } from '../data/scheduler.models';
+import { ScheduleAccess } from './schedule-access';
 import { GroupBy, SchedulePreferencesStorage, Selection } from './schedule-preferences';
 import { DateRange, ScheduleView, rangeOf, stepDate } from './schedule-range';
 
@@ -45,6 +46,7 @@ export class ScheduleStore {
   private readonly api = inject(SchedulerApi);
   private readonly centersSource = inject(SCHEDULER_CENTERS);
   private readonly userId = inject(SCHEDULER_USER_ID);
+  private readonly access = inject(ScheduleAccess);
   private readonly storage = inject(SchedulePreferencesStorage);
   private readonly today = inject(TODAY);
   private readonly destroyRef = inject(DestroyRef);
@@ -72,7 +74,10 @@ export class ScheduleStore {
   readonly centerId = this._centerId.asReadonly();
   readonly date = this._date.asReadonly();
   readonly view = this._view.asReadonly();
-  readonly groupBy = this._groupBy.asReadonly();
+  /** A choice saved with another role does not count while its control is hidden. */
+  readonly groupBy = computed<GroupBy>(() =>
+    this.access.choosesDoctors() ? this._groupBy() : 'doctor',
+  );
   /** The center's weekly hours, read with the first week; null when not set or not readable. */
   readonly centerDays = this._centerDays.asReadonly();
   readonly loading = this._loading.asReadonly();
@@ -107,7 +112,7 @@ export class ScheduleStore {
   });
   readonly selectedSpecialtyIds = computed(() =>
     existing(
-      this.specialtyChoice(),
+      this.access.choosesDoctors() ? this.specialtyChoice() : null,
       (this.specialties() ?? []).map(({ specialty }) => specialty.id),
     ),
   );
@@ -118,7 +123,10 @@ export class ScheduleStore {
     return (this.specialties() ?? []).filter(({ specialty }) => selected.has(specialty.id));
   });
   readonly selectedDoctorIds = computed(() =>
-    existing(this.doctorChoice(), doctorIdsOf(this.listedDoctors())),
+    existing(
+      this.access.choosesDoctors() ? this.doctorChoice() : null,
+      doctorIdsOf(this.listedDoctors()),
+    ),
   );
 
   private readonly visible = computed(() => {
@@ -139,7 +147,7 @@ export class ScheduleStore {
     if (doctors.length === 0) {
       return [];
     }
-    switch (this._groupBy()) {
+    switch (this.groupBy()) {
       case 'specialty':
         return this.visible().map((group) => ({
           by: 'specialty',

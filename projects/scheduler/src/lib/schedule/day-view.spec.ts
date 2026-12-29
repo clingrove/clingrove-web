@@ -8,9 +8,10 @@ import { FakeSchedulerApi } from '../../../testing/src/public-api';
 import { TODAY } from '../configuration/closed-dates';
 import { SchedulerApi } from '../data/scheduler-api';
 import { SCHEDULER_CENTERS } from '../data/scheduler-centers';
-import { SCHEDULER_USER_ID } from '../data/scheduler-user';
+import { SCHEDULER_USER_ID, SCHEDULER_USER_ROLES } from '../data/scheduler-user';
 import { DoctorDay, Schedule, ScheduleDoctor } from '../data/scheduler.models';
 import { DayView } from './day-view';
+import { ScheduleAccess } from './schedule-access';
 import { GroupBy } from './schedule-preferences';
 import { ScheduleStore } from './schedule.store';
 
@@ -122,6 +123,7 @@ describe('DayView', () => {
       ],
       providers: [
         provideZonelessChangeDetection(),
+        ScheduleAccess,
         ScheduleStore,
         { provide: SchedulerApi, useValue: api },
         {
@@ -130,6 +132,7 @@ describe('DayView', () => {
         },
         // Nothing is remembered for an unknown user.
         { provide: SCHEDULER_USER_ID, useValue: () => null },
+        { provide: SCHEDULER_USER_ROLES, useValue: () => ['RECEPTIONIST'] },
         { provide: TODAY, useValue: () => DATE },
       ],
     });
