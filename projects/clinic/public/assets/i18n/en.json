@@ -86,6 +86,40 @@
         "reload": "Reload"
       },
       "hasAppointments": "Not saved: upcoming appointments fall outside these hours. Appointments affected: {{count}}.",
+      "closedDates": {
+        "title": "Closed dates",
+        "add": "Add closed date",
+        "addTitle": "Add a closed date",
+        "date": "Date",
+        "allCenters": "Apply to all centers",
+        "added": "Closed date added",
+        "remove": "Remove",
+        "removeDate": "Remove {{date}}",
+        "removed": "Closed date removed",
+        "empty": {
+          "title": "No upcoming closed dates",
+          "message": "Add the dates this center is closed, such as public holidays."
+        },
+        "confirm": {
+          "title": "Remove this closed date?",
+          "message": "The center will follow its usual hours on {{date}}."
+        },
+        "errors": {
+          "dateRequired": "Choose a date.",
+          "past": "The date is in the past.",
+          "duplicate": "This center is already closed on this date.",
+          "rejected": "The server did not accept this date. Check it and try again."
+        },
+        "hasAppointments": "Not closed: there are appointments on this date. Appointments affected: {{count}}.",
+        "results": {
+          "title": "Result for all centers",
+          "summary": "Closed: {{closed}}. Already closed: {{already}}. Refused: {{refused}}. Not saved: {{failed}}.",
+          "closed": "Closed",
+          "already": "Already closed",
+          "refused": "Refused, appointments: {{count}}",
+          "failed": "Not saved, try again"
+        }
+      },
       "leave": {
         "title": "Leave without saving?",
         "message": "Your changes to the center settings will be lost.",

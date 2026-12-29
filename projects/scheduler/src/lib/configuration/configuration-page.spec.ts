@@ -182,6 +182,13 @@ describe('ConfigurationPage', () => {
     expect(describedBy(time(SATURDAY, 0, 'to'))).toBe('scheduler.configuration.center.midnight');
   });
 
+  it('shows the closed dates of the chosen center', async () => {
+    await open('full');
+    expect(all('closed-date-row').length + all('no-closed-dates').length).toBe(1);
+    await choose('center-picker', FAKE_EMPTY_CENTER);
+    expect(all('no-closed-dates').length).toBe(1);
+  });
+
   it('offers the six slot lengths and saves the chosen one with the version', async () => {
     await open('full');
     const options = [...one('slot').querySelectorAll('option')].map((o) => o.value);
