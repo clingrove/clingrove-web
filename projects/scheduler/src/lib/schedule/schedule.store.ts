@@ -1,15 +1,18 @@
+import { DOCUMENT } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription, catchError, combineLatest, map, of } from 'rxjs';
+import { Observable, Subscription, catchError, combineLatest, map, of, switchMap } from 'rxjs';
 
 import { TODAY } from '../configuration/closed-dates';
-import { datesBetween } from '../data/schedule-time';
+import { cairoTime, datesBetween } from '../data/schedule-time';
 import { SchedulerApi } from '../data/scheduler-api';
 import { SCHEDULER_CENTERS, SchedulerCenter } from '../data/scheduler-centers';
 import { SCHEDULER_USER_ID } from '../data/scheduler-user';
 import {
   AppointmentSearchResult,
   LocalDate,
+  LocalTime,
   Schedule,
   ScheduleDoctor,
   ScheduleSpecialty,
@@ -49,6 +52,16 @@ interface ScheduleQuery extends DateRange {
   centerId: string;
 }
 
+/** The center's weekly hours, as far as they are known. */
+interface CenterHours {
+  /** null: not set, or not readable. */
+  days: WeekPeriods | null;
+  readable: boolean;
+}
+
+/** How often the visible range is read again. */
+export const REFRESH_MS = 30_000;
+
 const sameQuery = (a: ScheduleQuery | null, b: ScheduleQuery | null) =>
   a?.centerId === b?.centerId && a?.from === b?.from && a?.to === b?.to;
 
@@ -65,6 +78,7 @@ export class ScheduleStore {
   private readonly storage = inject(SchedulePreferencesStorage);
   private readonly today = inject(TODAY);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
 
   private readonly saved = this.storage.read(this.userId());
   private readonly _centers = signal<readonly SchedulerCenter[] | null>(null);
@@ -77,11 +91,21 @@ export class ScheduleStore {
   private readonly doctorChoice = signal<Selection>(this.saved.doctorIds);
   /** The last answer for the chosen center; its dates may be of an earlier range. */
   private readonly loaded = signal<Schedule | null>(null);
-  private readonly _centerDays = signal<WeekPeriods | null>(null);
+  private readonly centerHours = signal<CenterHours | null>(null);
   private readonly _loading = signal(false);
   private readonly _failed = signal(false);
   private readonly attempt = signal(0);
   private readonly found = signal<FoundAppointment | null>(null);
+  private readonly _dayOpened = signal(false);
+
+  private readonly tabVisible = signal(this.document.visibilityState !== 'hidden');
+  /** The server no longer accepts the session (401), until a reading works again. */
+  private readonly rejected = signal(false);
+  private readonly inSession = computed(() => this.userId() !== null && !this.rejected());
+  private refreshing?: Subscription;
+  private readonly _refreshes = signal(0);
+  private readonly refreshFailed = signal(false);
+  private readonly readAt = signal<LocalTime>('');
 
   /** null until they are read. */
   readonly centers = this._centers.asReadonly();
@@ -95,11 +119,27 @@ export class ScheduleStore {
     this.access.choosesDoctors() ? this._groupBy() : 'doctor',
   );
   /** The center's weekly hours, read with the first week; null when not set or not readable. */
-  readonly centerDays = this._centerDays.asReadonly();
+  readonly centerDays = computed(() => this.centerHours()?.days ?? null);
+  /** The center's hours were read and are not set: there is no calendar to show yet. */
+  readonly centerWithoutHours = computed(() => {
+    const hours = this.centerHours();
+    return hours !== null && hours.readable && hours.days === null;
+  });
   readonly loading = this._loading.asReadonly();
   readonly failed = this._failed.asReadonly();
   /** Changes with every new reading of the same dates, after a change or a failure. */
   readonly readings = this.attempt.asReadonly();
+  /** Changes with every automatic refresh that worked. */
+  readonly refreshes = this._refreshes.asReadonly();
+  /** Set by the RebookingStore while it reads: a refresh is one request at a time. */
+  readonly readingRebooking = signal(false);
+  /** When the shown data was read, HH:mm in Cairo; null unless the last refresh failed. */
+  readonly staleSince = computed(() =>
+    this.refreshFailed() && this.schedule() ? this.readAt() : null,
+  );
+
+  /** A day was opened from the week or the month, whose pressed cell is gone: focus the day. */
+  readonly dayOpened = this._dayOpened.asReadonly();
 
   /** The appointment to highlight in the day view. */
   readonly foundId = computed(() => this.found()?.id ?? null);
@@ -203,6 +243,7 @@ export class ScheduleStore {
         onCleanup(() => request.unsubscribe());
       }
     });
+    this.refreshWhileVisible();
   }
 
   loadCenters(): void {
@@ -278,6 +319,12 @@ export class ScheduleStore {
     this.found.set(null);
     this._date.set(date);
     this.setView('day');
+    this._dayOpened.set(true);
+  }
+
+  /** The day view has taken the focus. */
+  dayFocused(): void {
+    this._dayOpened.set(false);
   }
 
   /** The day view at an appointment from a list, which may be in another center. */
@@ -286,6 +333,8 @@ export class ScheduleStore {
       this.showCenter(centerId);
     }
     this.openDay(date);
+    // The appointment gets the focus, not the day.
+    this._dayOpened.set(false);
     this.found.set({ id, doctorId, pending: true });
     // Read again even when the day is there: the appointment may be newer than it.
     this._loading.set(true);
@@ -341,32 +390,124 @@ export class ScheduleStore {
     this.specialtyChoice.set(null);
     this.doctorChoice.set(null);
     this.loaded.set(null);
-    this._centerDays.set(null);
+    this.centerHours.set(null);
   }
 
-  private load({ centerId, from, to }: ScheduleQuery): Subscription {
+  private load(query: ScheduleQuery): Subscription {
+    const { centerId, from, to } = query;
+    // One request at a time: this one is newer.
+    this.refreshing?.unsubscribe();
     this._loading.set(true);
     this._failed.set(false);
-    const known = this._centerDays();
-    // Only the week view needs the weekly hours. Without them it shows all seven days.
-    const centerDays =
-      this._view() === 'week' && !known
-        ? this.api.centerConfig(centerId).pipe(
-            map(({ days }) => days),
-            catchError(() => of(null)),
-          )
-        : of(known);
-    // Together, so a row does not disappear after the week is shown.
-    return combineLatest([this.api.schedule(centerId, from, to), centerDays]).subscribe({
-      next: ([schedule, days]) => {
-        this._centerDays.set(days);
-        this.loaded.set({ ...schedule, centerId, from, to });
+    const known = this.centerHours();
+    const schedule = this.api.schedule(centerId, from, to);
+    // The week view needs the weekly hours. Together, so a row does not disappear after the week is
+    // shown. Without them it shows all seven days.
+    const reading: Observable<[Schedule, CenterHours | null]> =
+      this._view() === 'week' && !known?.days
+        ? combineLatest([schedule, this.readHours(centerId)])
+        : this.withHours(schedule, centerId, !known?.days);
+    return reading.subscribe({
+      next: ([schedule, hours]) => {
+        this.show(query, schedule, hours);
         this.settleFound(schedule);
         this._loading.set(false);
       },
       error: () => {
         this._loading.set(false);
         this._failed.set(true);
+      },
+    });
+  }
+
+  private show(query: ScheduleQuery, schedule: Schedule, hours: CenterHours | null): void {
+    this.centerHours.set(hours);
+    this.loaded.set({ ...schedule, ...query });
+    this.readAt.set(cairoTime());
+    this.refreshFailed.set(false);
+    this.rejected.set(false);
+  }
+
+  /** The schedule, then the center's hours if `read` and the schedule looks as if there are none. */
+  private withHours(
+    schedule: Observable<Schedule>,
+    centerId: string,
+    read: boolean,
+  ): Observable<[Schedule, CenterHours | null]> {
+    return schedule.pipe(
+      switchMap((answer) =>
+        (read && mayLackHours(answer) ? this.readHours(centerId) : of(this.centerHours())).pipe(
+          map((hours): [Schedule, CenterHours | null] => [answer, hours]),
+        ),
+      ),
+    );
+  }
+
+  private readHours(centerId: string): Observable<CenterHours> {
+    return this.api.centerConfig(centerId).pipe(
+      map(({ days }) => ({ days, readable: true })),
+      catchError(() => of({ days: null, readable: false })),
+    );
+  }
+
+  /** Every 30 seconds in a visible tab, and at once when the user comes back to it. */
+  private refreshWhileVisible(): void {
+    const onVisibility = () => {
+      this.tabVisible.set(this.document.visibilityState !== 'hidden');
+      this.refresh();
+    };
+    this.document.addEventListener('visibilitychange', onVisibility);
+    this.destroyRef.onDestroy(() => {
+      this.document.removeEventListener('visibilitychange', onVisibility);
+      this.refreshing?.unsubscribe();
+    });
+    effect((onCleanup) => {
+      if (!this.inSession()) {
+        this.refreshing?.unsubscribe();
+      } else if (this.tabVisible()) {
+        const timer = setInterval(() => this.refresh(), REFRESH_MS);
+        onCleanup(() => clearInterval(timer));
+      }
+    });
+  }
+
+  /**
+   * Reads the visible range again without a sign of loading. The data stays when it fails. Skipped
+   * while anything is being read, and when there is nothing to refresh.
+   */
+  private refresh(): void {
+    const query = this.query();
+    const running =
+      this._loading() || this.readingRebooking() || (this.refreshing && !this.refreshing.closed);
+    if (
+      !query ||
+      running ||
+      !this.tabVisible() ||
+      !this.inSession() ||
+      this._failed() ||
+      !this.schedule()
+    ) {
+      return;
+    }
+    const { centerId, from, to } = query;
+    const known = this.centerHours();
+    // Hours that could not be read are not asked for again: each failure would show a toast.
+    const read = !known?.days && known?.readable !== false;
+    this.refreshing = this.withHours(
+      this.api.schedule(centerId, from, to, { refresh: true }),
+      centerId,
+      read,
+    ).subscribe({
+      next: ([schedule, hours]) => {
+        // The user has just moved on; that reading is about to start.
+        if (sameQuery(query, this.query())) {
+          this.show(query, schedule, hours);
+          this._refreshes.update((count) => count + 1);
+        }
+      },
+      error: (error: unknown) => {
+        this.refreshFailed.set(true);
+        this.rejected.set(error instanceof HttpErrorResponse && error.status === 401);
       },
     });
   }
@@ -380,6 +521,14 @@ export class ScheduleStore {
       doctorIds: this.doctorChoice(),
     });
   }
+}
+
+/** Hours are missing and nobody has any: the doctors' own, or the center's. */
+function mayLackHours({ days }: Schedule): boolean {
+  return (
+    days.some(({ state }) => state === 'HOURS_NOT_SET') &&
+    !days.some(({ state }) => state === 'WORKING' || state === 'OFF')
+  );
 }
 
 /** A doctor who left the center stays while there are appointments to rebook. */

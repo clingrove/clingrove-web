@@ -6,7 +6,7 @@ import { Language, LanguageService } from '@clingrove/i18n';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of } from 'rxjs';
 
-import { FakeSchedulerApi } from '../../../testing/src/public-api';
+import { FAKE_EMPTY_CENTER, FakeSchedulerApi } from '../../../testing/src/public-api';
 import { TODAY } from '../configuration/closed-dates';
 import { SchedulerApi } from '../data/scheduler-api';
 import { SCHEDULER_CENTERS, SchedulerCenter } from '../data/scheduler-centers';
@@ -26,6 +26,7 @@ const texts = (lang: string) => ({
     schedule: {
       specialties: { all: `all specialties ${lang}` },
       doctors: { all: `all doctors ${lang}` },
+      lastUpdated: `last ${lang} {{time}}`,
       next: { week: `next week ${lang}`, month: `next month ${lang}` },
     },
   },
@@ -39,9 +40,9 @@ describe('SchedulePage', () => {
   beforeEach(() => localStorage.removeItem(KEY));
   afterEach(() => localStorage.removeItem(KEY));
 
-  async function open(lang: Language = 'en', centers = CENTERS) {
+  async function open(lang: Language = 'en', centers = CENTERS, roles = ['ORG_ADMIN']) {
     api = new FakeSchedulerApi({
-      viewer: () => ({ roles: ['ORG_ADMIN'] }),
+      viewer: () => ({ roles }),
       delayMs: 0,
       today: '2026-03-01',
     });
@@ -63,7 +64,7 @@ describe('SchedulePage', () => {
         { provide: SchedulerApi, useValue: api },
         { provide: SCHEDULER_CENTERS, useValue: of(centers) },
         { provide: SCHEDULER_USER_ID, useValue: () => 'page-user' },
-        { provide: SCHEDULER_USER_ROLES, useValue: () => ['ORG_ADMIN'] },
+        { provide: SCHEDULER_USER_ROLES, useValue: () => roles },
         { provide: TODAY, useValue: () => '2026-03-01' },
       ],
     });
@@ -242,6 +243,83 @@ describe('SchedulePage', () => {
     expect(all('loading').length).toBe(1);
     await settle();
     expect(all('loading').length).toBe(0);
+  });
+
+  describe('center without hours', () => {
+    const EMPTY = [{ id: FAKE_EMPTY_CENTER, nameAr: 'فارغ', nameEn: 'Empty' }];
+
+    it('says so instead of the calendar, with a link for an org admin', async () => {
+      await open('en', EMPTY);
+      for (const name of ['week', 'day', 'month']) {
+        await view(name);
+        expect(all('center-without-hours').length).toBe(1);
+        expect(all(`${name}-view`).length).toBe(0);
+      }
+      expect(one('open-configuration').getAttribute('href')).toBe('/configuration');
+    });
+
+    for (const role of ['RECEPTIONIST', 'DOCTOR']) {
+      it(`${role}: no link`, async () => {
+        await open('en', EMPTY, [role]);
+        expect(all('center-without-hours').length).toBe(1);
+        expect(all('open-configuration').length).toBe(0);
+      });
+    }
+  });
+
+  /** Coming back to the tab refreshes at once. */
+  async function refresh() {
+    document.dispatchEvent(new Event('visibilitychange'));
+    await settle();
+  }
+
+  it('a refresh keeps the scroll, the focus and an open list', async () => {
+    await open('en', [CENTERS[0]]);
+    const grid = one('schedule-grid');
+    grid.style.height = '200px';
+    grid.style.width = '300px';
+    grid.style.overflow = 'auto';
+    grid.scrollTo(40, 60);
+    const scroll = [grid.scrollLeft, grid.scrollTop];
+    const cell = all('week-cell')[3];
+    cell.focus({ preventScroll: true });
+    const read = spyOn(api as SchedulerApi, 'schedule').and.callThrough();
+    await refresh();
+    expect(read).toHaveBeenCalledOnceWith('maadi', '2026-02-28', '2026-03-06', { refresh: true });
+    expect(all('week-cell')[3]).toBe(cell);
+    expect(document.activeElement).toBe(cell);
+    expect(one('schedule-grid')).toBe(grid);
+    expect([grid.scrollLeft, grid.scrollTop]).toEqual(scroll);
+
+    listButton('doctor-list').click();
+    await settle();
+    const option = one('multi-select-option', document);
+    option.focus();
+    await refresh();
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(one('multi-select-option', document)).toBe(option);
+    expect(document.activeElement).toBe(option);
+    document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();
+    await settle();
+  });
+
+  it('a failed refresh keeps the calendar and shows the time of its data', async () => {
+    await open('en', [CENTERS[0]]);
+    expect(one('last-updated').textContent?.trim()).toBe('');
+    api.failNext('network');
+    await refresh();
+    expect(all('load-error').length).toBe(0);
+    expect(all('week-view').length).toBe(1);
+    expect(one('last-updated').textContent?.trim()).toMatch(/^last en \d\d:\d\d$/);
+    await refresh();
+    expect(one('last-updated').textContent?.trim()).toBe('');
+  });
+
+  it('the focus goes to a day opened from the week', async () => {
+    await open('en', [CENTERS[0]]);
+    one('week-cell').focus();
+    await click('week-cell');
+    expect(document.activeElement).toBe(one('schedule-grid'));
   });
 
   it('no centers: says so', async () => {

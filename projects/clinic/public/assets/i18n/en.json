@@ -70,6 +70,13 @@
         "all": "All doctors"
       },
       "chooseMessage": "Its doctors and their schedule will show here.",
+      "lastUpdated": "Last updated {{time}}",
+      "noHours": {
+        "title": "This center's hours are not set",
+        "message": "Set its open days and hours to see the schedule.",
+        "askAdmin": "Ask an organization admin to set its open days and hours.",
+        "action": "Open scheduling configuration"
+      },
       "nothingSelected": {
         "title": "No doctors selected",
         "message": "Select at least one specialty and one doctor to see the schedule."

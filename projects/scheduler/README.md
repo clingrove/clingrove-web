@@ -43,6 +43,43 @@ The configuration page's cards share `week-editor.ts` (day rows and periods), `s
 `save-bar.ts` (409, 412, unsaved changes). Doctor hours are checked against the saved center hours
 and the doctor's hours in the other centers of `SCHEDULER_CENTERS`.
 
+`ScheduleStore` reads the visible range again every 30 seconds (`REFRESH_MS`): only in a visible tab
+(at once on return), one request at a time, and not after the session ends. Such a request carries
+`refresh=true`, so the server can leave it out of the "schedule opened" audit; the rebooking count
+follows it with the same mark. It shows no progress and no toast; when it fails the data stays, with
+"Last updated HH:mm". A center without hours gets a message instead of the calendar, with a link to
+the configuration for an org admin only.
+
+## Run with the fake API
+
+scheduling-service does not exist yet. `ng serve` uses the fake below; the login, and an org admin's
+list of centers, still come from the dev stack.
+
+1. Start the dev stack in IDE mode ([Run in IDE mode](../../README.md#run-in-ide-mode)).
+2. `npm run start:clinic`
+3. Open <http://app.localhost:8080/scheduling/schedule> and sign in. `/scheduling/configuration` is
+   for an org admin. `schedulerEnabled` is on in development unless `assets/config.json` says
+   otherwise.
+
+Without a stack: `npm run e2e -- --project=desktop scheduler` runs [e2e/scheduler.spec.ts](../../e2e/scheduler.spec.ts)
+on the fake, with the login stubbed (`--ui` to watch it). It also has the axe, keyboard, contrast and
+200% zoom checks, in Arabic and English.
+
+## Switch to the real API
+
+`HttpSchedulerApi` is what production builds already use, at `/api/v1/scheduling` on the same origin.
+When scheduling-service runs behind the gateway:
+
+1. In `angular.json`, remove the `fileReplacements` entry of `scheduler-api.provider.ts` from the
+   clinic app's development configuration (delete `scheduler-api.provider.dev.ts` when nobody needs it).
+2. Compare the contract with `scheduler-api.ts` and `scheduler.models.ts`, including `refresh=true`.
+3. Set `"schedulerEnabled": true` in the `assets/config.json` of each environment: left out, it is off
+   in production builds.
+4. `e2e/scheduler.spec.ts` runs on the fake of the development build: give it a build that keeps the
+   replacement, or stub `/api/v1/scheduling` there.
+
+Keep the fake for the unit tests, and `npm run check:bundle` with it.
+
 ## Fake API (`@clingrove/scheduler/testing`)
 
 scheduling-service does not exist yet, so `npm run start:clinic` uses `FakeSchedulerApi`: in memory,

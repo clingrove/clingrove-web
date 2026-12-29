@@ -251,7 +251,7 @@ describe('MonthView', () => {
     it('is grey and says so, without counts', async () => {
       await open(booked(CLOSED, 'CENTER_CLOSED'));
       expect(day(MONDAY).classList).toContain('bg-ink-100');
-      expect(text(day(MONDAY))).toBe('2closed en');
+      expect(textsOf('day-label', day(MONDAY))[0]).toMatch(/\| closed \| 0 booked$/);
       expect(all('day-closed').length).toBe(1);
     });
 
@@ -260,7 +260,7 @@ describe('MonthView', () => {
       expect(textsOf('day-closed', day(MONDAY))).toEqual(['closed en']);
       expect(lines()).toEqual(['Specialty 1 2']);
       expect(textsOf('day-total', day(MONDAY))).toEqual(['2']);
-      expect(day(MONDAY).getAttribute('aria-label')).toMatch(
+      expect(textsOf('day-label', day(MONDAY))[0]).toMatch(
         /^Monday,? 2 March 2026 \| closed \| 2 booked$/,
       );
     });
@@ -282,7 +282,7 @@ describe('MonthView', () => {
 
   it('a day is a button labelled with its date and total', async () => {
     await open(booked({ ziad: 2, adel: 1 }));
-    expect(day(MONDAY).getAttribute('aria-label')).toMatch(/^Monday,? 2 March 2026 \| 3 booked$/);
+    expect(textsOf('day-label', day(MONDAY))[0]).toMatch(/^Monday,? 2 March 2026 \| 3 booked$/);
   });
 
   it('shows no patient names', async () => {
@@ -344,7 +344,7 @@ describe('MonthView', () => {
       expect(textsOf('month-weekday')[0]).toBe(weekday);
       expect(textsOf('day-number', day(MONDAY))).toEqual([number]);
       expect(textsOf('day-closed', day(MONDAY))).toEqual([`closed ${lang}`]);
-      expect(day(MONDAY).getAttribute('aria-label')).toContain(label);
+      expect(textsOf('day-label', day(MONDAY))[0]).toContain(label);
       expect(lines()).toEqual([specialty]);
       store.setGroupBy('doctor');
       await settle();

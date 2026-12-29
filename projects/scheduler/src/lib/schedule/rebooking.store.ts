@@ -1,5 +1,5 @@
-import { Injectable, effect, inject, signal, untracked } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { Subscription, finalize } from 'rxjs';
 
 import { SchedulerApi } from '../data/scheduler-api';
 import { Rebooking } from '../data/scheduler.models';
@@ -19,6 +19,8 @@ export class RebookingStore {
   private readonly _rebooking = signal<Rebooking | null>(null);
   /** null until it is read, and when it cannot be. */
   readonly rebooking = this._rebooking.asReadonly();
+  /** The running request; a new one replaces it. */
+  private request?: Subscription;
 
   constructor() {
     let shown = '';
@@ -30,16 +32,38 @@ export class RebookingStore {
         this._rebooking.set(null);
       }
       if (centerId && this.access.managesAbsences()) {
-        const request = untracked(() => this.load(centerId));
-        onCleanup(() => request.unsubscribe());
+        untracked(() => this.load(centerId));
+        onCleanup(() => this.request?.unsubscribe());
       }
     });
+    // After each automatic refresh of the schedule, not beside it: one request at a time.
+    effect(() => {
+      if (this.schedule.refreshes() > 0) {
+        untracked(() => {
+          if (this.access.managesAbsences()) {
+            this.load(this.schedule.centerId(), true);
+          }
+        });
+      }
+    });
+    inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
   }
 
-  private load(centerId: string): Subscription {
-    return this.api.rebooking(centerId).subscribe({
-      next: (rebooking) => this._rebooking.set(rebooking),
-      error: () => this._rebooking.set(null),
-    });
+  /** A refresh that fails keeps the last count. */
+  private load(centerId: string, refresh = false): void {
+    this.request?.unsubscribe();
+    this.schedule.readingRebooking.set(true);
+    this.request = (
+      refresh ? this.api.rebooking(centerId, { refresh }) : this.api.rebooking(centerId)
+    )
+      .pipe(finalize(() => this.schedule.readingRebooking.set(false)))
+      .subscribe({
+        next: (rebooking) => this._rebooking.set(rebooking),
+        error: () => {
+          if (!refresh) {
+            this._rebooking.set(null);
+          }
+        },
+      });
   }
 }

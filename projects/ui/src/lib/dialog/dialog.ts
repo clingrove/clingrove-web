@@ -1,4 +1,4 @@
-import { Dialog, DialogConfig, DialogRef } from '@angular/cdk/dialog';
+import { CdkDialogContainer, Dialog, DialogConfig, DialogRef } from '@angular/cdk/dialog';
 import { ComponentType } from '@angular/cdk/portal';
 import { ChangeDetectionStrategy, Component, Injectable, inject, input } from '@angular/core';
 import { LanguageService } from '@clingrove/i18n';
@@ -24,6 +24,7 @@ export class ClgDialogService {
       panelClass: ['clg-dialog-panel'],
       maxWidth: '32rem',
       width: '100%',
+      ariaModal: true,
       ...config,
     });
   }
@@ -33,18 +34,16 @@ export class ClgDialogService {
   }
 }
 
-/** Dialog frame: title, close button, body and an actions row (`[clgDialogActions]`). */
+/**
+ * Dialog frame: title, close button, body and an actions row (`[clgDialogActions]`). The title
+ * names the CDK's container, which has the dialog (or alertdialog) role and the focus.
+ */
 @Component({
   selector: 'clg-dialog',
   imports: [TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section
-      class="flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-xl"
-      role="dialog"
-      aria-modal="true"
-      [attr.aria-labelledby]="titleId"
-    >
+    <section class="flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-xl">
       <header class="flex items-start gap-4">
         <h2 class="flex-1 text-xl text-forest-700" [id]="titleId">
           {{ titleKey() | transloco }}
@@ -71,4 +70,11 @@ export class ClgDialog {
   readonly titleKey = input.required<string>();
   protected readonly titleId = `clg-dialog-title-${ClgDialog.nextId++}`;
   protected readonly ref = inject(DialogRef, { optional: true });
+
+  constructor() {
+    const container = this.ref?.containerInstance;
+    if (container instanceof CdkDialogContainer) {
+      container._addAriaLabelledBy(this.titleId);
+    }
+  }
 }

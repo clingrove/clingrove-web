@@ -4,6 +4,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
   computed,
   effect,
   inject,
@@ -108,6 +109,7 @@ export class ClosedDatesCard {
   private readonly writeErrors = inject(WriteErrors);
   private readonly today = inject(TODAY);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly addButton = viewChild.required<ElementRef<HTMLButtonElement>>('addButton');
 
   readonly centerId = input.required<string>();
@@ -161,7 +163,12 @@ export class ClosedDatesCard {
       closed: this.dates() ?? [],
       saved: () => this.load(),
     };
-    this.dialogs.open(ClosedDateDialog, { ...ClosedDateDialog.config, data });
+    this.dialogs.open(ClosedDateDialog, {
+      ...ClosedDateDialog.config,
+      data,
+      // The app provides SchedulerApi on the route, which a dialog does not see by itself.
+      injector: this.injector,
+    });
   }
 
   protected remove(date: LocalDate, label: string): void {

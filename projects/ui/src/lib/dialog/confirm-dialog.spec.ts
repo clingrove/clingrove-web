@@ -45,6 +45,18 @@ describe('ClgConfirmService', () => {
     expect(answers).toEqual([true]);
   });
 
+  it('is one alertdialog, named by its title', () => {
+    ask();
+    const dialogs = document.querySelectorAll(
+      '.cdk-overlay-container :is([role="dialog"], [role="alertdialog"])',
+    );
+    expect(dialogs.length).toBe(1);
+    expect(dialogs[0].getAttribute('role')).toBe('alertdialog');
+    expect(dialogs[0].getAttribute('aria-modal')).toBe('true');
+    const title = document.getElementById(dialogs[0].getAttribute('aria-labelledby') ?? '');
+    expect(title?.textContent?.trim()).toBe('تأكيد');
+  });
+
   it('answers false on cancel', () => {
     const answers = ask();
     button('confirm-cancel').click();

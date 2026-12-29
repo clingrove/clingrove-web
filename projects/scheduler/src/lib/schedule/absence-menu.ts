@@ -2,7 +2,15 @@ import { Dir } from '@angular/cdk/bidi';
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { ConnectedPosition } from '@angular/cdk/overlay';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { LanguageService } from '@clingrove/i18n';
 import { ClgConfirmService, ToastService, WriteErrors, localName } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -28,6 +36,7 @@ const BELOW_END: ConnectedPosition[] = [
     <!-- Dir: the menu opens in the current direction, also after a language switch. -->
     <div [dir]="language.direction()">
       <button
+        #trigger
         type="button"
         class="flex size-7 items-center justify-center rounded-md text-ink-600 hover:bg-ink-100 hover:text-ink-900 focus-visible:outline-2 focus-visible:outline-forest-700 aria-expanded:bg-ink-100"
         data-testid="doctor-menu"
@@ -77,6 +86,7 @@ export class AbsenceMenu {
   /** Appointments of the day that get the mark, or lose it. */
   readonly affected = input.required<number>();
 
+  private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
   protected readonly position = BELOW_END;
   protected readonly saving = signal(false);
 
@@ -105,6 +115,8 @@ export class AbsenceMenu {
         danger: action === 'mark',
       })
       .pipe(
+        // The dialog would give the focus back to the pressed menu item, which is gone.
+        tap(() => this.trigger().nativeElement.focus()),
         filter((confirmed) => confirmed),
         tap(() => this.saving.set(true)),
         switchMap(() =>

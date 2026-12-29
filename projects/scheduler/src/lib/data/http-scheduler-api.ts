@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { SKIP_ERROR_TOAST } from '@clingrove/ui';
 import { Observable } from 'rxjs';
 
-import { SchedulerApi } from './scheduler-api';
+import { ReadOptions, SchedulerApi } from './scheduler-api';
 import {
   Absence,
   AppointmentSearchRequest,
@@ -22,6 +22,11 @@ export const SCHEDULING_API = '/api/v1/scheduling';
 /** The pages show these errors themselves (412 → reload, 409 → affected count, field errors). */
 function quiet(): HttpContext {
   return new HttpContext().set(SKIP_ERROR_TOAST, true);
+}
+
+/** Marks an automatic refresh for the server, and keeps its failure quiet. */
+function readOptions(params: HttpParams, { refresh = false }: ReadOptions = {}) {
+  return refresh ? { params: params.set('refresh', true), context: quiet() } : { params };
 }
 
 /** Path of a resource; every part is an ID, a date or a fixed word. */
@@ -95,13 +100,21 @@ export class HttpSchedulerApi extends SchedulerApi {
     });
   }
 
-  override rebooking(centerId: string): Observable<Rebooking> {
-    return this.http.get<Rebooking>(url('centers', centerId, 'rebooking'));
+  override rebooking(centerId: string, options?: ReadOptions): Observable<Rebooking> {
+    return this.http.get<Rebooking>(
+      url('centers', centerId, 'rebooking'),
+      readOptions(new HttpParams(), options),
+    );
   }
 
-  override schedule(centerId: string, from: LocalDate, to: LocalDate): Observable<Schedule> {
+  override schedule(
+    centerId: string,
+    from: LocalDate,
+    to: LocalDate,
+    options?: ReadOptions,
+  ): Observable<Schedule> {
     const params = new HttpParams().set('centerId', centerId).set('from', from).set('to', to);
-    return this.http.get<Schedule>(url('schedule'), { params });
+    return this.http.get<Schedule>(url('schedule'), readOptions(params, options));
   }
 
   override searchAppointments(

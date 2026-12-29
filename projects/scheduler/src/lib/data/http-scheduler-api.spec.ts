@@ -107,6 +107,16 @@ describe('HttpSchedulerApi', () => {
     });
   });
 
+  it('marks an automatic refresh and shows no toast when it fails', () => {
+    const refresh = (call: string) => ({ call, body: null, ifMatch: null, quiet: true });
+    expect(sent(api.schedule('c1', '2026-12-26', '2027-01-01', { refresh: true }))).toEqual(
+      refresh('GET schedule?centerId=c1&from=2026-12-26&to=2027-01-01&refresh=true'),
+    );
+    expect(sent(api.rebooking('c1', { refresh: true }))).toEqual(
+      refresh('GET centers/c1/rebooking?refresh=true'),
+    );
+  });
+
   it('searches in the body: no name or mobile in the URL', () => {
     const request = { mobile: '01900000101' };
     expect(sent(api.searchAppointments(request))).toEqual({

@@ -42,32 +42,38 @@ import { specialtyColor } from './specialty-colors';
               >
                 @if (day) {
                   <button
-                    class="flex size-full min-h-16 cursor-pointer flex-col gap-1 p-1 text-start text-xs text-ink-700 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 @3xl:min-h-32 @3xl:p-2"
+                    class="relative flex size-full min-h-16 cursor-pointer flex-col gap-1 p-1 text-start text-xs text-ink-700 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 @3xl:min-h-32 @3xl:p-2"
                     type="button"
                     data-testid="month-day"
                     [class]="day.closed ? 'bg-ink-100 hover:bg-ink-200' : 'hover:bg-ink-50'"
                     [attr.data-date]="day.date"
                     [attr.aria-current]="day.today ? 'date' : null"
-                    [attr.aria-label]="
-                      'scheduler.schedule.monthView.day.' + (day.closed ? 'closed' : 'open')
-                        | transloco: { date: day.label, total: day.total }
-                    "
                     (click)="store.openDay(day.date)"
                   >
+                    <!-- With the lines below it, the name of the button. -->
+                    <span class="sr-only" data-testid="day-label">{{
+                      'scheduler.schedule.monthView.day.' + (day.closed ? 'closed' : 'open')
+                        | transloco: { date: day.label, total: day.total }
+                    }}</span>
                     <span
+                      aria-hidden="true"
                       class="flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-sm font-semibold"
                       data-testid="day-number"
                       [class]="day.today ? 'bg-forest-700 text-white' : 'text-ink-900'"
                       >{{ day.number }}</span
                     >
                     @if (day.closed) {
-                      <span class="w-full truncate font-semibold" data-testid="day-closed">{{
-                        'scheduler.schedule.monthView.closed' | transloco
-                      }}</span>
+                      <span
+                        class="w-full truncate font-semibold"
+                        aria-hidden="true"
+                        data-testid="day-closed"
+                        >{{ 'scheduler.schedule.monthView.closed' | transloco }}</span
+                      >
                     }
                     @if (!day.closed || day.total > 0) {
                       <span
                         class="px-1 text-sm tabular-nums @3xl:hidden"
+                        aria-hidden="true"
                         data-testid="day-total"
                         [class]="day.total > 0 ? 'font-semibold text-ink-900' : 'text-ink-600'"
                         >{{ day.total }}</span

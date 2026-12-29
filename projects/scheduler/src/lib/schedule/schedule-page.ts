@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ClgAlert, ClgButton, ClgEmptyState, ClgPageHeader, ClgProgressBar } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -21,6 +22,7 @@ import { WeekView } from './week-view';
     ClgProgressBar,
     DayView,
     MonthView,
+    RouterLink,
     ScheduleToolbar,
     TranslocoPipe,
     WeekView,
@@ -54,8 +56,37 @@ import { WeekView } from './week-view';
             @if (store.loading()) {
               <clg-progress-bar data-testid="loading" />
             }
+            <!-- Always there and only filled after a failure: announced once, not every 30 seconds. -->
+            <p
+              class="text-sm text-ink-700"
+              role="status"
+              data-testid="last-updated"
+              [class.sr-only]="store.staleSince() === null"
+            >
+              @if (store.staleSince(); as time) {
+                {{ 'scheduler.schedule.lastUpdated' | transloco: { time } }}
+              }
+            </p>
             @if (store.specialties(); as specialties) {
-              @if (specialties.length === 0) {
+              @if (store.centerWithoutHours() && store.schedule()) {
+                <clg-empty-state
+                  data-testid="center-without-hours"
+                  titleKey="scheduler.schedule.noHours.title"
+                  [messageKey]="
+                    'scheduler.schedule.noHours.' + (access.configures() ? 'message' : 'askAdmin')
+                  "
+                >
+                  @if (access.configures()) {
+                    <a
+                      clgButton
+                      class="mt-2"
+                      routerLink="../configuration"
+                      data-testid="open-configuration"
+                      >{{ 'scheduler.schedule.noHours.action' | transloco }}</a
+                    >
+                  }
+                </clg-empty-state>
+              } @else if (specialties.length === 0) {
                 <clg-empty-state
                   data-testid="no-doctors"
                   titleKey="scheduler.configuration.doctor.noDoctors"
@@ -93,4 +124,5 @@ import { WeekView } from './week-view';
 })
 export class SchedulePage {
   protected readonly store = inject(ScheduleStore);
+  protected readonly access = inject(ScheduleAccess);
 }
