@@ -85,6 +85,24 @@
   --color-danger-700: #a0251c;
   --color-danger-800: #7f1d16;
 
+  /* Specialties in the schedule: text and borders on their own soft fill, at least 6.5:1 */
+  --color-specialty-1: #1f4d3a;
+  --color-specialty-1-soft: #e3efe8;
+  --color-specialty-2: #1f4e79;
+  --color-specialty-2-soft: #e2edf7;
+  --color-specialty-3: #6b2d5c;
+  --color-specialty-3-soft: #f6e6f1;
+  --color-specialty-4: #6b4f1c;
+  --color-specialty-4-soft: #faefcc;
+  --color-specialty-5: #0f5257;
+  --color-specialty-5-soft: #dcf0f1;
+  --color-specialty-6: #8a3b12;
+  --color-specialty-6-soft: #fbe8dc;
+  --color-specialty-7: #43389b;
+  --color-specialty-7-soft: #eae8f8;
+  --color-specialty-8: #475063;
+  --color-specialty-8-soft: #e8ebf0;
+
   /* Typography: Fraunces Bold headings, Manrope body; Arabic uses IBM Plex Sans Arabic for both */
   --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Fraunces', ui-serif, Georgia, serif;

@@ -175,11 +175,11 @@ describe('SchedulePage', () => {
     expect(textsOf('column-group-title').length).toBe(7);
     expect(textsOf('column-group-title')[0]).toMatch(/^Saturday,? 28 February 2026$/);
     await view('day');
-    expect(textsOf('column-group-title')).toEqual([
-      jasmine.stringMatching(/^Sunday,? 1 March 2026$/),
-    ]);
+    expect(all('calendar-placeholder').length).toBe(0);
+    expect(textsOf('day-heading')).toEqual([jasmine.stringMatching(/^Sunday,? 1 March 2026$/)]);
     await choose('group-by', 'doctor');
-    expect(textsOf('column-group-title').length).toBe(5);
+    expect(all('day-heading').length).toBe(0);
+    expect(all('doctor-header').length).toBe(5);
   });
 
   it('previous, today and next move by the view', async () => {

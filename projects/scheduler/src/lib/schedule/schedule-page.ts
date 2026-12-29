@@ -3,10 +3,11 @@ import { ClgAlert, ClgButton, ClgEmptyState, ClgPageHeader, ClgProgressBar } fro
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { CalendarPlaceholder } from './calendar-placeholder';
+import { DayView } from './day-view';
 import { ScheduleToolbar } from './schedule-toolbar';
 import { ScheduleStore } from './schedule.store';
 
-/** The schedule of one center: the toolbar and, for now, a placeholder for the calendar. */
+/** The schedule of one center: the toolbar and the calendar. Week and month are placeholders for now. */
 @Component({
   selector: 'clg-schedule-page',
   imports: [
@@ -16,6 +17,7 @@ import { ScheduleStore } from './schedule.store';
     ClgEmptyState,
     ClgPageHeader,
     ClgProgressBar,
+    DayView,
     ScheduleToolbar,
     TranslocoPipe,
   ],
@@ -60,6 +62,8 @@ import { ScheduleStore } from './schedule.store';
                   titleKey="scheduler.schedule.nothingSelected.title"
                   messageKey="scheduler.schedule.nothingSelected.message"
                 />
+              } @else if (store.view() === 'day') {
+                <clg-day-view />
               } @else {
                 <clg-calendar-placeholder />
               }
