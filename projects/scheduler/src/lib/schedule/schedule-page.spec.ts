@@ -137,8 +137,8 @@ describe('SchedulePage', () => {
     expect(title()).toMatch(/^28 February ?– ?6 March 2026$/);
     expect(listButton('specialty-list').textContent?.trim()).toBe('all specialties en');
     expect(listButton('doctor-list').textContent?.trim()).toBe('all doctors en');
-    expect(textsOf('column-group-title')).toEqual(['Cardiology', 'Pediatrics']);
-    expect(textsOf('column')).toEqual([
+    expect(textsOf('column-heading')).toEqual(['Cardiology', 'Pediatrics']);
+    expect(textsOf('doctor-name')).toEqual([
       'Sara Nabil',
       'Hany Samir',
       'Karim Fouad',
@@ -152,17 +152,17 @@ describe('SchedulePage', () => {
     await tick('specialty-list', 'pediatrics');
     expect(listButton('specialty-list').textContent?.trim()).toBe('1/2 en');
     expect(listButton('doctor-list').textContent?.trim()).toBe('all doctors en');
-    expect(textsOf('column')).toEqual(['Sara Nabil', 'Hany Samir']);
+    expect(textsOf('doctor-name')).toEqual(['Sara Nabil', 'Hany Samir']);
     await tick('doctor-list', 'hany');
     expect(listButton('doctor-list').textContent?.trim()).toBe('1/2 en');
-    expect(textsOf('column')).toEqual(['Sara Nabil']);
+    expect(textsOf('doctor-name')).toEqual(['Sara Nabil']);
   });
 
   it('nothing selected shows a message instead of the calendar', async () => {
     await open('en', [CENTERS[0]]);
     await tick('doctor-list', 'all');
     expect(all('nothing-selected').length).toBe(1);
-    expect(all('calendar-placeholder').length).toBe(0);
+    expect(all('week-view').length).toBe(0);
     await tick('doctor-list', 'sara');
     expect(all('nothing-selected').length).toBe(0);
     await tick('specialty-list', 'all');
@@ -172,14 +172,36 @@ describe('SchedulePage', () => {
   it('switches the grouping and the view', async () => {
     await open('en', [CENTERS[0]]);
     await choose('group-by', 'day');
-    expect(textsOf('column-group-title').length).toBe(7);
-    expect(textsOf('column-group-title')[0]).toMatch(/^Saturday,? 28 February 2026$/);
+    // The rows are the days.
+    expect(all('column-heading').length).toBe(0);
+    expect(all('week-row')[0].dataset['date']).toBe('2026-02-28');
+    await view('month');
+    expect(all('week-view').length).toBe(0);
+    expect(all('calendar-placeholder').length).toBe(1);
     await view('day');
     expect(all('calendar-placeholder').length).toBe(0);
-    expect(textsOf('day-heading')).toEqual([jasmine.stringMatching(/^Sunday,? 1 March 2026$/)]);
+    expect(textsOf('column-heading')).toEqual([jasmine.stringMatching(/^Sunday,? 1 March 2026$/)]);
     await choose('group-by', 'doctor');
-    expect(all('day-heading').length).toBe(0);
+    expect(all('column-heading').length).toBe(0);
     expect(all('doctor-header').length).toBe(5);
+  });
+
+  it('a cell of the week opens its day; center, grouping and lists stay', async () => {
+    await open('en', [CENTERS[0]]);
+    await choose('group-by', 'doctor');
+    await tick('specialty-list', 'pediatrics');
+    await tick('doctor-list', 'hany');
+    await click('week-cell', page().querySelector('[data-date="2026-03-03"]')!);
+    expect(title()).toMatch(/^Tuesday,? 3 March 2026$/);
+    expect(all('day-view').length).toBe(1);
+    expect(textsOf('doctor-name')).toEqual(['Sara Nabil']);
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({
+      centerId: 'maadi',
+      view: 'day',
+      groupBy: 'doctor',
+      specialtyIds: ['cardiology'],
+      doctorIds: ['sara'],
+    });
   });
 
   it('previous, today and next move by the view', async () => {
@@ -202,10 +224,10 @@ describe('SchedulePage', () => {
     api.failNext('server');
     await choose('center-picker', 'maadi');
     expect(all('load-error').length).toBe(1);
-    expect(all('calendar-placeholder').length).toBe(0);
+    expect(all('week-view').length).toBe(0);
     await click('retry');
     expect(all('load-error').length).toBe(0);
-    expect(all('calendar-placeholder').length).toBe(1);
+    expect(all('week-view').length).toBe(1);
   });
 
   it('shows that it is loading', async () => {
@@ -262,8 +284,8 @@ describe('SchedulePage', () => {
       await open(lang, [CENTERS[0]]);
       expect(getComputedStyle(page()).direction).toBe(dir);
       expect(one('center-picker').textContent).toContain(center);
-      expect(textsOf('column-group-title')[0]).toBe(specialty);
-      expect(textsOf('column')[0]).toBe(doctor);
+      expect(textsOf('column-heading')[0]).toBe(specialty);
+      expect(textsOf('doctor-name')[0]).toBe(doctor);
       expect(listButton('doctor-list').textContent?.trim()).toBe(`all doctors ${lang}`);
       expect(title()).toContain(month);
       await view('day');
@@ -279,7 +301,7 @@ describe('SchedulePage', () => {
     await open('ar', [CENTERS[0]]);
     TestBed.inject(LanguageService).use('en', false);
     await settle();
-    expect(textsOf('column')[0]).toBe('Sara Nabil');
+    expect(textsOf('doctor-name')[0]).toBe('Sara Nabil');
     expect(title()).toContain('March 2026');
   });
 });

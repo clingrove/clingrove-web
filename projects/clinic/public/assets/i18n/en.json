@@ -93,6 +93,18 @@
           "OUTSIDE_HOURS": "Outside working hours",
           "BREAK": "Break"
         }
+      },
+      "weekView": {
+        "label": "Week schedule",
+        "day": "Day",
+        "booked": "Booked: {{count}}",
+        "free": "Free: {{count}}",
+        "more": "+{{count}} more",
+        "cell": {
+          "open": "{{doctor}}, {{date}}, Booked: {{booked}}, Free: {{free}}",
+          "past": "{{doctor}}, {{date}}, Booked: {{booked}}",
+          "grey": "{{doctor}}, {{date}}, {{reason}}, Booked: {{booked}}"
+        }
       }
     },
     "configuration": {

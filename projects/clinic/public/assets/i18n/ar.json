@@ -93,6 +93,18 @@
           "OUTSIDE_HOURS": "خارج ساعات العمل",
           "BREAK": "استراحة"
         }
+      },
+      "weekView": {
+        "label": "جدول الأسبوع",
+        "day": "اليوم",
+        "booked": "محجوز: {{count}}",
+        "free": "متاح: {{count}}",
+        "more": "+{{count}} أخرى",
+        "cell": {
+          "open": "{{doctor}}، {{date}}، محجوز: {{booked}}، متاح: {{free}}",
+          "past": "{{doctor}}، {{date}}، محجوز: {{booked}}",
+          "grey": "{{doctor}}، {{date}}، {{reason}}، محجوز: {{booked}}"
+        }
       }
     },
     "configuration": {
