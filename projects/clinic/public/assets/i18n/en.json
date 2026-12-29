@@ -35,11 +35,18 @@
     }
   },
   "scheduler": {
+    "eyebrow": "Scheduling",
     "schedule": {
       "title": "Schedule"
     },
     "configuration": {
       "title": "Scheduling configuration",
+      "hint": "Set how long an appointment takes and when each center is open.",
+      "unsaved": "Unsaved changes",
+      "choose": {
+        "title": "Choose a center",
+        "message": "Its slot length and opening hours will show here."
+      },
       "centerPicker": "Center",
       "noCenters": "No active centers",
       "loadFailed": "This could not be loaded.",
@@ -49,24 +56,27 @@
       "center": {
         "title": "Center settings",
         "slot": "Default slot length",
-        "open": "Open",
         "closed": "Closed",
         "period": "{{day}}, period {{n}}",
         "from": "From",
         "to": "To",
-        "midnight": "Midnight, the end of this day",
+        "midnight": "Midnight (end of day)",
         "addPeriod": "Add period",
         "remove": "Remove",
         "removePeriod": "Remove period {{n}}, {{day}}",
-        "copy": "Copy to other days"
+        "copy": "Copy to other days",
+        "slotHint": "Used for doctors who have no slot length of their own.",
+        "hours": "Opening hours",
+        "hoursHint": "Turn a day on to open it. Add a second period for a split shift.",
+        "noPeriods": "No hours yet"
       },
       "slots": {
-        "10": "10 minutes",
-        "15": "15 minutes",
-        "20": "20 minutes",
-        "30": "30 minutes",
-        "45": "45 minutes",
-        "60": "60 minutes"
+        "10": "10 min",
+        "15": "15 min",
+        "20": "20 min",
+        "30": "30 min",
+        "45": "45 min",
+        "60": "60 min"
       },
       "notSet": {
         "title": "Hours not set",

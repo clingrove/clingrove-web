@@ -129,6 +129,13 @@ describe('ConfigurationPage', () => {
     await settle();
   }
 
+  const slot = () => one('slot').querySelector<HTMLInputElement>('input:checked')?.value;
+
+  async function pickSlot(minutes: number) {
+    one('slot').querySelector<HTMLInputElement>(`input[value="${minutes}"]`)?.click();
+    await settle();
+  }
+
   async function fill(dayIndex: number, index: number, value: Period) {
     for (const field of ['from', 'to'] as const) {
       const box = time(dayIndex, index, field);
@@ -173,9 +180,10 @@ describe('ConfigurationPage', () => {
 
   it('asks for a center first, then shows its slot length and hours', async () => {
     await open();
+    expect(all('choose-center').length).toBe(1);
     expect(all('save').length).toBe(0);
     await choose('center-picker', 'full');
-    expect(one('slot').querySelector('select')?.value).toBe('30');
+    expect(slot()).toBe('30');
     expect(all('day').length).toBe(7);
     // Until 24:00, which a time field shows as 00:00 with a hint.
     expect(periodsOf(SATURDAY)).toEqual([{ from: '09:00', to: '00:00' }]);
@@ -191,9 +199,9 @@ describe('ConfigurationPage', () => {
 
   it('offers the six slot lengths and saves the chosen one with the version', async () => {
     await open('full');
-    const options = [...one('slot').querySelectorAll('option')].map((o) => o.value);
+    const options = [...one('slot').querySelectorAll('input')].map((o) => o.value);
     expect(options).toEqual(['10', '15', '20', '30', '45', '60']);
-    await choose('slot', '15');
+    await pickSlot(15);
     const config = await savedConfig();
     expect(config.defaultSlotMinutes).toBe(15);
     expect(config.version).toBe(1);
@@ -221,6 +229,18 @@ describe('ConfigurationPage', () => {
   });
 
   describe('checks', () => {
+    it('a stored slot length that is not offered must be chosen again', async () => {
+      await open();
+      const stored = { centerId: 'full', defaultSlotMinutes: 25, days: null, version: 1 };
+      spyOn(api, 'centerConfig').and.returnValue(of(stored));
+      await choose('center-picker', 'full');
+      expect(slot()).toBeUndefined();
+      await click('save');
+      expect(save).not.toHaveBeenCalled();
+      expect(describedBy(one('slot'))).toContain(error('slotRequired'));
+      expect(document.activeElement).toBe(one('slot').querySelector('input'));
+    });
+
     it('both times are needed', async () => {
       await openWeek(SATURDAY);
       expect(all('time-error').length).toBe(0);
@@ -246,7 +266,10 @@ describe('ConfigurationPage', () => {
       await click('add-period', day(SATURDAY));
       await fill(SATURDAY, 1, { from: '13:00', to: '15:00' });
       await click('save');
-      expectRefused(time(SATURDAY, 1, 'from'), 'overlap en \u{2066}10:00–14:00\u{2069}');
+      expectRefused(
+        time(SATURDAY, 1, 'from'),
+        'overlap en \u{2066}10:00\u{2060}–\u{2060}14:00\u{2069}',
+      );
       // Periods that only touch are fine.
       await fill(SATURDAY, 1, { from: '14:00', to: '15:00' });
       expect(all('time-error').length).toBe(0);
@@ -311,21 +334,21 @@ describe('ConfigurationPage', () => {
 
   it('412: keeps the form and loads the latest version only on Reload', async () => {
     await open('full');
-    await choose('slot', '15');
+    await pickSlot(15);
     api.failNext('stale');
     await click('save');
     expect(one('stale').textContent).toContain('scheduler.configuration.stale.message');
-    expect(one('slot').querySelector('select')?.value).toBe('15');
+    expect(slot()).toBe('15');
     await click('reload');
     expect(all('stale').length).toBe(0);
-    expect(one('slot').querySelector('select')?.value).toBe('30');
+    expect(slot()).toBe('30');
   });
 
   it('hours not set: says so, and the slot length can be saved alone', async () => {
     await open(FAKE_EMPTY_CENTER);
     expect(all('hours-not-set').length).toBe(1);
     expect(all('day').length).toBe(0);
-    await choose('slot', '20');
+    await pickSlot(20);
     const config = await savedConfig();
     expect(config.days).toBeNull();
     expect(all('hours-not-set').length).toBe(1);
@@ -352,11 +375,11 @@ describe('ConfigurationPage', () => {
 
     it('asks before another center is shown', async () => {
       await open('full');
-      await choose('slot', '15');
+      await pickSlot(15);
       await choose('center-picker', FAKE_EMPTY_CENTER);
       await answer('confirm-cancel');
       expect(one('center-picker').querySelector('select')?.value).toBe('full');
-      expect(one('slot').querySelector('select')?.value).toBe('15');
+      expect(slot()).toBe('15');
       await choose('center-picker', FAKE_EMPTY_CENTER);
       await answer('confirm-ok');
       expect(all('hours-not-set').length).toBe(1);
@@ -364,7 +387,7 @@ describe('ConfigurationPage', () => {
 
     it('asks before leaving the page', async () => {
       await open('full');
-      await choose('slot', '15');
+      await pickSlot(15);
       const router = TestBed.inject(Router);
       const stay = router.navigateByUrl('/away');
       await dialogOpens();
@@ -390,15 +413,17 @@ describe('ConfigurationPage', () => {
       };
       await open('full');
       expect(closing()).toBeFalse();
-      await choose('slot', '15');
+      await pickSlot(15);
       expect(closing()).toBeTrue();
+      expect(one('unsaved').textContent).toContain('scheduler.configuration.unsaved');
       await click('save');
+      expect(one('unsaved').textContent?.trim()).toBe('');
       expect(closing()).toBeFalse();
     });
 
     it('does not ask after a save', async () => {
       await open('full');
-      await choose('slot', '15');
+      await pickSlot(15);
       await click('save');
       await TestBed.inject(Router).navigateByUrl('/away');
       expect(dialogButton('confirm-ok')).toBeNull();
