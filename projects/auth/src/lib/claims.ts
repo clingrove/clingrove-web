@@ -2,6 +2,8 @@
 export type TokenClaims = Record<string, unknown>;
 
 export interface ClingroveUser {
+  /** Keycloak's user ID (token "sub"). */
+  id?: string;
   fullName: string;
   username?: string;
   email?: string;
@@ -36,6 +38,7 @@ export function userFromClaims(claims: TokenClaims): ClingroveUser {
     username ??
     '';
   return {
+    id: text(claims['sub']),
     fullName,
     username,
     email: text(claims['email']),

@@ -1,0 +1,285 @@
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
+
+import { TODAY } from '../configuration/closed-dates';
+import { datesBetween } from '../data/schedule-time';
+import { SchedulerApi } from '../data/scheduler-api';
+import { SCHEDULER_CENTERS, SchedulerCenter } from '../data/scheduler-centers';
+import { SCHEDULER_USER_ID } from '../data/scheduler-user';
+import { LocalDate, Schedule, ScheduleDoctor, ScheduleSpecialty } from '../data/scheduler.models';
+import { GroupBy, SchedulePreferencesStorage, Selection } from './schedule-preferences';
+import { DateRange, ScheduleView, rangeOf, stepDate } from './schedule-range';
+
+/** Columns of the calendar under one heading. */
+export type ColumnGroup =
+  | { by: 'specialty'; id: string; specialty: ScheduleSpecialty; doctors: ScheduleDoctor[] }
+  | { by: 'doctor'; id: string; doctor: ScheduleDoctor; dates: LocalDate[] }
+  | { by: 'day'; id: LocalDate; date: LocalDate; doctors: ScheduleDoctor[] };
+
+/** The specialties of a center that have active doctors, with those doctors. */
+interface SpecialtyDoctors {
+  specialty: ScheduleSpecialty;
+  doctors: ScheduleDoctor[];
+}
+
+interface ScheduleQuery extends DateRange {
+  centerId: string;
+}
+
+const sameQuery = (a: ScheduleQuery | null, b: ScheduleQuery | null) =>
+  a?.centerId === b?.centerId && a?.from === b?.from && a?.to === b?.to;
+
+/**
+ * State of the schedule page, provided by the page. The choices are remembered per user; names and
+ * appointments stay in memory only and are gone when the page closes.
+ */
+@Injectable()
+export class ScheduleStore {
+  private readonly api = inject(SchedulerApi);
+  private readonly centersSource = inject(SCHEDULER_CENTERS);
+  private readonly userId = inject(SCHEDULER_USER_ID);
+  private readonly storage = inject(SchedulePreferencesStorage);
+  private readonly today = inject(TODAY);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly saved = this.storage.read(this.userId());
+  private readonly _centers = signal<readonly SchedulerCenter[] | null>(null);
+  private readonly _centersFailed = signal(false);
+  private readonly _centerId = signal('');
+  private readonly _date = signal(this.today());
+  private readonly _view = signal(this.saved.view);
+  private readonly _groupBy = signal(this.saved.groupBy);
+  private readonly specialtyChoice = signal<Selection>(this.saved.specialtyIds);
+  private readonly doctorChoice = signal<Selection>(this.saved.doctorIds);
+  /** The last answer for the chosen center; its dates may be of an earlier range. */
+  private readonly loaded = signal<Schedule | null>(null);
+  private readonly _loading = signal(false);
+  private readonly _failed = signal(false);
+  private readonly attempt = signal(0);
+
+  /** null until they are read. */
+  readonly centers = this._centers.asReadonly();
+  readonly centersFailed = this._centersFailed.asReadonly();
+  /** Empty until a center is chosen. */
+  readonly centerId = this._centerId.asReadonly();
+  readonly date = this._date.asReadonly();
+  readonly view = this._view.asReadonly();
+  readonly groupBy = this._groupBy.asReadonly();
+  readonly loading = this._loading.asReadonly();
+  readonly failed = this._failed.asReadonly();
+
+  readonly range = computed(() => rangeOf(this._view(), this._date()));
+  private readonly query = computed<ScheduleQuery | null>(
+    () => (this._centerId() ? { centerId: this._centerId(), ...this.range() } : null),
+    { equal: sameQuery },
+  );
+
+  /** The data of the visible range; null while it is not there. */
+  readonly schedule = computed(() => {
+    const loaded = this.loaded();
+    return sameQuery(loaded, this.query()) ? loaded : null;
+  });
+
+  /** The options of the specialty list; null until the center's data is there. */
+  readonly specialties = computed<readonly SpecialtyDoctors[] | null>(() => {
+    const loaded = this.loaded();
+    return (
+      loaded &&
+      loaded.specialties
+        .map((specialty) => ({
+          specialty,
+          doctors: loaded.doctors.filter(
+            (doctor) => doctor.active && doctor.specialtyId === specialty.id,
+          ),
+        }))
+        .filter(({ doctors }) => doctors.length > 0)
+    );
+  });
+  readonly selectedSpecialtyIds = computed(() =>
+    existing(
+      this.specialtyChoice(),
+      (this.specialties() ?? []).map(({ specialty }) => specialty.id),
+    ),
+  );
+
+  /** The options of the doctor list: the doctors of the selected specialties. */
+  readonly listedDoctors = computed<readonly SpecialtyDoctors[]>(() => {
+    const selected = new Set(this.selectedSpecialtyIds());
+    return (this.specialties() ?? []).filter(({ specialty }) => selected.has(specialty.id));
+  });
+  readonly selectedDoctorIds = computed(() =>
+    existing(this.doctorChoice(), doctorIdsOf(this.listedDoctors())),
+  );
+
+  private readonly visible = computed(() => {
+    const selected = new Set(this.selectedDoctorIds());
+    return this.listedDoctors()
+      .map(({ specialty, doctors }) => ({
+        specialty,
+        doctors: doctors.filter((doctor) => selected.has(doctor.id)),
+      }))
+      .filter(({ doctors }) => doctors.length > 0);
+  });
+  /** The selected doctors, by specialty. */
+  readonly visibleDoctors = computed(() => this.visible().flatMap(({ doctors }) => doctors));
+
+  readonly columnGroups = computed<ColumnGroup[]>(() => {
+    const doctors = this.visibleDoctors();
+    const { from, to } = this.range();
+    if (doctors.length === 0) {
+      return [];
+    }
+    switch (this._groupBy()) {
+      case 'specialty':
+        return this.visible().map((group) => ({
+          by: 'specialty',
+          id: group.specialty.id,
+          ...group,
+        }));
+      case 'doctor':
+        return doctors.map((doctor) => ({
+          by: 'doctor',
+          id: doctor.id,
+          doctor,
+          dates: datesBetween(from, to),
+        }));
+      case 'day':
+        return datesBetween(from, to).map((date) => ({ by: 'day', id: date, date, doctors }));
+    }
+  });
+
+  constructor() {
+    this.loadCenters();
+    // The cleanup cancels the request when the center or the range changes and when the page closes.
+    effect((onCleanup) => {
+      const query = this.query();
+      this.attempt();
+      if (query) {
+        const request = untracked(() => this.load(query));
+        onCleanup(() => request.unsubscribe());
+      }
+    });
+  }
+
+  loadCenters(): void {
+    this._centersFailed.set(false);
+    this.centersSource.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (centers) => {
+        this._centers.set(centers);
+        if (centers.some((center) => center.id === this.saved.centerId)) {
+          this._centerId.set(this.saved.centerId);
+        } else {
+          // The saved lists belong to a center that is gone.
+          this.showCenter(centers.length === 1 ? centers[0].id : '');
+        }
+      },
+      error: () => this._centersFailed.set(true),
+    });
+  }
+
+  /** Another center has other doctors: both lists go back to all. */
+  setCenter(centerId: string): void {
+    if (centerId && centerId !== this._centerId()) {
+      this.showCenter(centerId);
+      this.remember();
+    }
+  }
+
+  setView(view: ScheduleView): void {
+    this._view.set(view);
+    this.remember();
+  }
+
+  setGroupBy(groupBy: GroupBy): void {
+    this._groupBy.set(groupBy);
+    this.remember();
+  }
+
+  /** The doctors of a specialty go with it, and are all selected when it comes back. */
+  setSpecialties(ids: readonly string[]): void {
+    const before = new Set(this.selectedSpecialtyIds());
+    const doctors = new Set(this.selectedDoctorIds());
+    const all = this.specialties() ?? [];
+    const added = all.filter(
+      ({ specialty }) => ids.includes(specialty.id) && !before.has(specialty.id),
+    );
+    doctorIdsOf(added).forEach((id) => doctors.add(id));
+    this.specialtyChoice.set(
+      toSelection(
+        ids,
+        all.map(({ specialty }) => specialty.id),
+      ),
+    );
+    this.setDoctors([...doctors]);
+  }
+
+  setDoctors(ids: readonly string[]): void {
+    this.doctorChoice.set(toSelection(ids, doctorIdsOf(this.listedDoctors())));
+    this.remember();
+  }
+
+  /** One day, week or month forward (1) or back (-1). */
+  move(step: 1 | -1): void {
+    this._date.update((date) => stepDate(this._view(), date, step));
+  }
+
+  goToToday(): void {
+    this._date.set(this.today());
+  }
+
+  retry(): void {
+    this.attempt.update((attempt) => attempt + 1);
+  }
+
+  private showCenter(centerId: string): void {
+    this._centerId.set(centerId);
+    this.specialtyChoice.set(null);
+    this.doctorChoice.set(null);
+    this.loaded.set(null);
+  }
+
+  private load({ centerId, from, to }: ScheduleQuery): Subscription {
+    this._loading.set(true);
+    this._failed.set(false);
+    return this.api.schedule(centerId, from, to).subscribe({
+      next: (schedule) => {
+        this.loaded.set({ ...schedule, centerId, from, to });
+        this._loading.set(false);
+      },
+      error: () => {
+        this._loading.set(false);
+        this._failed.set(true);
+      },
+    });
+  }
+
+  private remember(): void {
+    this.storage.write(this.userId(), {
+      centerId: this._centerId(),
+      view: this._view(),
+      groupBy: this._groupBy(),
+      specialtyIds: this.specialtyChoice(),
+      doctorIds: this.doctorChoice(),
+    });
+  }
+}
+
+function doctorIdsOf(specialties: readonly SpecialtyDoctors[]): string[] {
+  return specialties.flatMap(({ doctors }) => doctors.map((doctor) => doctor.id));
+}
+
+/** The chosen IDs that exist. When none of them does any more, the choice is void: all of them. */
+function existing(choice: Selection, ids: readonly string[]): readonly string[] {
+  if (choice === null) {
+    return ids;
+  }
+  const found = ids.filter((id) => choice.includes(id));
+  return found.length === 0 && choice.length > 0 ? ids : found;
+}
+
+/** null when all are chosen, so that a doctor or specialty added later is shown too. */
+function toSelection(chosen: readonly string[], ids: readonly string[]): Selection {
+  const found = ids.filter((id) => chosen.includes(id));
+  return found.length === ids.length ? null : found;
+}

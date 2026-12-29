@@ -89,6 +89,20 @@ export function weekRange(date: LocalDate): { from: LocalDate; to: LocalDate } {
   return { from, to: addDays(from, 6) };
 }
 
+/** The month that holds the date, first to last day. */
+export function monthRange(date: LocalDate): { from: LocalDate; to: LocalDate } {
+  const from = `${fromUtc(toUtc(date)).slice(0, 8)}01`;
+  return { from, to: addDays(addMonths(from, 1), -1) };
+}
+
+/** The same day in another month, or that month's last day when it is shorter. */
+export function addMonths(date: LocalDate, months: number): LocalDate {
+  const day = new Date(toUtc(date));
+  const lastDay = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + months + 1, 0));
+  lastDay.setUTCDate(Math.min(day.getUTCDate(), lastDay.getUTCDate()));
+  return fromUtc(lastDay.getTime());
+}
+
 /** Today's date in Cairo, wherever the browser is. */
 export function cairoToday(now = new Date()): LocalDate {
   const parts = new Intl.DateTimeFormat('en-US', {

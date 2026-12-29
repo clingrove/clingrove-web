@@ -1,16 +1,86 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { ClgEmptyState, ClgPageHeader } from '@clingrove/ui';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ClgAlert, ClgButton, ClgEmptyState, ClgPageHeader, ClgProgressBar } from '@clingrove/ui';
+import { TranslocoPipe } from '@jsverse/transloco';
 
-/** Placeholder of the schedule page. */
+import { CalendarPlaceholder } from './calendar-placeholder';
+import { ScheduleToolbar } from './schedule-toolbar';
+import { ScheduleStore } from './schedule.store';
+
+/** The schedule of one center: the toolbar and, for now, a placeholder for the calendar. */
 @Component({
   selector: 'clg-schedule-page',
-  imports: [ClgEmptyState, ClgPageHeader],
+  imports: [
+    CalendarPlaceholder,
+    ClgAlert,
+    ClgButton,
+    ClgEmptyState,
+    ClgPageHeader,
+    ClgProgressBar,
+    ScheduleToolbar,
+    TranslocoPipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [ScheduleStore],
   template: `
     <section class="mx-auto flex max-w-screen-2xl flex-col gap-6">
-      <clg-page-header titleKey="scheduler.schedule.title" />
-      <clg-empty-state />
+      <clg-page-header eyebrowKey="scheduler.eyebrow" titleKey="scheduler.schedule.title" />
+      @if (store.centers(); as centers) {
+        @if (centers.length === 0) {
+          <clg-empty-state data-testid="no-centers" titleKey="scheduler.configuration.noCenters" />
+        } @else {
+          <clg-schedule-toolbar />
+          @if (!store.centerId()) {
+            <clg-empty-state
+              data-testid="choose-center"
+              titleKey="scheduler.configuration.choose.title"
+              messageKey="scheduler.schedule.chooseMessage"
+            />
+          } @else if (store.failed()) {
+            <clg-alert data-testid="load-error">
+              {{ 'scheduler.configuration.loadFailed' | transloco }}
+            </clg-alert>
+            <div>
+              <button clgButton type="button" data-testid="retry" (click)="store.retry()">
+                {{ 'scheduler.configuration.retry' | transloco }}
+              </button>
+            </div>
+          } @else {
+            @if (store.loading()) {
+              <clg-progress-bar data-testid="loading" />
+            }
+            @if (store.specialties(); as specialties) {
+              @if (specialties.length === 0) {
+                <clg-empty-state
+                  data-testid="no-doctors"
+                  titleKey="scheduler.configuration.doctor.noDoctors"
+                />
+              } @else if (store.visibleDoctors().length === 0) {
+                <clg-empty-state
+                  data-testid="nothing-selected"
+                  titleKey="scheduler.schedule.nothingSelected.title"
+                  messageKey="scheduler.schedule.nothingSelected.message"
+                />
+              } @else {
+                <clg-calendar-placeholder />
+              }
+            }
+          }
+        }
+      } @else if (store.centersFailed()) {
+        <clg-alert data-testid="centers-error">
+          {{ 'scheduler.configuration.loadFailed' | transloco }}
+        </clg-alert>
+        <div>
+          <button clgButton type="button" data-testid="retry-centers" (click)="store.loadCenters()">
+            {{ 'scheduler.configuration.retry' | transloco }}
+          </button>
+        </div>
+      } @else {
+        <clg-progress-bar />
+      }
     </section>
   `,
 })
-export class SchedulePage {}
+export class SchedulePage {
+  protected readonly store = inject(ScheduleStore);
+}
