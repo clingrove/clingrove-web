@@ -4,6 +4,7 @@ import { SCHEDULER_ROUTES } from '@clingrove/scheduler';
 
 import { DOCTOR, ORG_ADMIN, RECEPTIONIST } from '../menu';
 import { SCHEDULER_API_PROVIDERS } from './scheduler-api.provider';
+import { SCHEDULER_CENTERS_PROVIDER } from './scheduler-centers.provider';
 
 const PAGE_ROLES: Readonly<Record<string, string[]>> = {
   schedule: [RECEPTIONIST, DOCTOR, ORG_ADMIN],
@@ -15,7 +16,7 @@ export const SCHEDULING_ROUTES: Routes = [
   {
     path: '',
     // On the parent, so all pages share one SchedulerApi.
-    providers: [SCHEDULER_API_PROVIDERS],
+    providers: [SCHEDULER_API_PROVIDERS, SCHEDULER_CENTERS_PROVIDER],
     children: SCHEDULER_ROUTES.map((route) => ({
       ...route,
       canActivate: [roleGuard(rolesOf(route.path ?? ''))],

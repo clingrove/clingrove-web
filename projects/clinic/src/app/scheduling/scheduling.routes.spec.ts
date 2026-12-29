@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -5,6 +7,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { AuthService } from '@clingrove/auth';
 import { LanguageService } from '@clingrove/i18n';
 
+import ar from '../../../public/assets/i18n/ar.json';
+import en from '../../../public/assets/i18n/en.json';
 import { routes } from '../app.routes';
 import { SCHEDULER_ENABLED } from '../clinic-config';
 import { CENTER_ADMIN, DOCTOR, ORG_ADMIN, RECEPTIONIST } from '../menu';
@@ -21,6 +25,8 @@ describe('/scheduling', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter(routes),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: SCHEDULER_ENABLED, useValue: enabled },
         {
           provide: AuthService,
@@ -68,6 +74,33 @@ describe('/scheduling', () => {
       expect(await open(url, [ORG_ADMIN], { enabled: false })).toBe('/');
     });
   }
+
+  it('the configuration page offers the active centers of the organization', async () => {
+    await open('/scheduling/configuration', [ORG_ADMIN]);
+    const request = TestBed.inject(HttpTestingController).expectOne(
+      (r) => r.url === '/api/v1/admin/centers' && r.params.get('active') === 'true',
+    );
+    const centers = [
+      { id: 'c1', nameAr: 'مركز المعادي', nameEn: 'Maadi' },
+      { id: 'c2', nameAr: 'مركز الدقي', nameEn: 'Dokki' },
+    ];
+    request.flush({ content: centers, totalPages: 1 });
+    await harness.fixture.whenStable();
+    const options = harness.routeNativeElement?.querySelectorAll('option') ?? [];
+    expect([...options].map((o) => o.textContent?.trim())).toEqual([
+      'اختر…',
+      'مركز المعادي',
+      'مركز الدقي',
+    ]);
+  });
+
+  it('the scheduling pages have the same texts in Arabic and English', () => {
+    const keys = (value: object, prefix = ''): string[] =>
+      Object.entries(value).flatMap(([key, item]) =>
+        typeof item === 'object' ? keys(item, `${prefix}${key}.`) : [prefix + key],
+      );
+    expect(keys(ar.scheduler)).toEqual(keys(en.scheduler));
+  });
 
   const titles: Record<string, { ar: string; en: string }> = {
     '/scheduling/schedule': { ar: 'جدول المواعيد', en: 'Schedule' },

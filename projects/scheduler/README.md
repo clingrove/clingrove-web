@@ -6,6 +6,8 @@ Scheduling pages, exported as `SCHEDULER_ROUTES` (`schedule`, `configuration`) f
   The app that loads the routes adds the role guards.
 - Pages inject `SchedulerApi`. The app provides `HttpSchedulerApi`; the clinic app's development
   configuration provides the fake below instead.
+- The center picker reads `SCHEDULER_CENTERS`, also provided by the app: centers belong to the
+  organization, not to scheduling-service.
 - Dates (`YYYY-MM-DD`) and times (`HH:mm`, end up to `24:00`) are Cairo wall-clock text. Use the
   helpers in `schedule-time.ts`, not a browser-local `Date`. Weeks start on Saturday.
 - Texts are under `scheduler.*` in the app's `assets/i18n/{ar,en}.json`.

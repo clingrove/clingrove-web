@@ -39,7 +39,58 @@
       "title": "Schedule"
     },
     "configuration": {
-      "title": "Scheduling configuration"
+      "title": "Scheduling configuration",
+      "centerPicker": "Center",
+      "noCenters": "No active centers",
+      "loadFailed": "This could not be loaded.",
+      "retry": "Try again",
+      "saved": "Center settings saved",
+      "copied": "Hours copied to the other open days",
+      "center": {
+        "title": "Center settings",
+        "slot": "Default slot length",
+        "open": "Open",
+        "closed": "Closed",
+        "period": "{{day}}, period {{n}}",
+        "from": "From",
+        "to": "To",
+        "midnight": "Midnight, the end of this day",
+        "addPeriod": "Add period",
+        "remove": "Remove",
+        "removePeriod": "Remove period {{n}}, {{day}}",
+        "copy": "Copy to other days"
+      },
+      "slots": {
+        "10": "10 minutes",
+        "15": "15 minutes",
+        "20": "20 minutes",
+        "30": "30 minutes",
+        "45": "45 minutes",
+        "60": "60 minutes"
+      },
+      "notSet": {
+        "title": "Hours not set",
+        "message": "Set the open days and hours of this center to schedule appointments.",
+        "action": "Set hours"
+      },
+      "errors": {
+        "slotRequired": "Choose a slot length.",
+        "timeRequired": "Enter a time.",
+        "endAfterStart": "The end must be after the start.",
+        "overlap": "Overlaps with {{period}}.",
+        "noPeriod": "Add a period, or close this day.",
+        "rejected": "The server did not accept these settings. Check them and try again."
+      },
+      "stale": {
+        "message": "Someone else changed this. Reload to see the latest version; your changes will be lost.",
+        "reload": "Reload"
+      },
+      "hasAppointments": "Not saved: upcoming appointments fall outside these hours. Appointments affected: {{count}}.",
+      "leave": {
+        "title": "Leave without saving?",
+        "message": "Your changes to the center settings will be lost.",
+        "confirm": "Leave without saving"
+      }
     }
   },
   "admin": {
