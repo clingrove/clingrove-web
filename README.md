@@ -92,6 +92,7 @@ Photos stay in memory only and the camera stops after Capture, on Cancel and whe
 npm run lint             # ESLint (angular-eslint) on all projects
 npm run format:check     # Prettier (npm run format to fix)
 npm test                 # Karma unit tests for all projects (npm run test:ci for headless Chrome)
+npm run e2e              # Playwright, stubbed backend; the scheduling pages on the fake API
 npm run build            # production build of both apps -> dist/clinic, dist/platform
 npm run build:libs       # optional: package the libraries with ng-packagr
 ```

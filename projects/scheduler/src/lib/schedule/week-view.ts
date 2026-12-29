@@ -53,13 +53,16 @@ import { buildWeekGrid } from './week-grid';
                     cell.reason && ('scheduler.schedule.dayView.grey.' + cell.reason | transloco);
                   @let kind = cell.reason ? 'grey' : cell.free === null ? 'past' : 'open';
                   <button
-                    class="flex size-full min-h-20 cursor-pointer scroll-ms-28 scroll-mt-32 flex-col gap-1 p-2 text-start text-xs text-ink-700 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700"
+                    class="relative flex size-full min-h-20 cursor-pointer scroll-ms-28 scroll-mt-32 flex-col gap-1 p-2 text-start text-xs text-ink-700 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700"
                     type="button"
                     data-testid="week-cell"
                     [class]="cell.reason ? 'bg-ink-100 hover:bg-ink-200' : 'hover:bg-ink-50'"
                     [attr.data-id]="cell.doctorId"
                     [attr.data-reason]="cell.reason"
-                    [attr.aria-label]="
+                    (click)="store.openDay(row.date)"
+                  >
+                    <!-- With the appointments below it, the name of the button. -->
+                    <span class="sr-only" data-testid="cell-label">{{
                       'scheduler.schedule.weekView.cell.' + kind
                         | transloco
                           : {
@@ -69,14 +72,14 @@ import { buildWeekGrid } from './week-grid';
                               booked: cell.booked,
                               free: cell.free,
                             }
-                    "
-                    (click)="store.openDay(row.date)"
-                  >
+                    }}</span>
                     @if (reason) {
-                      <span class="font-semibold" data-testid="cell-reason">{{ reason }}</span>
+                      <span class="font-semibold" aria-hidden="true" data-testid="cell-reason">{{
+                        reason
+                      }}</span>
                     }
                     @if (!reason || cell.booked > 0) {
-                      <span class="flex flex-wrap gap-x-3">
+                      <span class="flex flex-wrap gap-x-3" aria-hidden="true">
                         <span class="font-semibold text-ink-900" data-testid="cell-booked">{{
                           'scheduler.schedule.weekView.booked' | transloco: { count: cell.booked }
                         }}</span>

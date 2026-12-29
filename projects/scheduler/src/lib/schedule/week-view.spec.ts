@@ -241,7 +241,9 @@ describe('WeekView', () => {
           },
         }),
       );
-      expect(text(cell('ziad', MONDAY))).toBe('3 booked en6 free en');
+      expect(textsOf('cell-booked', cell('ziad', MONDAY))).toEqual(['3 booked en']);
+      expect(textsOf('cell-free', cell('ziad', MONDAY))).toEqual(['6 free en']);
+      expect(all('cell-appointment', cell('ziad', MONDAY)).length).toBe(0);
     });
   });
 
@@ -285,13 +287,13 @@ describe('WeekView', () => {
       const empty = cell('ziad', MONDAY);
       expect(empty.dataset['reason']).toBe(state);
       expect(empty.classList).toContain('bg-ink-100');
-      expect(text(empty)).toBe(reason);
+      expect(textsOf('cell-reason', empty)).toEqual([reason]);
       const booked = cell('mona', MONDAY);
       expect(textsOf('cell-reason', booked)).toEqual([reason]);
       expect(textsOf('cell-booked', booked)).toEqual(['1 booked en']);
       expect(all('cell-free', booked).length).toBe(0);
       expect(textsOf('cell-appointment', booked)).toEqual(['Omar Khaled 09:00–09:30']);
-      expect(booked.getAttribute('aria-label')).toMatch(
+      expect(textsOf('cell-label', booked)[0]).toMatch(
         new RegExp(`^Mona \\| Monday,? 2 March 2026 \\| ${reason} \\| 1 booked$`),
       );
     });
@@ -299,10 +301,10 @@ describe('WeekView', () => {
 
   it('the label of a cell says the doctor, the date and the counts', async () => {
     await open(week({ [`ziad ${MONDAY}`]: { bookedCount: 2, freeCount: 4 } }));
-    expect(cell('ziad', MONDAY).getAttribute('aria-label')).toMatch(
+    expect(textsOf('cell-label', cell('ziad', MONDAY))[0]).toMatch(
       /^Ziad \| Monday,? 2 March 2026 \| 2 booked \| 4 free$/,
     );
-    expect(cell('ziad', SATURDAY).getAttribute('aria-label')).toMatch(
+    expect(textsOf('cell-label', cell('ziad', SATURDAY))[0]).toMatch(
       /^Ziad \| Saturday,? 28 February 2026 \| 0 booked$/,
     );
   });

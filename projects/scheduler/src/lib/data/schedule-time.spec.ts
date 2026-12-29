@@ -1,6 +1,7 @@
 import {
   addDays,
   addMonths,
+  cairoTime,
   cairoToday,
   datesBetween,
   isValidPeriod,
@@ -119,6 +120,11 @@ describe('schedule-time', () => {
     it('refuse a text that is not a real date', () => {
       expect(() => addDays('2026-02-30', 1)).toThrowError(RangeError);
       expect(() => addDays('29/12/2026', 1)).toThrowError(RangeError);
+    });
+
+    it('the time is the one in Cairo, also just after midnight', () => {
+      expect(cairoTime(new Date('2026-03-01T08:05:00Z'))).toBe('10:05');
+      expect(cairoTime(new Date('2026-12-28T22:07:00Z'))).toBe('00:07');
     });
 
     it('today is the day in Cairo', () => {

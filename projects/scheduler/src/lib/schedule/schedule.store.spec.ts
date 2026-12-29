@@ -1,4 +1,6 @@
-import { provideZonelessChangeDetection } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NEVER, Observable, Subject, of, throwError } from 'rxjs';
 
@@ -10,7 +12,7 @@ import { SCHEDULER_USER_ID, SCHEDULER_USER_ROLES } from '../data/scheduler-user'
 import { Schedule } from '../data/scheduler.models';
 import { ScheduleAccess } from './schedule-access';
 import { preferencesKey } from './schedule-preferences';
-import { ScheduleStore } from './schedule.store';
+import { REFRESH_MS, ScheduleStore } from './schedule.store';
 
 const CENTERS: SchedulerCenter[] = [
   { id: 'maadi', nameAr: 'المعادي', nameEn: 'Maadi' },
@@ -40,7 +42,7 @@ describe('ScheduleStore', () => {
   beforeEach(() => {
     clear();
     load = jasmine.createSpy<SchedulerApi['schedule']>('schedule');
-    load.and.callFake((...args) => of(answer(...args)));
+    load.and.callFake((centerId, from, to) => of(answer(centerId, from, to)));
     config = jasmine.createSpy<SchedulerApi['centerConfig']>('centerConfig');
     config.and.callFake((centerId) =>
       of({ centerId, defaultSlotMinutes: 30, days: CENTER_DAYS, version: 1 }),
@@ -53,6 +55,7 @@ describe('ScheduleStore', () => {
     user: string | null = 'user-a',
     centers: Observable<SchedulerCenter[]> = of(CENTERS),
     roles: readonly string[] = ['RECEPTIONIST'],
+    userId: () => string | null = () => user,
   ) {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -62,7 +65,7 @@ describe('ScheduleStore', () => {
         ScheduleStore,
         { provide: SchedulerApi, useValue: { schedule: load, centerConfig: config } },
         { provide: SCHEDULER_CENTERS, useValue: centers },
-        { provide: SCHEDULER_USER_ID, useValue: () => user },
+        { provide: SCHEDULER_USER_ID, useValue: userId },
         { provide: SCHEDULER_USER_ROLES, useValue: () => roles },
         // A Sunday.
         { provide: TODAY, useValue: () => '2026-03-01' },
@@ -331,11 +334,229 @@ describe('ScheduleStore', () => {
       const store = openCenter();
       expect(store.failed()).toBeTrue();
       expect(store.loading()).toBeFalse();
-      load.and.callFake((...args) => of(answer(...args)));
+      load.and.callFake((centerId, from, to) => of(answer(centerId, from, to)));
       store.retry();
       TestBed.tick();
       expect(store.failed()).toBeFalse();
       expect(store.schedule()).not.toBeNull();
+    });
+  });
+
+  describe('refresh', () => {
+    const REFRESH = ['maadi', '2026-02-28', '2026-03-06', { refresh: true }] as const;
+    let visibility: jasmine.Spy<() => DocumentVisibilityState>;
+
+    beforeEach(() => {
+      jasmine.clock().install();
+      // 10:05 in Cairo.
+      jasmine.clock().mockDate(new Date('2026-03-01T08:05:00Z'));
+      visibility = spyOnProperty(document, 'visibilityState').and.returnValue('visible');
+    });
+    afterEach(() => {
+      // Its timer belongs to this clock.
+      TestBed.resetTestingModule();
+      jasmine.clock().uninstall();
+    });
+
+    function wait(ms = REFRESH_MS) {
+      jasmine.clock().tick(ms);
+      TestBed.tick();
+    }
+
+    function show(state: DocumentVisibilityState) {
+      visibility.and.returnValue(state);
+      TestBed.inject(DOCUMENT).dispatchEvent(new Event('visibilitychange'));
+      TestBed.tick();
+    }
+
+    it('reads the range again every 30 seconds, marked, without a sign of loading', () => {
+      const store = openCenter();
+      wait(REFRESH_MS - 1);
+      expect(load).toHaveBeenCalledTimes(1);
+      const next = new Subject<Schedule>();
+      load.and.returnValue(next);
+      wait(1);
+      expect(load).toHaveBeenCalledTimes(2);
+      expect(load.calls.mostRecent().args).toEqual([...REFRESH]);
+      expect(store.loading()).toBeFalse();
+      expect(store.schedule()?.doctors.length).toBe(FAKE_DOCTORS.length);
+      next.next({ ...answer('maadi', '2026-02-28', '2026-03-06'), doctors: [FAKE_DOCTORS[0]] });
+      next.complete();
+      expect(store.schedule()?.doctors.length).toBe(1);
+      expect(store.refreshes()).toBe(1);
+      wait();
+      expect(load).toHaveBeenCalledTimes(3);
+    });
+
+    it('is not due while no center is chosen', () => {
+      open();
+      wait();
+      expect(load).not.toHaveBeenCalled();
+    });
+
+    it('one request at a time: skipped while one is running', () => {
+      const store = openCenter();
+      load.and.returnValue(NEVER);
+      wait();
+      expect(load).toHaveBeenCalledTimes(2);
+      wait(5 * REFRESH_MS);
+      expect(load).toHaveBeenCalledTimes(2);
+      // The user's own request replaces it, and no refresh joins that one.
+      store.move(1);
+      TestBed.tick();
+      expect(load).toHaveBeenCalledTimes(3);
+      expect(load.calls.mostRecent().args.length).toBe(3);
+      wait(5 * REFRESH_MS);
+      expect(load).toHaveBeenCalledTimes(3);
+    });
+
+    it('a request of the user cancels a running refresh', () => {
+      const store = openCenter();
+      const refresh = new Subject<Schedule>();
+      load.and.returnValue(refresh);
+      wait();
+      expect(refresh.observed).toBeTrue();
+      load.and.returnValue(NEVER);
+      store.move(1);
+      TestBed.tick();
+      expect(refresh.observed).toBeFalse();
+    });
+
+    it('waits for the rebooking count too', () => {
+      const store = openCenter();
+      store.readingRebooking.set(true);
+      wait();
+      expect(load).toHaveBeenCalledTimes(1);
+      store.readingRebooking.set(false);
+      wait();
+      expect(load).toHaveBeenCalledTimes(2);
+    });
+
+    it('pauses in a hidden tab and refreshes at once on return', () => {
+      openCenter();
+      show('hidden');
+      wait(5 * REFRESH_MS);
+      expect(load).toHaveBeenCalledTimes(1);
+      show('visible');
+      expect(load).toHaveBeenCalledTimes(2);
+      expect(load.calls.mostRecent().args).toEqual([...REFRESH]);
+      wait();
+      expect(load).toHaveBeenCalledTimes(3);
+    });
+
+    it('stops when the page is left, with its request', () => {
+      openCenter();
+      const refresh = new Subject<Schedule>();
+      load.and.returnValue(refresh);
+      wait();
+      TestBed.resetTestingModule();
+      expect(refresh.observed).toBeFalse();
+      jasmine.clock().tick(5 * REFRESH_MS);
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(load).toHaveBeenCalledTimes(2);
+    });
+
+    it('stops when the session ends, with its request', () => {
+      const user = signal<string | null>('user-a');
+      const store = open('user-a', of(CENTERS), undefined, user);
+      store.setCenter('maadi');
+      TestBed.tick();
+      const refresh = new Subject<Schedule>();
+      load.and.returnValue(refresh);
+      wait();
+      user.set(null);
+      TestBed.tick();
+      expect(refresh.observed).toBeFalse();
+      wait(5 * REFRESH_MS);
+      show('visible');
+      expect(load).toHaveBeenCalledTimes(2);
+    });
+
+    it('stops when the server refuses the session, until a reading works again', () => {
+      const store = openCenter();
+      load.and.returnValue(throwError(() => new HttpErrorResponse({ status: 401 })));
+      wait();
+      expect(load).toHaveBeenCalledTimes(2);
+      wait(5 * REFRESH_MS);
+      expect(load).toHaveBeenCalledTimes(2);
+      load.and.callFake((centerId, from, to) => of(answer(centerId, from, to)));
+      store.retry();
+      TestBed.tick();
+      wait();
+      expect(load).toHaveBeenCalledTimes(4);
+    });
+
+    it('a failure keeps the data and says when it was read, until a refresh works', () => {
+      const store = openCenter();
+      expect(store.staleSince()).toBeNull();
+      const before = store.schedule();
+      load.and.returnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+      wait();
+      expect(store.failed()).toBeFalse();
+      expect(store.schedule()).toBe(before);
+      expect(store.staleSince()).toBe('10:05');
+      wait(4 * REFRESH_MS);
+      // Still the time of the data, not of the last try.
+      expect(store.staleSince()).toBe('10:05');
+      load.and.callFake((centerId, from, to) => of(answer(centerId, from, to)));
+      wait();
+      expect(store.staleSince()).toBeNull();
+    });
+  });
+
+  describe('a center without hours', () => {
+    const notSet = (centerId: string, from: string, to: string): Schedule => ({
+      ...answer(centerId, from, to),
+      days: [
+        {
+          doctorId: 'sara',
+          date: from,
+          state: 'HOURS_NOT_SET',
+          periods: [],
+          slotMinutes: 30,
+          bookedCount: 0,
+          freeCount: 0,
+        },
+      ],
+    });
+    const hours = (days: typeof CENTER_DAYS | null) =>
+      config.and.callFake((centerId) => of({ centerId, defaultSlotMinutes: 30, days, version: 1 }));
+
+    beforeEach(() => load.and.callFake((centerId, from, to) => of(notSet(centerId, from, to))));
+
+    for (const view of ['day', 'week', 'month']) {
+      it(`${view}: is known from the center's configuration`, () => {
+        hours(null);
+        save({ centerId: 'maadi', view });
+        expect(open().centerWithoutHours()).toBeTrue();
+        expect(config).toHaveBeenCalledTimes(1);
+      });
+
+      it(`${view}: is not one where only the doctors' hours are missing`, () => {
+        save({ centerId: 'maadi', view });
+        expect(open().centerWithoutHours()).toBeFalse();
+      });
+    }
+
+    it('is not one whose hours cannot be read', () => {
+      config.and.returnValue(throwError(() => new Error()));
+      expect(openCenter().centerWithoutHours()).toBeFalse();
+    });
+
+    it('is noticed by a refresh when the hours are set', () => {
+      jasmine.clock().install();
+      try {
+        hours(null);
+        const store = openCenter();
+        expect(store.centerWithoutHours()).toBeTrue();
+        hours(CENTER_DAYS);
+        jasmine.clock().tick(REFRESH_MS);
+        expect(store.centerWithoutHours()).toBeFalse();
+        expect(store.centerDays()).toEqual(CENTER_DAYS);
+      } finally {
+        TestBed.resetTestingModule();
+        jasmine.clock().uninstall();
+      }
     });
   });
 

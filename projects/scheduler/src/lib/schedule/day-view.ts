@@ -240,6 +240,15 @@ export class DayView {
   protected readonly color = specialtyColor;
 
   constructor() {
+    // Opened from the week or the month: the pressed cell is gone, so the focus goes to the day.
+    afterRenderEffect(() => {
+      if (this.store.dayOpened() && this.grid()) {
+        this.host.nativeElement
+          .querySelector<HTMLElement>('[data-testid="schedule-grid"]')
+          ?.focus({ preventScroll: true });
+        this.store.dayFocused();
+      }
+    });
     // An appointment from the search: once its day is on the page, go to it.
     afterRenderEffect(() => {
       if (this.store.arrivingId() && this.grid()) {

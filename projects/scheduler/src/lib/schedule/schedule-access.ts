@@ -25,6 +25,9 @@ export class ScheduleAccess {
   /** Searching patients' appointments is for the desk only; the server refuses anyone else. */
   readonly findsAppointments = computed(() => this.roles().includes('RECEPTIONIST'));
 
+  /** Only an org admin may open the configuration page, so only they get a link to it. */
+  readonly configures = computed(() => this.roles().includes('ORG_ADMIN'));
+
   /** A doctor picks a center only when there is more than one. */
   picksCenter(centers: number): boolean {
     return this.choosesDoctors() || centers > 1;

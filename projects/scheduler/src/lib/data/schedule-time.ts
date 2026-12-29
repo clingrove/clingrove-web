@@ -103,6 +103,16 @@ export function addMonths(date: LocalDate, months: number): LocalDate {
   return fromUtc(lastDay.getTime());
 }
 
+/** The time in Cairo, HH:mm, wherever the browser is. */
+export function cairoTime(now = new Date()): LocalTime {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Cairo',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(now);
+}
+
 /** Today's date in Cairo, wherever the browser is. */
 export function cairoToday(now = new Date()): LocalDate {
   const parts = new Intl.DateTimeFormat('en-US', {

@@ -20,13 +20,13 @@ export default defineConfig({
     {
       // The scan page is used on the receptionist's phone.
       name: 'phone',
-      testIgnore: /(intake|register-child)\.spec\.ts/,
+      testIgnore: /(intake|register-child|scheduler)\.spec\.ts/,
       use: { ...devices['Pixel 7'], baseURL: `http://localhost:${CLINIC_PORT}` },
     },
     {
-      // Register patient is used at the desk, on a desktop screen.
+      // Register patient and the scheduling pages are used at the desk, on a desktop screen.
       name: 'desktop',
-      testMatch: /register-child\.spec\.ts/,
+      testMatch: /(register-child|scheduler)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${CLINIC_PORT}` },
     },
     {
