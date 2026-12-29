@@ -3,6 +3,7 @@ import { LanguageService } from '@clingrove/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { TODAY } from '../configuration/closed-dates';
+import { RebookingBadge } from './rebooking-badge';
 import { ScheduleGrid } from './schedule-grid';
 import { ScheduleStore } from './schedule.store';
 import { specialtyColor } from './specialty-colors';
@@ -11,7 +12,7 @@ import { buildWeekGrid } from './week-grid';
 /** One week, a row per day and a column per doctor. A cell opens its day in the day view. */
 @Component({
   selector: 'clg-week-view',
-  imports: [ScheduleGrid, TranslocoPipe],
+  imports: [RebookingBadge, ScheduleGrid, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -98,6 +99,9 @@ import { buildWeekGrid } from './week-grid';
                       >
                         <span class="truncate font-semibold">{{ item.patient }}&ngsp;</span>
                         <span class="tabular-nums">{{ item.time }}</span>
+                        @if (item.needsRebooking) {
+                          <clg-rebooking-badge data-testid="cell-rebooking" />
+                        }
                       </span>
                     }
                     @if (cell.more > 0) {

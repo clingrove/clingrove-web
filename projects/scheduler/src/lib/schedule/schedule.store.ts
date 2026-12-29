@@ -25,13 +25,19 @@ export type ColumnGroup =
   | { by: 'doctor'; id: string; doctor: ScheduleDoctor; dates: LocalDate[] }
   | { by: 'day'; id: LocalDate; date: LocalDate; doctors: ScheduleDoctor[] };
 
-/** The specialties of a center that have active doctors, with those doctors. */
+/** The specialties of a center that have doctors to show, with those doctors. */
 interface SpecialtyDoctors {
   specialty: ScheduleSpecialty;
   doctors: ScheduleDoctor[];
 }
 
-/** The appointment chosen in the search: IDs only. */
+/** Where an appointment is, as the search and the rebooking list give it. */
+export type AppointmentPlace = Pick<
+  AppointmentSearchResult,
+  'id' | 'centerId' | 'doctorId' | 'date'
+>;
+
+/** The appointment chosen in a list: IDs only. */
 interface FoundAppointment {
   id: string;
   doctorId: string;
@@ -92,6 +98,8 @@ export class ScheduleStore {
   readonly centerDays = this._centerDays.asReadonly();
   readonly loading = this._loading.asReadonly();
   readonly failed = this._failed.asReadonly();
+  /** Changes with every new reading of the same dates, after a change or a failure. */
+  readonly readings = this.attempt.asReadonly();
 
   /** The appointment to highlight in the day view. */
   readonly foundId = computed(() => this.found()?.id ?? null);
@@ -122,7 +130,7 @@ export class ScheduleStore {
         .map((specialty) => ({
           specialty,
           doctors: loaded.doctors.filter(
-            (doctor) => doctor.active && doctor.specialtyId === specialty.id,
+            (doctor) => isShown(doctor) && doctor.specialtyId === specialty.id,
           ),
         }))
         .filter(({ doctors }) => doctors.length > 0)
@@ -272,8 +280,8 @@ export class ScheduleStore {
     this.setView('day');
   }
 
-  /** The day view at an appointment from the search, which may be in another center. */
-  openAppointment({ id, centerId, doctorId, date }: AppointmentSearchResult): void {
+  /** The day view at an appointment from a list, which may be in another center. */
+  openAppointment({ id, centerId, doctorId, date }: AppointmentPlace): void {
     if (centerId !== this._centerId()) {
       this.showCenter(centerId);
     }
@@ -289,6 +297,7 @@ export class ScheduleStore {
     this.found.update((found) => found && { ...found, pending: false });
   }
 
+  /** Reads the visible range again. */
   retry(): void {
     this.attempt.update((attempt) => attempt + 1);
   }
@@ -371,6 +380,11 @@ export class ScheduleStore {
       doctorIds: this.doctorChoice(),
     });
   }
+}
+
+/** A doctor who left the center stays while there are appointments to rebook. */
+function isShown({ active, upcomingCount = 0 }: ScheduleDoctor): boolean {
+  return active || upcomingCount > 0;
 }
 
 function doctorIdsOf(specialties: readonly SpecialtyDoctors[]): string[] {

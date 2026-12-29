@@ -1,5 +1,4 @@
 import {
-  Absence,
   AppointmentStatus,
   CenterConfig,
   DoctorHours,
@@ -36,10 +35,17 @@ export interface FakeAppointment {
   status: AppointmentStatus;
 }
 
+/** One day a doctor is away from the center. */
+export interface FakeAbsence {
+  doctorId: string;
+  date: LocalDate;
+}
+
 export interface FakeCenter {
   config: CenterConfig;
   closedDates: LocalDate[];
   hours: DoctorHours[];
+  absences: FakeAbsence[];
   appointments: FakeAppointment[];
 }
 
@@ -118,19 +124,11 @@ export function fakeCenter(centerId: string, today: LocalDate): FakeCenter {
       hours('mona', null, null),
       hours('tamer', 30, TAMER_DAYS),
     ],
+    absences: empty
+      ? []
+      : [1, 2].map((n) => ({ doctorId: 'hany', date: workday(HANY_DAYS, today, n) })),
     appointments: empty ? [] : appointments(today),
   };
-}
-
-export function fakeAbsences(today: LocalDate): Absence[] {
-  return [
-    {
-      id: 'absence-1',
-      doctorId: 'hany',
-      from: workday(HANY_DAYS, today, 1),
-      to: workday(HANY_DAYS, today, 2),
-    },
-  ];
 }
 
 function appointments(today: LocalDate): FakeAppointment[] {
@@ -174,6 +172,8 @@ function appointments(today: LocalDate): FakeAppointment[] {
 
   // Booked before the absence was entered: needs rebooking.
   book('hany', workday(HANY_DAYS, today, 1), { from: '11:00', to: '11:30' });
+  // Booked before the doctor left the center: needs rebooking too.
+  book('tamer', workday(TAMER_DAYS, today, 1), { from: '18:00', to: '18:30' });
   return list;
 }
 

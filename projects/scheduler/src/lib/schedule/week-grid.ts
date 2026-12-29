@@ -24,12 +24,12 @@ const CELL_APPOINTMENTS = 2;
 export interface WeekCell {
   doctorId: string;
   /** Why the day is grey; null for a working day. */
-  reason: Exclude<DoctorDayState, 'WORKING'> | null;
+  reason: Exclude<DoctorDayState, 'WORKING'> | 'INACTIVE' | null;
   booked: number;
   /** null when it says nothing: a past or a grey day. */
   free: number | null;
   /** The first ones by time; empty when the user may not see names. */
-  appointments: { id: string; time: string; patient: string }[];
+  appointments: { id: string; time: string; patient: string; needsRebooking: boolean }[];
   /** Appointments besides the written ones. */
   more: number;
 }
@@ -82,9 +82,9 @@ export function buildWeekGrid(
         weekday: weekday.format(utc),
         dayMonth: dayMonth.format(utc),
         today: date === today,
-        cells: columns.map(({ id }) => {
+        cells: columns.map(({ id, inactive }) => {
           const day = days.get(`${id} ${date}`);
-          return day ? cellOf(day, date < today, language) : null;
+          return day ? cellOf(day, date < today, inactive, language) : null;
         }),
       };
     })
@@ -95,7 +95,8 @@ export function buildWeekGrid(
   return { headings: byDay ? [] : headings, columns, rows };
 }
 
-function cellOf(day: DoctorDay, past: boolean, language: Language): WeekCell {
+function cellOf(day: DoctorDay, past: boolean, inactive: boolean, language: Language): WeekCell {
+  const state = inactive ? 'INACTIVE' : day.state;
   const appointments = [...(day.appointments ?? [])]
     .sort((a, b) => toMinutes(a.start) - toMinutes(b.start))
     .slice(0, CELL_APPOINTMENTS)
@@ -103,12 +104,13 @@ function cellOf(day: DoctorDay, past: boolean, language: Language): WeekCell {
       id: item.id,
       time: rangeText({ from: item.start, to: item.end }),
       patient: localName({ nameAr: item.patientNameAr, nameEn: item.patientNameEn }, language),
+      needsRebooking: item.needsRebooking,
     }));
   return {
     doctorId: day.doctorId,
-    reason: day.state === 'WORKING' ? null : day.state,
+    reason: state === 'WORKING' ? null : state,
     booked: day.bookedCount,
-    free: past || day.state !== 'WORKING' ? null : day.freeCount,
+    free: past || state !== 'WORKING' ? null : day.freeCount,
     appointments,
     // Without names there is nothing to add to the count.
     more: appointments.length > 0 ? Math.max(0, day.bookedCount - appointments.length) : 0,

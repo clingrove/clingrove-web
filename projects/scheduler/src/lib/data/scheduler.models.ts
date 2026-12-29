@@ -37,15 +37,12 @@ export interface ClosedDate {
   date: LocalDate;
 }
 
-/** Whole days a doctor is away, both ends included, at every center. */
+/** One day a doctor is away from one center. */
 export interface Absence {
-  id: string;
   doctorId: string;
-  from: LocalDate;
-  to: LocalDate;
+  centerId: string;
+  date: LocalDate;
 }
-
-export type AbsenceRequest = Omit<Absence, 'id'>;
 
 export type DoctorDayState = 'WORKING' | 'OFF' | 'CENTER_CLOSED' | 'ABSENT' | 'HOURS_NOT_SET';
 
@@ -58,6 +55,7 @@ export interface ScheduleAppointment {
   patientNameAr: string;
   patientNameEn: string;
   status: AppointmentStatus;
+  /** Booked, but the doctor is absent that day or no longer at the center. */
   needsRebooking: boolean;
 }
 
@@ -87,7 +85,10 @@ export interface ScheduleDoctor {
   nameAr: string;
   nameEn: string;
   specialtyId: string;
+  /** false: no longer at the center. */
   active: boolean;
+  /** Only for an inactive doctor: appointments from today on, which keep the doctor on the page. */
+  upcomingCount?: number;
 }
 
 export interface Schedule {
@@ -98,6 +99,25 @@ export interface Schedule {
   doctors: ScheduleDoctor[];
   /** One item per doctor per date. */
   days: DoctorDay[];
+}
+
+/** Why an appointment needs rebooking: the doctor is absent, or no longer at the center. */
+export type RebookingReason = 'ABSENT' | 'INACTIVE';
+
+export interface RebookingAppointment extends ScheduleAppointment {
+  centerId: string;
+  doctorId: string;
+  doctorNameAr: string;
+  doctorNameEn: string;
+  date: LocalDate;
+  reason: RebookingReason;
+}
+
+/** The appointments of a center, from today on, that need rebooking. */
+export interface Rebooking {
+  count: number;
+  /** Soonest first. Left out by the server when the user may not see patient names. */
+  appointments?: RebookingAppointment[];
 }
 
 /** Sent in a POST body only. Exactly one key, as in the patient search; each may be a part. */

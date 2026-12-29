@@ -2,13 +2,13 @@ import { Observable } from 'rxjs';
 
 import {
   Absence,
-  AbsenceRequest,
   AppointmentSearchRequest,
   AppointmentSearchResult,
   CenterConfig,
   ClosedDate,
   DoctorHours,
   LocalDate,
+  Rebooking,
   Schedule,
 } from './scheduler.models';
 
@@ -32,8 +32,15 @@ export abstract class SchedulerApi {
   /** Pass the version that was read; the answer has the new one. */
   abstract saveDoctorHours(hours: DoctorHours): Observable<DoctorHours>;
 
-  abstract addAbsence(absence: AbsenceRequest): Observable<Absence>;
-  abstract removeAbsence(absenceId: string): Observable<void>;
+  /**
+   * For an org admin (any center) and a receptionist (own centers), today or later. Never refused
+   * because of appointments: they are marked as needing rebooking.
+   */
+  abstract addAbsence(absence: Absence): Observable<Absence>;
+  abstract removeAbsence(absence: Absence): Observable<void>;
+
+  /** For the same users: what needs rebooking in a center from today on. */
+  abstract rebooking(centerId: string): Observable<Rebooking>;
 
   /** Both dates included. What each day holds depends on the user's roles (see DoctorDay). */
   abstract schedule(centerId: string, from: LocalDate, to: LocalDate): Observable<Schedule>;

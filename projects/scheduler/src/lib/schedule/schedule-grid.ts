@@ -99,7 +99,7 @@ let nextId = 0;
           [id]="doctorId(column.id)"
           [attr.data-id]="column.id"
         >
-          <span class="text-sm font-semibold text-ink-900" data-testid="doctor-name">{{
+          <span class="pe-6 text-sm font-semibold text-ink-900" data-testid="doctor-name">{{
             column.doctor
           }}</span>
           @if (showSpecialty()) {

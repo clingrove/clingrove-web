@@ -9,7 +9,11 @@ import {
 import { LanguageService } from '@clingrove/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 
+import { TODAY } from '../configuration/closed-dates';
+import { AbsenceMenu } from './absence-menu';
 import { buildDayGrid } from './day-grid';
+import { RebookingBadge } from './rebooking-badge';
+import { ScheduleAccess } from './schedule-access';
 import { ScheduleGrid } from './schedule-grid';
 import { ScheduleStore } from './schedule.store';
 import { specialtyColor } from './specialty-colors';
@@ -18,12 +22,12 @@ import { specialtyColor } from './specialty-colors';
 const REM_PER_MINUTE = 0.125;
 
 /**
- * One day, a column per doctor on a shared time axis. Read-only. A table for screen readers: one
+ * One day, a column per doctor on a shared time axis. Only absences are changed here. A table for screen readers: one
  * row whose cells hold a list of the doctor's day, named by the column headers.
  */
 @Component({
   selector: 'clg-day-view',
-  imports: [ScheduleGrid, TranslocoPipe],
+  imports: [AbsenceMenu, RebookingBadge, ScheduleGrid, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -109,6 +113,7 @@ const REM_PER_MINUTE = 0.125;
                       @case ('appointment') {
                         @let status =
                           'scheduler.schedule.dayView.status.' + block.status | transloco;
+                        @let flagged = block.needsRebooking;
                         @let label =
                           'scheduler.schedule.dayView.card'
                             | transloco
@@ -116,7 +121,10 @@ const REM_PER_MINUTE = 0.125;
                                   patient: block.patient,
                                   time: block.time,
                                   doctor: column.doctor,
-                                  status,
+                                  status: flagged
+                                    ? ('scheduler.schedule.rebooking.status'
+                                      | transloco: { status })
+                                    : status,
                                 };
                         @let minutes = block.end - block.start;
                         <div class="h-full px-1 pb-px" [attr.title]="label">
@@ -140,22 +148,37 @@ const REM_PER_MINUTE = 0.125;
                                 <span class="min-w-0 flex-1 truncate font-semibold">{{
                                   block.patient
                                 }}</span>
-                                <span class="tabular-nums">{{ block.time }}</span>
+                                <!-- No room for both: the time is on the axis and in the label. -->
+                                @if (minutes >= 20 || !flagged) {
+                                  <span class="tabular-nums">{{ block.time }}</span>
+                                }
                                 @if (minutes < 20) {
-                                  <span>{{ status }}</span>
+                                  @if (flagged) {
+                                    <clg-rebooking-badge data-testid="rebooking-badge" />
+                                  } @else {
+                                    <span>{{ status }}</span>
+                                  }
                                 }
                               </div>
                               @if (minutes >= 20) {
                                 <div class="flex gap-1.5 whitespace-nowrap">
                                   <span class="min-w-0 flex-1 truncate">{{ column.doctor }}</span>
-                                  <span>{{ status }}</span>
+                                  @if (flagged) {
+                                    <clg-rebooking-badge data-testid="rebooking-badge" />
+                                  } @else {
+                                    <span>{{ status }}</span>
+                                  }
                                 </div>
                               }
                             } @else {
                               <div class="truncate font-semibold">{{ block.patient }}</div>
                               <div class="flex justify-between gap-1.5 whitespace-nowrap">
                                 <span class="tabular-nums">{{ block.time }}</span>
-                                <span>{{ status }}</span>
+                                @if (flagged) {
+                                  <clg-rebooking-badge data-testid="rebooking-badge" />
+                                } @else {
+                                  <span>{{ status }}</span>
+                                }
                               </div>
                               <div class="truncate">{{ column.doctor }}</div>
                             }
@@ -172,6 +195,15 @@ const REM_PER_MINUTE = 0.125;
       </clg-schedule-grid>
 
       <ng-template #details let-column>
+        @if (column.absence && changeable()) {
+          <clg-absence-menu
+            class="absolute end-1 top-1"
+            [doctorId]="column.id"
+            [doctor]="column.doctor"
+            [action]="column.absence"
+            [affected]="column.affected"
+          />
+        }
         <span class="flex flex-wrap gap-x-2 tabular-nums" data-testid="doctor-hours">
           @for (hours of column.hours; track hours) {
             <span>{{ hours }}</span>
@@ -179,9 +211,11 @@ const REM_PER_MINUTE = 0.125;
             <span>{{ 'scheduler.schedule.dayView.grey.' + column.state | transloco }}</span>
           }
         </span>
-        <span data-testid="doctor-slot">{{
-          'scheduler.schedule.dayView.slot' | transloco: { minutes: column.slotMinutes }
-        }}</span>
+        @if (!column.inactive) {
+          <span data-testid="doctor-slot">{{
+            'scheduler.schedule.dayView.slot' | transloco: { minutes: column.slotMinutes }
+          }}</span>
+        }
       </ng-template>
     }
   `,
@@ -191,6 +225,13 @@ export class DayView {
   private readonly language = inject(LanguageService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  private readonly access = inject(ScheduleAccess);
+  private readonly today = inject(TODAY);
+
+  /** Absences are for whoever manages them, today or later. */
+  protected readonly changeable = computed(
+    () => this.access.managesAbsences() && this.store.date() >= this.today(),
+  );
   protected readonly grid = computed(() => {
     const schedule = this.store.schedule();
     return schedule && buildDayGrid(schedule, this.store.columnGroups(), this.language.language());

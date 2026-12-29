@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, Injector, computed, inject } from '
 import { FormsModule } from '@angular/forms';
 import { LanguageService } from '@clingrove/i18n';
 import {
+  ClgBadge,
   ClgButton,
   ClgCheckChip,
   ClgDialogService,
@@ -12,7 +13,10 @@ import {
 } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
+import { RebookingAppointment } from '../data/scheduler.models';
 import { openFindAppointment } from './find-appointment-dialog';
+import { RebookingDialog } from './rebooking-dialog';
+import { RebookingStore } from './rebooking.store';
 import { ScheduleAccess } from './schedule-access';
 import { GROUP_BY } from './schedule-preferences';
 import { SCHEDULE_VIEWS, rangeTitle } from './schedule-range';
@@ -21,21 +25,52 @@ import { ScheduleStore } from './schedule.store';
 /** What the schedule shows: center, specialties, doctors, grouping, view and dates. */
 @Component({
   selector: 'clg-schedule-toolbar',
-  imports: [ClgButton, ClgCheckChip, ClgMultiSelect, ClgSelect, FormsModule, TranslocoPipe],
+  imports: [
+    ClgBadge,
+    ClgButton,
+    ClgCheckChip,
+    ClgMultiSelect,
+    ClgSelect,
+    FormsModule,
+    TranslocoPipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-4' },
   template: `
-    @if (access.findsAppointments()) {
-      <div class="flex justify-end">
-        <button
-          clgButton
-          type="button"
-          aria-haspopup="dialog"
-          data-testid="find-appointment"
-          (click)="find()"
-        >
-          {{ 'scheduler.schedule.find.action' | transloco }}
-        </button>
+    @if (access.findsAppointments() || access.managesAbsences()) {
+      <div class="flex min-h-9 flex-wrap items-center justify-end gap-3">
+        @if (rebooking(); as shown) {
+          @let count = 'scheduler.schedule.rebooking.count' | transloco: { count: shown.count };
+          @if (shown.appointments?.length) {
+            <button
+              clgButton
+              type="button"
+              aria-haspopup="dialog"
+              data-testid="rebooking-list"
+              (click)="listRebooking(shown.appointments!)"
+            >
+              {{ count }}
+            </button>
+          } @else {
+            <clg-badge
+              data-testid="rebooking-count"
+              [tone]="shown.count > 0 ? 'warning' : 'neutral'"
+            >
+              {{ count }}
+            </clg-badge>
+          }
+        }
+        @if (access.findsAppointments()) {
+          <button
+            clgButton
+            type="button"
+            aria-haspopup="dialog"
+            data-testid="find-appointment"
+            (click)="find()"
+          >
+            {{ 'scheduler.schedule.find.action' | transloco }}
+          </button>
+        }
       </div>
     }
     @if (access.picksCenter(centers().length)) {
@@ -149,6 +184,8 @@ export class ScheduleToolbar {
   private readonly dialogs = inject(ClgDialogService);
   private readonly injector = inject(Injector);
 
+  /** With the list for whoever may see names; for an org admin the count only. */
+  protected readonly rebooking = inject(RebookingStore).rebooking;
   protected readonly views = SCHEDULE_VIEWS;
   protected readonly groupings = GROUP_BY.map((value) => ({
     value,
@@ -178,6 +215,16 @@ export class ScheduleToolbar {
         this.store.openAppointment(appointment);
       }
     });
+  }
+
+  protected listRebooking(appointments: readonly RebookingAppointment[]): void {
+    this.dialogs
+      .open<RebookingAppointment>(RebookingDialog, { data: appointments })
+      .closed.subscribe((appointment) => {
+        if (appointment) {
+          this.store.openAppointment(appointment);
+        }
+      });
   }
 
   private option(item: { id: string; nameAr: string; nameEn: string }) {

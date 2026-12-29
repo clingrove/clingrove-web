@@ -138,20 +138,22 @@ describe('SchedulePage', () => {
     expect(title()).toMatch(/^28 February ?– ?6 March 2026$/);
     expect(listButton('specialty-list').textContent?.trim()).toBe('all specialties en');
     expect(listButton('doctor-list').textContent?.trim()).toBe('all doctors en');
-    expect(textsOf('column-heading')).toEqual(['Cardiology', 'Pediatrics']);
+    expect(textsOf('column-heading')).toEqual(['Cardiology', 'Pediatrics', 'Dermatology']);
     expect(textsOf('doctor-name')).toEqual([
       'Sara Nabil',
       'Hany Samir',
       'Karim Fouad',
       'Laila Hassan',
       'Mona Refaat',
+      // Left the center, but has an appointment to rebook.
+      'Tamer Zaki',
     ]);
   });
 
   it('the list boxes choose the doctors on the page', async () => {
     await open('en', [CENTERS[0]]);
-    await tick('specialty-list', 'pediatrics');
-    expect(listButton('specialty-list').textContent?.trim()).toBe('1/2 en');
+    await tick('specialty-list', 'pediatrics', 'dermatology');
+    expect(listButton('specialty-list').textContent?.trim()).toBe('1/3 en');
     expect(listButton('doctor-list').textContent?.trim()).toBe('all doctors en');
     expect(textsOf('doctor-name')).toEqual(['Sara Nabil', 'Hany Samir']);
     await tick('doctor-list', 'hany');
@@ -184,13 +186,13 @@ describe('SchedulePage', () => {
     expect(textsOf('column-heading')).toEqual([jasmine.stringMatching(/^Sunday,? 1 March 2026$/)]);
     await choose('group-by', 'doctor');
     expect(all('column-heading').length).toBe(0);
-    expect(all('doctor-header').length).toBe(5);
+    expect(all('doctor-header').length).toBe(6);
   });
 
   it('a cell of the week opens its day; center, grouping and lists stay', async () => {
     await open('en', [CENTERS[0]]);
     await choose('group-by', 'doctor');
-    await tick('specialty-list', 'pediatrics');
+    await tick('specialty-list', 'pediatrics', 'dermatology');
     await tick('doctor-list', 'hany');
     await click('week-cell', page().querySelector('[data-date="2026-03-03"]')!);
     expect(title()).toMatch(/^Tuesday,? 3 March 2026$/);

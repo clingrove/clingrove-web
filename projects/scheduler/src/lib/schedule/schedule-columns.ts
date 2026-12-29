@@ -12,6 +12,8 @@ export interface ScheduleColumn {
   specialty: string;
   /** Position of the specialty in the center's list: its color stays when others are hidden. */
   specialtyIndex: number;
+  /** No longer at the center; shown while there are appointments to rebook. */
+  inactive: boolean;
 }
 
 /** A heading over neighbouring columns. */
@@ -75,6 +77,7 @@ export function buildColumns(
         doctor: localName(doctor, language),
         specialty: specialty ? localName(specialty, language) : '',
         specialtyIndex: Math.max(0, specialtyIndex),
+        inactive: !doctor.active,
       };
     }),
   };

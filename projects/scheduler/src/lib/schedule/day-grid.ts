@@ -19,7 +19,12 @@ import { ColumnGroup } from './schedule.store';
  */
 
 /** Why a part of the day cannot be booked. */
-export type GreyReason = Exclude<DoctorDayState, 'WORKING'> | 'OUTSIDE_HOURS' | 'BREAK';
+export type GreyReason = Exclude<ShownState, 'WORKING'> | 'OUTSIDE_HOURS' | 'BREAK';
+
+/** INACTIVE: the doctor is no longer at the center, whatever the hours say. */
+type ShownState = DoctorDayState | 'INACTIVE';
+
+type ShownDay = Omit<DoctorDay, 'state'> & { state: ShownState };
 
 interface BlockBase {
   id: string;
@@ -52,14 +57,19 @@ export interface AppointmentBlock extends BlockBase {
   time: string;
   patient: string;
   status: AppointmentStatus;
+  needsRebooking: boolean;
 }
 
 export type DayBlock = GreyBlock | FreeBlock | BusyBlock | AppointmentBlock;
 
 export interface DayColumn extends ScheduleColumn {
-  state: DoctorDayState;
+  state: ShownState;
   hours: string[];
   slotMinutes: number;
+  /** What can be done about an absence: nothing on a day without working hours. */
+  absence: 'mark' | 'remove' | null;
+  /** The appointments that an absence marks as needing rebooking. */
+  affected: number;
   /** In time order. */
   blocks: DayBlock[];
 }
@@ -91,18 +101,24 @@ export function buildDayGrid(
   const shownDays = schedule.days.filter((day) => day.date === schedule.from);
   const days = new Map(shownDays.map((day) => [day.doctorId, day] as const));
   const { headings, columns } = buildColumns({ ...schedule, days: shownDays }, groups, language);
-  const visibleDays = columns.map(({ id }) => days.get(id)!);
+  const visibleDays = columns.map(({ id, inactive }): ShownDay => {
+    const day = days.get(id)!;
+    return inactive ? { ...day, state: 'INACTIVE', periods: [] } : day;
+  });
   const axis = axisOf(visibleDays);
   return {
     axis,
     headings,
     columns: columns.map((column, i) => {
       const day = visibleDays[i];
+      const booked = day.appointments?.filter(({ status }) => status === 'BOOKED');
       return {
         ...column,
         state: day.state,
         hours: sorted(day.periods).map(rangeText),
         slotMinutes: day.slotMinutes,
+        absence: day.state === 'WORKING' ? 'mark' : day.state === 'ABSENT' ? 'remove' : null,
+        affected: booked?.length ?? day.bookedCount,
         blocks: blocksOf(day, axis, language),
       };
     }),
@@ -110,7 +126,7 @@ export function buildDayGrid(
 }
 
 /** From the earliest start to the latest end, appointments outside the hours included. */
-function axisOf(days: readonly DoctorDay[]): DayAxis {
+function axisOf(days: readonly ShownDay[]): DayAxis {
   const times = days.flatMap((day) => [...day.periods, ...bookedOf(day)]);
   if (times.length === 0) {
     return EMPTY_AXIS;
@@ -126,7 +142,7 @@ function axisOf(days: readonly DoctorDay[]): DayAxis {
   return { start, end, ticks: minutes.map((minute) => ({ minute, label: toTime(minute) })) };
 }
 
-function blocksOf(day: DoctorDay, axis: DayAxis, language: Language): DayBlock[] {
+function blocksOf(day: ShownDay, axis: DayAxis, language: Language): DayBlock[] {
   const booked = bookedOf(day);
   const free = day.state === 'WORKING' ? slotsOfDay(day.periods, day.slotMinutes) : [];
   const blocks: DayBlock[] = [
@@ -149,6 +165,7 @@ function blocksOf(day: DoctorDay, axis: DayAxis, language: Language): DayBlock[]
       appointmentId: item.id,
       patient: localName({ nameAr: item.patientNameAr, nameEn: item.patientNameEn }, language),
       status: item.status,
+      needsRebooking: item.needsRebooking,
     })),
     ...(day.appointments ? [] : (day.busyPeriods ?? [])).map((period): BusyBlock => ({
       kind: 'busy',
@@ -160,7 +177,7 @@ function blocksOf(day: DoctorDay, axis: DayAxis, language: Language): DayBlock[]
 }
 
 function greyOf(
-  { state, periods }: DoctorDay,
+  { state, periods }: ShownDay,
   axis: DayAxis,
 ): { start: number; end: number; reason: GreyReason }[] {
   if (state !== 'WORKING') {
@@ -189,7 +206,7 @@ function labelStart(start: number, end: number, booked: readonly Period[]): numb
   return end - from >= LINE_MINUTES ? from : start;
 }
 
-function bookedOf(day: DoctorDay): Period[] {
+function bookedOf(day: ShownDay): Period[] {
   return (
     day.appointments?.map(({ start, end }) => ({ from: start, to: end })) ?? day.busyPeriods ?? []
   );
