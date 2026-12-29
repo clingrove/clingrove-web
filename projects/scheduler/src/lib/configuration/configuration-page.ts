@@ -21,13 +21,16 @@ import {
   localName,
 } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Observable, of } from 'rxjs';
+import { Observable } from 'rxjs';
 
 import { SCHEDULER_CENTERS, SchedulerCenter } from '../data/scheduler-centers';
+import { CenterConfig } from '../data/scheduler.models';
 import { CenterSettingsCard } from './center-settings-card';
 import { ClosedDatesCard } from './closed-dates-card';
+import { confirmLeave } from './confirm-leave';
+import { DoctorHoursCard } from './doctor-hours-card';
 
-/** Scheduling configuration: choose a center, then edit its settings and closed dates. */
+/** Scheduling configuration: choose a center, then edit its settings, closed dates and doctors' hours. */
 @Component({
   selector: 'clg-scheduler-configuration-page',
   imports: [
@@ -39,6 +42,7 @@ import { ClosedDatesCard } from './closed-dates-card';
     ClgProgressBar,
     ClgSelect,
     ClosedDatesCard,
+    DoctorHoursCard,
     ReactiveFormsModule,
     TranslocoPipe,
   ],
@@ -65,8 +69,11 @@ import { ClosedDatesCard } from './closed-dates-card';
           <clg-empty-state titleKey="scheduler.configuration.noCenters" />
         } @else {
           @if (centerId(); as id) {
-            <clg-center-settings-card [centerId]="id" />
+            <clg-center-settings-card [centerId]="id" (loaded)="config.set($event)" />
             <clg-closed-dates-card [centerId]="id" [centers]="list" />
+            @if (config(); as center) {
+              <clg-doctor-hours-card [center]="center" [centers]="list" />
+            }
           } @else {
             <clg-empty-state
               data-testid="choose-center"
@@ -106,7 +113,13 @@ export class ConfigurationPage {
       label: localName(center, this.language.language()),
     })),
   );
-  private readonly card = viewChild(CenterSettingsCard);
+  /** The chosen center's saved configuration; null until it is read. */
+  protected readonly config = signal<CenterConfig | null>(null);
+  private readonly centerCard = viewChild(CenterSettingsCard);
+  private readonly doctorCard = viewChild(DoctorHoursCard);
+  private readonly dirty = computed(
+    () => !!this.centerCard()?.dirty() || !!this.doctorCard()?.dirty(),
+  );
 
   constructor() {
     this.picker.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => this.choose(id));
@@ -115,14 +128,7 @@ export class ConfigurationPage {
 
   /** For the route's leave guard: asks when there are unsaved changes. */
   canLeave(): Observable<boolean> {
-    return this.card()?.dirty()
-      ? this.confirm.ask({
-          titleKey: 'scheduler.configuration.leave.title',
-          messageKey: 'scheduler.configuration.leave.message',
-          confirmKey: 'scheduler.configuration.leave.confirm',
-          danger: true,
-        })
-      : of(true);
+    return confirmLeave(this.confirm, this.dirty());
   }
 
   protected loadCenters(): void {
@@ -140,7 +146,7 @@ export class ConfigurationPage {
 
   /** The tab is closed or reloaded: only the browser's own question is possible. */
   protected onBeforeUnload(event: BeforeUnloadEvent): void {
-    if (this.card()?.dirty()) {
+    if (this.dirty()) {
       event.preventDefault();
     }
   }
@@ -150,6 +156,7 @@ export class ConfigurationPage {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((leave) => {
         if (leave) {
+          this.config.set(null);
           this.centerId.set(id);
         } else {
           this.picker.setValue(this.centerId(), { emitEvent: false });

@@ -41,7 +41,7 @@
     },
     "configuration": {
       "title": "Scheduling configuration",
-      "hint": "Set how long an appointment takes and when each center is open.",
+      "hint": "Set how long an appointment takes, and when each center is open and its doctors work.",
       "unsaved": "Unsaved changes",
       "choose": {
         "title": "Choose a center",
@@ -76,7 +76,8 @@
         "20": "20 min",
         "30": "30 min",
         "45": "45 min",
-        "60": "60 min"
+        "60": "60 min",
+        "default": "Center default ({{minutes}} min)"
       },
       "notSet": {
         "title": "Hours not set",
@@ -89,7 +90,11 @@
         "endAfterStart": "The end must be after the start.",
         "overlap": "Overlaps with {{period}}.",
         "noPeriod": "Add a period, or close this day.",
-        "rejected": "The server did not accept these settings. Check them and try again."
+        "rejected": "The server did not accept these settings. Check them and try again.",
+        "noPeriodDoctor": "Add a period, or turn this day off.",
+        "outsideCenter": "Outside the center's hours: {{hours}}.",
+        "acrossBreak": "Runs through the center's break. Add one period per shift: {{hours}}.",
+        "otherCenter": "Overlaps with hours at {{center}}: {{period}}."
       },
       "stale": {
         "message": "Someone else changed this. Reload to see the latest version; your changes will be lost.",
@@ -132,8 +137,29 @@
       },
       "leave": {
         "title": "Leave without saving?",
-        "message": "Your changes to the center settings will be lost.",
+        "message": "Your unsaved changes will be lost.",
         "confirm": "Leave without saving"
+      },
+      "doctor": {
+        "title": "Doctor working hours",
+        "picker": "Doctor",
+        "choose": "Choose a doctor to see their slot length and hours.",
+        "noDoctors": "No active doctors at this center",
+        "withoutHours": "{{name}} (hours not set)",
+        "slot": "Slot length",
+        "slotHint": "For this doctor at this center.",
+        "hours": "Working hours",
+        "hoursHint": "Turn a day on when the doctor works. Each period must fit inside one period of the center.",
+        "closed": "Off",
+        "centerClosed": "Center closed",
+        "copyCenter": "Copy the center's hours",
+        "copied": "Center's hours copied. Save to keep them.",
+        "saved": "Doctor hours saved",
+        "notSetMessage": "Set when this doctor works at this center to schedule appointments.",
+        "centerFirst": {
+          "title": "Set the center first",
+          "message": "Doctors work within the center's hours. Set and save the center's hours above, then come back here."
+        }
       }
     }
   },

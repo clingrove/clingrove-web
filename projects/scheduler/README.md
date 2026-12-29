@@ -12,6 +12,10 @@ Scheduling pages, exported as `SCHEDULER_ROUTES` (`schedule`, `configuration`) f
   helpers in `schedule-time.ts`, not a browser-local `Date`. Weeks start on Saturday.
 - Texts are under `scheduler.*` in the app's `assets/i18n/{ar,en}.json`.
 
+The configuration page's cards share `week-editor.ts` (day rows and periods), `slot-picker.ts` and
+`save-bar.ts` (409, 412, unsaved changes). Doctor hours are checked against the saved center hours
+and the doctor's hours in the other centers of `SCHEDULER_CENTERS`.
+
 ## Fake API (`@clingrove/scheduler/testing`)
 
 scheduling-service does not exist yet, so `npm run start:clinic` uses `FakeSchedulerApi`: in memory,
