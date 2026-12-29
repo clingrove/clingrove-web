@@ -68,11 +68,19 @@ describe('Find appointment', () => {
       ],
       providers: [
         provideZonelessChangeDetection(),
-        provideRouter(SCHEDULER_ROUTES),
-        { provide: SchedulerApi, useValue: api },
-        { provide: SCHEDULER_CENTERS, useValue: of(CENTERS) },
-        { provide: SCHEDULER_USER_ID, useValue: () => 'find-user' },
-        { provide: SCHEDULER_USER_ROLES, useValue: () => roles },
+        // On the route, as in the app: a dialog does not see these by itself.
+        provideRouter([
+          {
+            path: '',
+            providers: [
+              { provide: SchedulerApi, useValue: api },
+              { provide: SCHEDULER_CENTERS, useValue: of(CENTERS) },
+              { provide: SCHEDULER_USER_ID, useValue: () => 'find-user' },
+              { provide: SCHEDULER_USER_ROLES, useValue: () => roles },
+            ],
+            children: SCHEDULER_ROUTES,
+          },
+        ]),
         { provide: TODAY, useValue: () => '2026-03-01' },
       ],
     });

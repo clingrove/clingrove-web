@@ -1,5 +1,12 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Injector,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { LanguageService } from '@clingrove/i18n';
@@ -36,10 +43,18 @@ type SearchState =
 /** Typing pauses this long before a request. */
 const PAUSE_MS = 300;
 
-/** Closes with the chosen appointment, or with nothing. */
-export function openFindAppointment(dialogs: ClgDialogService, data: FindAppointmentData) {
+/**
+ * Closes with the chosen appointment, or with nothing. Pass the opener's injector: the app provides
+ * SchedulerApi on the route, which a dialog does not see by itself.
+ */
+export function openFindAppointment(
+  dialogs: ClgDialogService,
+  injector: Injector,
+  data: FindAppointmentData,
+) {
   return dialogs.open<AppointmentSearchResult, FindAppointmentData>(FindAppointmentDialog, {
     data,
+    injector,
     // Not the close button, which comes first.
     autoFocus: 'input',
   });

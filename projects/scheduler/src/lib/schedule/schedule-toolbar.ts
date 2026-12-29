@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LanguageService } from '@clingrove/i18n';
 import {
@@ -147,6 +147,7 @@ export class ScheduleToolbar {
   protected readonly access = inject(ScheduleAccess);
   private readonly language = inject(LanguageService);
   private readonly dialogs = inject(ClgDialogService);
+  private readonly injector = inject(Injector);
 
   protected readonly views = SCHEDULE_VIEWS;
   protected readonly groupings = GROUP_BY.map((value) => ({
@@ -170,13 +171,13 @@ export class ScheduleToolbar {
   );
 
   protected find(): void {
-    openFindAppointment(this.dialogs, { centers: this.store.centers() ?? [] }).closed.subscribe(
-      (appointment) => {
-        if (appointment) {
-          this.store.openAppointment(appointment);
-        }
-      },
-    );
+    openFindAppointment(this.dialogs, this.injector, {
+      centers: this.store.centers() ?? [],
+    }).closed.subscribe((appointment) => {
+      if (appointment) {
+        this.store.openAppointment(appointment);
+      }
+    });
   }
 
   private option(item: { id: string; nameAr: string; nameEn: string }) {
