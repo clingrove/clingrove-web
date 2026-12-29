@@ -18,7 +18,11 @@ describe('/scheduling', () => {
   let harness: RouterTestingHarness;
   let login: jasmine.Spy;
 
-  async function open(url: string, roles: string[], { enabled = true, signedIn = true } = {}) {
+  async function open(
+    url: string,
+    roles: string[],
+    { enabled = true, signedIn = true, centerIds = [] as string[] } = {},
+  ) {
     login = jasmine.createSpy('login');
     TestBed.configureTestingModule({
       imports: [translocoTesting()],
@@ -34,6 +38,7 @@ describe('/scheduling', () => {
             isAuthenticated: signal(signedIn),
             user: signal({ id: 'user-1', fullName: 'User' }),
             roles: signal(roles),
+            centerIds: signal(centerIds),
             hasRole: (role: string) => roles.includes(role),
             login,
             logout: jasmine.createSpy('logout'),
@@ -93,6 +98,19 @@ describe('/scheduling', () => {
       'مركز الدقي',
     ]);
   });
+
+  for (const role of [RECEPTIONIST, DOCTOR]) {
+    it(`${role}: the schedule page offers their own centers, not the admin list`, async () => {
+      await open('/scheduling/schedule', [role], { centerIds: ['c1', 'c2'] });
+      const options = harness.routeNativeElement?.querySelectorAll('option') ?? [];
+      expect([...options].map((o) => o.textContent?.trim())).toEqual([
+        'اختر…',
+        'مركز 1 · c1',
+        'مركز 2 · c2',
+      ]);
+      TestBed.inject(HttpTestingController).expectNone((r) => r.url === '/api/v1/admin/centers');
+    });
+  }
 
   it('the schedule page keeps its preferences under the ID of the user', async () => {
     const key = 'clingrove.schedule.user-1';

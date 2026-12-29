@@ -3,8 +3,8 @@ import { Routes } from '@angular/router';
 import type { ConfigurationPage } from './configuration/configuration-page';
 
 /**
- * Scheduling pages, relative to the path the app mounts them on. They carry no role checks: this
- * library does not know the app's roles, so the app adds its guards when it loads them.
+ * Scheduling pages, relative to the path the app mounts them on. They carry no role guards: the
+ * app adds its own when it loads them.
  */
 export const SCHEDULER_ROUTES: Routes = [
   {

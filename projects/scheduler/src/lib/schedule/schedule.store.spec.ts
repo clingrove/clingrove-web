@@ -6,8 +6,9 @@ import { FAKE_DOCTORS, FAKE_SPECIALTIES } from '../../../testing/src/public-api'
 import { TODAY } from '../configuration/closed-dates';
 import { SchedulerApi } from '../data/scheduler-api';
 import { SCHEDULER_CENTERS, SchedulerCenter } from '../data/scheduler-centers';
-import { SCHEDULER_USER_ID } from '../data/scheduler-user';
+import { SCHEDULER_USER_ID, SCHEDULER_USER_ROLES } from '../data/scheduler-user';
 import { Schedule } from '../data/scheduler.models';
+import { ScheduleAccess } from './schedule-access';
 import { preferencesKey } from './schedule-preferences';
 import { ScheduleStore } from './schedule.store';
 
@@ -51,15 +52,18 @@ describe('ScheduleStore', () => {
   function open(
     user: string | null = 'user-a',
     centers: Observable<SchedulerCenter[]> = of(CENTERS),
+    roles: readonly string[] = ['RECEPTIONIST'],
   ) {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
+        ScheduleAccess,
         ScheduleStore,
         { provide: SchedulerApi, useValue: { schedule: load, centerConfig: config } },
         { provide: SCHEDULER_CENTERS, useValue: centers },
         { provide: SCHEDULER_USER_ID, useValue: () => user },
+        { provide: SCHEDULER_USER_ROLES, useValue: () => roles },
         // A Sunday.
         { provide: TODAY, useValue: () => '2026-03-01' },
       ],
@@ -408,6 +412,17 @@ describe('ScheduleStore', () => {
       store.setCenter('maadi');
       TestBed.tick();
       expect(store.visibleDoctors().length).toBe(5);
+    });
+
+    it('of another role do not count for a doctor, and are kept for that role', () => {
+      const choices = { groupBy: 'day', specialtyIds: ['pediatrics'], doctorIds: ['karim'] };
+      save({ centerId: 'maadi', view: 'week', ...choices });
+      const store = open('user-a', of(CENTERS), ['DOCTOR']);
+      expect(store.groupBy()).toBe('doctor');
+      expect(store.selectedSpecialtyIds()).toEqual(['cardiology', 'pediatrics']);
+      expect(store.visibleDoctors().length).toBe(5);
+      store.setView('month');
+      expect(JSON.parse(saved()!)).toEqual({ centerId: 'maadi', view: 'month', ...choices });
     });
 
     it('a stored value that is not valid is replaced by the default', () => {

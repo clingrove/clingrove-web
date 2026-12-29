@@ -116,6 +116,22 @@ describe('FakeSchedulerApi', () => {
       );
     });
 
+    for (const roles of [['ORG_ADMIN'], ['ORG_ADMIN', 'DOCTOR']]) {
+      it(`${roles.join(' + ')}: no patient name for other doctors`, async () => {
+        const others = ({ days }: Schedule) => days.filter((day) => day.doctorId !== 'sara');
+        const names = others(await twoWeeks(create(['RECEPTIONIST'])))
+          .flatMap((day) => day.appointments ?? [])
+          .flatMap((item) => [item.patientNameAr, item.patientNameEn]);
+        expect(names.length).toBeGreaterThan(0);
+
+        const received = others(await twoWeeks(create(roles)));
+        expect(received.some((day) => day.bookedCount > 0)).toBeTrue();
+        expect(received.some((day) => 'appointments' in day)).toBeFalse();
+        const json = JSON.stringify(received);
+        expect(names.filter((name) => json.includes(name))).toEqual([]);
+      });
+    }
+
     it('doctor: only their own days, with appointments', async () => {
       const schedule = await twoWeeks(create(['DOCTOR']));
       expect(schedule.doctors.map((doctor) => doctor.id)).toEqual(['sara']);

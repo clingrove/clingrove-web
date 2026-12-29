@@ -1,0 +1,26 @@
+import { Injectable, computed, inject } from '@angular/core';
+
+import { SCHEDULER_USER_ROLES } from '../data/scheduler-user';
+
+/**
+ * What the signed-in user's roles change on the schedule page, provided by the page. The only place
+ * that reads the roles: the toolbar asks it, and the three views get its result through the
+ * ScheduleStore. Patient names are not decided here: the server leaves them out of its answer.
+ */
+@Injectable()
+export class ScheduleAccess {
+  private readonly roles = inject(SCHEDULER_USER_ROLES);
+
+  /**
+   * Group by and the two list boxes, for whoever sees every doctor of a center. A doctor without
+   * another role has only their own column, so there is nothing to choose or to group.
+   */
+  readonly choosesDoctors = computed(() =>
+    this.roles().some((role) => role === 'RECEPTIONIST' || role === 'ORG_ADMIN'),
+  );
+
+  /** A doctor picks a center only when there is more than one. */
+  picksCenter(centers: number): boolean {
+    return this.choosesDoctors() || centers > 1;
+  }
+}

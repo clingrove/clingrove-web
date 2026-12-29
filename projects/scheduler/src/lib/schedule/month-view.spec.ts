@@ -9,9 +9,10 @@ import { TODAY } from '../configuration/closed-dates';
 import { datesBetween, monthRange } from '../data/schedule-time';
 import { SchedulerApi } from '../data/scheduler-api';
 import { SCHEDULER_CENTERS } from '../data/scheduler-centers';
-import { SCHEDULER_USER_ID } from '../data/scheduler-user';
+import { SCHEDULER_USER_ID, SCHEDULER_USER_ROLES } from '../data/scheduler-user';
 import { DoctorDay, Schedule, ScheduleDoctor } from '../data/scheduler.models';
 import { MonthView } from './month-view';
+import { ScheduleAccess } from './schedule-access';
 import { GroupBy } from './schedule-preferences';
 import { ScheduleStore } from './schedule.store';
 
@@ -121,6 +122,7 @@ describe('MonthView', () => {
       ],
       providers: [
         provideZonelessChangeDetection(),
+        ScheduleAccess,
         ScheduleStore,
         { provide: SchedulerApi, useValue: api },
         {
@@ -129,6 +131,7 @@ describe('MonthView', () => {
         },
         // Nothing is remembered for an unknown user.
         { provide: SCHEDULER_USER_ID, useValue: () => null },
+        { provide: SCHEDULER_USER_ROLES, useValue: () => ['RECEPTIONIST'] },
         { provide: TODAY, useValue: () => today },
       ],
     });

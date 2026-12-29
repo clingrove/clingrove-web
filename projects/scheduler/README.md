@@ -11,6 +11,11 @@ Scheduling pages, exported as `SCHEDULER_ROUTES` (`schedule`, `configuration`) f
 - `SCHEDULER_USER_ID` is the signed-in user's ID, also provided by the app. The schedule page keeps
   center, view, grouping and the selected specialty and doctor IDs in `localStorage` under it.
   Never store names or appointments.
+- `SCHEDULER_USER_ROLES` gives the signed-in user's roles, also provided by the app. Only
+  `ScheduleAccess` reads them, for the toolbar and the three views: a doctor without another role has
+  one column, no Group by and no list boxes, and a center picker only with more than one center.
+  Choices saved with another role are kept but do not count. Patient names are the server's
+  decision: never receive them and hide them.
 - Dates (`YYYY-MM-DD`) and times (`HH:mm`, end up to `24:00`) are Cairo wall-clock text. Use the
   helpers in `schedule-time.ts`, not a browser-local `Date`. Weeks start on Saturday.
 - Texts are under `scheduler.*` in the app's `assets/i18n/{ar,en}.json`.
