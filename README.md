@@ -143,7 +143,8 @@ all three images tagged `X.Y.Z`.
   (`common.*`); app keys live under `app.*`.
 - `LanguageService` switches the language and sets `<html lang="…" dir="…">` (`rtl` for Arabic,
   `ltr` for English). `index.html` starts as `lang="ar" dir="rtl"` so the first paint is right.
-- The choice is remembered in `localStorage` under `clingrove.lang`, the only key in localStorage.
+- The choice is remembered in `localStorage` under `clingrove.lang`. The only other key there is
+  `clingrove.schedule.<user ID>`, the schedule page's preferences (choices and IDs, never names).
   On login, if no choice is saved and the token has `locale` (`ar` or `en`), that language is used
   (without saving it, so a later explicit choice still wins).
 - Layout uses Tailwind logical utilities only (`ms-`/`me-`, `ps-`/`pe-`, `border-s`, `text-start`,

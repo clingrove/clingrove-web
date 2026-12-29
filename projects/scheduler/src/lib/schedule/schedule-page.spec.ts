@@ -1,0 +1,285 @@
+import { provideZonelessChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { Language, LanguageService } from '@clingrove/i18n';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import { of } from 'rxjs';
+
+import { FakeSchedulerApi } from '../../../testing/src/public-api';
+import { TODAY } from '../configuration/closed-dates';
+import { SchedulerApi } from '../data/scheduler-api';
+import { SCHEDULER_CENTERS, SchedulerCenter } from '../data/scheduler-centers';
+import { SCHEDULER_USER_ID } from '../data/scheduler-user';
+import { SCHEDULER_ROUTES } from '../scheduler.routes';
+import { preferencesKey } from './schedule-preferences';
+
+const CENTERS: SchedulerCenter[] = [
+  { id: 'maadi', nameAr: 'المعادي', nameEn: 'Maadi' },
+  { id: 'dokki', nameAr: 'الدقي', nameEn: 'Dokki' },
+];
+
+// The real texts belong to the app; its own spec checks them.
+const texts = (lang: string) => ({
+  common: { multiSelect: { count: `{{selected}}/{{total}} ${lang}` } },
+  scheduler: {
+    schedule: {
+      specialties: { all: `all specialties ${lang}` },
+      doctors: { all: `all doctors ${lang}` },
+      next: { week: `next week ${lang}`, month: `next month ${lang}` },
+    },
+  },
+});
+
+describe('SchedulePage', () => {
+  const KEY = preferencesKey('page-user');
+  let harness: RouterTestingHarness;
+  let api: FakeSchedulerApi;
+
+  beforeEach(() => localStorage.removeItem(KEY));
+  afterEach(() => localStorage.removeItem(KEY));
+
+  async function open(lang: Language = 'en', centers = CENTERS) {
+    api = new FakeSchedulerApi({
+      viewer: () => ({ roles: ['ORG_ADMIN'] }),
+      delayMs: 0,
+      today: '2026-03-01',
+    });
+    TestBed.configureTestingModule({
+      imports: [
+        TranslocoTestingModule.forRoot({
+          langs: { ar: texts('ar'), en: texts('en') },
+          translocoConfig: {
+            availableLangs: ['ar', 'en'],
+            defaultLang: 'ar',
+            reRenderOnLangChange: true,
+          },
+          preloadLangs: true,
+        }),
+      ],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter(SCHEDULER_ROUTES),
+        { provide: SchedulerApi, useValue: api },
+        { provide: SCHEDULER_CENTERS, useValue: of(centers) },
+        { provide: SCHEDULER_USER_ID, useValue: () => 'page-user' },
+        { provide: TODAY, useValue: () => '2026-03-01' },
+      ],
+    });
+    TestBed.inject(LanguageService).use(lang, false);
+    harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/schedule');
+    await settle();
+  }
+
+  async function settle() {
+    for (let i = 0; i < 2; i++) {
+      await harness.fixture.whenStable();
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    await harness.fixture.whenStable();
+  }
+
+  const page = () => harness.routeNativeElement as HTMLElement;
+  const all = (id: string, root: ParentNode = page()) => [
+    ...root.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`),
+  ];
+  const one = (id: string, root?: ParentNode) => {
+    const found = all(id, root)[0];
+    if (!found) {
+      throw new Error(`No ${id} on the page`);
+    }
+    return found;
+  };
+  const textsOf = (id: string) => all(id).map((element) => element.textContent?.trim());
+  /** Intl puts thin spaces around the dash of a range. */
+  const title = () => one('date-title').textContent?.trim().replace(/\s+/g, ' ');
+
+  async function click(id: string, root?: ParentNode) {
+    one(id, root).click();
+    await settle();
+  }
+
+  async function choose(id: string, value: string) {
+    const select = one(id).querySelector('select')!;
+    select.value = value;
+    select.dispatchEvent(new Event('change'));
+    await settle();
+  }
+
+  const listButton = (id: string) => one('multi-select-button', one(id));
+
+  /** Opens a list, ticks or unticks options (or all) and closes it. */
+  async function tick(id: string, ...values: string[]) {
+    listButton(id).click();
+    await settle();
+    // The list is in the CDK overlay, outside the page.
+    const panel = one('multi-select-panel', document);
+    for (const value of values) {
+      const selector = value === 'all' ? 'input' : `[data-value="${value}"]`;
+      panel.querySelector<HTMLElement>(selector)!.click();
+      await settle();
+    }
+    document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();
+    await settle();
+  }
+
+  async function view(name: string) {
+    one('view').querySelector<HTMLElement>(`input[value="${name}"]`)!.click();
+    await settle();
+  }
+
+  it('asks for a center, then shows the week with every doctor by specialty', async () => {
+    await open();
+    expect(all('choose-center').length).toBe(1);
+    expect(all('specialty-list').length).toBe(0);
+    await choose('center-picker', 'maadi');
+    expect(title()).toMatch(/^28 February ?– ?6 March 2026$/);
+    expect(listButton('specialty-list').textContent?.trim()).toBe('all specialties en');
+    expect(listButton('doctor-list').textContent?.trim()).toBe('all doctors en');
+    expect(textsOf('column-group-title')).toEqual(['Cardiology', 'Pediatrics']);
+    expect(textsOf('column')).toEqual([
+      'Sara Nabil',
+      'Hany Samir',
+      'Karim Fouad',
+      'Laila Hassan',
+      'Mona Refaat',
+    ]);
+  });
+
+  it('the list boxes choose the doctors on the page', async () => {
+    await open('en', [CENTERS[0]]);
+    await tick('specialty-list', 'pediatrics');
+    expect(listButton('specialty-list').textContent?.trim()).toBe('1/2 en');
+    expect(listButton('doctor-list').textContent?.trim()).toBe('all doctors en');
+    expect(textsOf('column')).toEqual(['Sara Nabil', 'Hany Samir']);
+    await tick('doctor-list', 'hany');
+    expect(listButton('doctor-list').textContent?.trim()).toBe('1/2 en');
+    expect(textsOf('column')).toEqual(['Sara Nabil']);
+  });
+
+  it('nothing selected shows a message instead of the calendar', async () => {
+    await open('en', [CENTERS[0]]);
+    await tick('doctor-list', 'all');
+    expect(all('nothing-selected').length).toBe(1);
+    expect(all('calendar-placeholder').length).toBe(0);
+    await tick('doctor-list', 'sara');
+    expect(all('nothing-selected').length).toBe(0);
+    await tick('specialty-list', 'all');
+    expect(all('nothing-selected').length).toBe(1);
+  });
+
+  it('switches the grouping and the view', async () => {
+    await open('en', [CENTERS[0]]);
+    await choose('group-by', 'day');
+    expect(textsOf('column-group-title').length).toBe(7);
+    expect(textsOf('column-group-title')[0]).toMatch(/^Saturday,? 28 February 2026$/);
+    await view('day');
+    expect(textsOf('column-group-title')).toEqual([
+      jasmine.stringMatching(/^Sunday,? 1 March 2026$/),
+    ]);
+    await choose('group-by', 'doctor');
+    expect(textsOf('column-group-title').length).toBe(5);
+  });
+
+  it('previous, today and next move by the view', async () => {
+    await open('en', [CENTERS[0]]);
+    expect(one('next').getAttribute('aria-label')).toBe('next week en');
+    await click('next');
+    expect(title()).toMatch(/^7 ?– ?13 March 2026$/);
+    await view('month');
+    expect(one('next').getAttribute('aria-label')).toBe('next month en');
+    expect(title()).toBe('March 2026');
+    await click('next');
+    expect(title()).toBe('April 2026');
+    await click('today');
+    await click('previous');
+    expect(title()).toBe('February 2026');
+  });
+
+  it('a failed load can be tried again', async () => {
+    await open();
+    api.failNext('server');
+    await choose('center-picker', 'maadi');
+    expect(all('load-error').length).toBe(1);
+    expect(all('calendar-placeholder').length).toBe(0);
+    await click('retry');
+    expect(all('load-error').length).toBe(0);
+    expect(all('calendar-placeholder').length).toBe(1);
+  });
+
+  it('shows that it is loading', async () => {
+    await open();
+    const select = one('center-picker').querySelector('select')!;
+    select.value = 'maadi';
+    select.dispatchEvent(new Event('change'));
+    harness.fixture.detectChanges();
+    expect(all('loading').length).toBe(1);
+    await settle();
+    expect(all('loading').length).toBe(0);
+  });
+
+  it('no centers: says so', async () => {
+    await open('en', []);
+    expect(all('no-centers').length).toBe(1);
+  });
+
+  it('stores no names', async () => {
+    await open('en', [CENTERS[0]]);
+    await tick('doctor-list', 'sara');
+    const stored = localStorage.getItem(KEY)!;
+    expect(Object.keys(JSON.parse(stored)).sort()).toEqual([
+      'centerId',
+      'doctorIds',
+      'groupBy',
+      'specialtyIds',
+      'view',
+    ]);
+    expect(stored).not.toMatch(/Hany Samir|هاني|Maadi|Cardiology/);
+  });
+
+  for (const { lang, dir, center, specialty, doctor, month, day } of [
+    {
+      lang: 'ar',
+      dir: 'rtl',
+      center: 'المعادي',
+      specialty: 'أمراض القلب',
+      doctor: 'سارة نبيل',
+      month: 'مارس',
+      day: 'الأحد',
+    },
+    {
+      lang: 'en',
+      dir: 'ltr',
+      center: 'Maadi',
+      specialty: 'Cardiology',
+      doctor: 'Sara Nabil',
+      month: 'March',
+      day: 'Sunday',
+    },
+  ] as const) {
+    it(`${lang}: ${dir}, names, dates and texts in the language`, async () => {
+      await open(lang, [CENTERS[0]]);
+      expect(getComputedStyle(page()).direction).toBe(dir);
+      expect(one('center-picker').textContent).toContain(center);
+      expect(textsOf('column-group-title')[0]).toBe(specialty);
+      expect(textsOf('column')[0]).toBe(doctor);
+      expect(listButton('doctor-list').textContent?.trim()).toBe(`all doctors ${lang}`);
+      expect(title()).toContain(month);
+      await view('day');
+      expect(title()).toContain(day);
+      // The arrows point the way of reading.
+      const arrow = getComputedStyle(one('next').querySelector('svg')!);
+      expect(one('next').querySelector('svg')?.classList).toContain('rtl:-scale-x-100');
+      expect(arrow.direction).toBe(dir);
+    });
+  }
+
+  it('a change of language changes the names and the dates', async () => {
+    await open('ar', [CENTERS[0]]);
+    TestBed.inject(LanguageService).use('en', false);
+    await settle();
+    expect(textsOf('column')[0]).toBe('Sara Nabil');
+    expect(title()).toContain('March 2026');
+  });
+});

@@ -8,6 +8,9 @@ Scheduling pages, exported as `SCHEDULER_ROUTES` (`schedule`, `configuration`) f
   configuration provides the fake below instead.
 - The center picker reads `SCHEDULER_CENTERS`, also provided by the app: centers belong to the
   organization, not to scheduling-service.
+- `SCHEDULER_USER_ID` is the signed-in user's ID, also provided by the app. The schedule page keeps
+  center, view, grouping and the selected specialty and doctor IDs in `localStorage` under it.
+  Never store names or appointments.
 - Dates (`YYYY-MM-DD`) and times (`HH:mm`, end up to `24:00`) are Cairo wall-clock text. Use the
   helpers in `schedule-time.ts`, not a browser-local `Date`. Weeks start on Saturday.
 - Texts are under `scheduler.*` in the app's `assets/i18n/{ar,en}.json`.

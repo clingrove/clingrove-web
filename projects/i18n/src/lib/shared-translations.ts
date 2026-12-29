@@ -24,6 +24,10 @@ export const SHARED_TRANSLATIONS: Record<Language, Translation> = {
         cancel: 'إلغاء',
       },
       choose: 'اختر…',
+      multiSelect: {
+        selectAll: 'تحديد الكل',
+        count: '{{selected}} من {{total}}',
+      },
       status: {
         active: 'نشط',
         inactive: 'غير نشط',
@@ -102,6 +106,10 @@ export const SHARED_TRANSLATIONS: Record<Language, Translation> = {
         cancel: 'Cancel',
       },
       choose: 'Choose…',
+      multiSelect: {
+        selectAll: 'Select all',
+        count: '{{selected}} of {{total}}',
+      },
       status: {
         active: 'Active',
         inactive: 'Inactive',

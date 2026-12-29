@@ -1,8 +1,10 @@
 import {
   addDays,
+  addMonths,
   cairoToday,
   datesBetween,
   isValidPeriod,
+  monthRange,
   overlapOf,
   slotsOfDay,
   slotsOfPeriod,
@@ -104,6 +106,14 @@ describe('schedule-time', () => {
         '2026-04-25',
       ]);
       expect(datesBetween('2026-04-25', '2026-04-23')).toEqual([]);
+    });
+
+    it('months run from the first to the last day, and a step stays inside the month', () => {
+      expect(monthRange('2028-02-10')).toEqual({ from: '2028-02-01', to: '2028-02-29' });
+      expect(monthRange('2026-12-31')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+      expect(addMonths('2026-01-31', 1)).toBe('2026-02-28');
+      expect(addMonths('2026-12-15', 1)).toBe('2027-01-15');
+      expect(addMonths('2026-01-15', -1)).toBe('2025-12-15');
     });
 
     it('refuse a text that is not a real date', () => {

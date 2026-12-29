@@ -32,7 +32,7 @@ describe('/scheduling', () => {
           provide: AuthService,
           useValue: {
             isAuthenticated: signal(signedIn),
-            user: signal({ fullName: 'User' }),
+            user: signal({ id: 'user-1', fullName: 'User' }),
             roles: signal(roles),
             hasRole: (role: string) => roles.includes(role),
             login,
@@ -92,6 +92,28 @@ describe('/scheduling', () => {
       'مركز المعادي',
       'مركز الدقي',
     ]);
+  });
+
+  it('the schedule page keeps its preferences under the ID of the user', async () => {
+    const key = 'clingrove.schedule.user-1';
+    localStorage.removeItem(key);
+    await open('/scheduling/schedule', [ORG_ADMIN]);
+    TestBed.inject(HttpTestingController)
+      .expectOne((r) => r.url === '/api/v1/admin/centers')
+      .flush({
+        content: [
+          { id: 'c1', nameAr: 'مركز المعادي', nameEn: 'Maadi' },
+          { id: 'c2', nameAr: 'مركز الدقي', nameEn: 'Dokki' },
+        ],
+        totalPages: 1,
+      });
+    await harness.fixture.whenStable();
+    const picker = harness.routeNativeElement?.querySelector('select') as HTMLSelectElement;
+    picker.value = 'c2';
+    picker.dispatchEvent(new Event('change'));
+    const stored = localStorage.getItem(key);
+    localStorage.removeItem(key);
+    expect(JSON.parse(stored ?? '{}').centerId).toBe('c2');
   });
 
   it('the scheduling pages have the same texts in Arabic and English', () => {

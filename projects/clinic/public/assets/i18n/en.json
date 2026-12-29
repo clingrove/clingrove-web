@@ -37,7 +37,44 @@
   "scheduler": {
     "eyebrow": "Scheduling",
     "schedule": {
-      "title": "Schedule"
+      "title": "Schedule",
+      "today": "Today",
+      "previous": {
+        "day": "Previous day",
+        "week": "Previous week",
+        "month": "Previous month"
+      },
+      "next": {
+        "day": "Next day",
+        "week": "Next week",
+        "month": "Next month"
+      },
+      "view": {
+        "label": "View",
+        "day": "Day",
+        "week": "Week",
+        "month": "Month"
+      },
+      "groupBy": {
+        "label": "Group by",
+        "specialty": "Specialty",
+        "doctor": "Doctor",
+        "day": "Day"
+      },
+      "specialties": {
+        "label": "Specialties",
+        "all": "All specialties"
+      },
+      "doctors": {
+        "label": "Doctors",
+        "all": "All doctors"
+      },
+      "chooseMessage": "Its doctors and their schedule will show here.",
+      "nothingSelected": {
+        "title": "No doctors selected",
+        "message": "Select at least one specialty and one doctor to see the schedule."
+      },
+      "placeholder": "The calendar will show here."
     },
     "configuration": {
       "title": "Scheduling configuration",

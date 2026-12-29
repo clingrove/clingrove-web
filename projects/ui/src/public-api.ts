@@ -10,6 +10,7 @@ export * from './lib/components/button.directive';
 export * from './lib/components/check-chip.directive';
 export * from './lib/components/empty-state.component';
 export * from './lib/components/input.component';
+export * from './lib/components/multi-select.component';
 export * from './lib/components/pagination.component';
 export * from './lib/components/progress-bar.component';
 export * from './lib/components/section-card.component';
