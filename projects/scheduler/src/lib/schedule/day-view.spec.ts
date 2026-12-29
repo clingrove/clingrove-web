@@ -158,9 +158,12 @@ describe('DayView', () => {
 
   it('by specialty: each specialty over its doctors', async () => {
     await open();
-    expect(textsOf('day-heading')).toEqual(['Cardiology', 'Pediatrics']);
-    expect(all('day-heading').map((item) => item.getAttribute('aria-colspan'))).toEqual(['2', '1']);
-    expect(all('day-heading')[0].style.gridColumn).toContain('span 2');
+    expect(textsOf('column-heading')).toEqual(['Cardiology', 'Pediatrics']);
+    expect(all('column-heading').map((item) => item.getAttribute('aria-colspan'))).toEqual([
+      '2',
+      '1',
+    ]);
+    expect(all('column-heading')[0].style.gridColumn).toContain('span 2');
     expect(textsOf('doctor-name')).toEqual(['Ziad', 'Mona', 'Adel']);
     expect(all('doctor-specialty').length).toBe(0);
     expect(textsOf('doctor-hours')).toEqual(['09:00–10:0011:00–12:00', 'off en', '09:00–12:00']);
@@ -169,7 +172,7 @@ describe('DayView', () => {
 
   it('by doctor: sorted by name in the active language, the specialty below', async () => {
     const fixture = await open(schedule(), { groupBy: 'doctor' });
-    expect(all('day-heading').length).toBe(0);
+    expect(all('column-heading').length).toBe(0);
     expect(textsOf('doctor-name')).toEqual(['Adel', 'Mona', 'Ziad']);
     expect(textsOf('doctor-specialty')).toEqual(['Pediatrics', 'Cardiology', 'Cardiology']);
     TestBed.inject(LanguageService).use('ar', false);
@@ -180,7 +183,7 @@ describe('DayView', () => {
 
   it('by day: the date over every doctor', async () => {
     await open(schedule(), { groupBy: 'day' });
-    expect(textsOf('day-heading')).toEqual([jasmine.stringMatching(/^Sunday,? 1 March 2026$/)]);
+    expect(textsOf('column-heading')).toEqual([jasmine.stringMatching(/^Sunday,? 1 March 2026$/)]);
     expect(all('doctor-specialty').length).toBe(3);
   });
 
@@ -257,7 +260,7 @@ describe('DayView', () => {
       ['Pediatrics', jasmine.stringMatching(/^Adel/)],
     ]);
     // Reachable by keyboard, to scroll it.
-    expect(all('day-view')[0].tabIndex).toBe(0);
+    expect(all('schedule-grid')[0].tabIndex).toBe(0);
   });
 
   it('15 doctors: every column keeps its minimum width', async () => {
@@ -295,7 +298,7 @@ describe('DayView', () => {
     it(`${lang}: ${dir}, names and texts in the language`, async () => {
       await open(schedule(), { lang });
       expect(getComputedStyle(root).direction).toBe(dir);
-      expect(textsOf('day-heading')[0]).toBe(specialty);
+      expect(textsOf('column-heading')[0]).toBe(specialty);
       expect(textsOf('doctor-name')).toEqual([...names]);
       expect(textsOf('card-label')).toEqual([card]);
       expect(textsOf('grey', column('mona'))).toEqual([`off ${lang}`]);

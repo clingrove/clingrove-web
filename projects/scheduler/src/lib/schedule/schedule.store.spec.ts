@@ -25,15 +25,25 @@ const answer = (centerId: string, from: string, to: string): Schedule => ({
   days: [],
 });
 
+/** Closed on Friday. */
+const CENTER_DAYS = Array.from({ length: 7 }, (_, i) =>
+  i === 6 ? [] : [{ from: '09:00', to: '17:00' }],
+);
+
 describe('ScheduleStore', () => {
   const USERS = ['user-a', 'user-b'];
   let load: jasmine.Spy<SchedulerApi['schedule']>;
+  let config: jasmine.Spy<SchedulerApi['centerConfig']>;
 
   const clear = () => USERS.forEach((user) => localStorage.removeItem(preferencesKey(user)));
   beforeEach(() => {
     clear();
     load = jasmine.createSpy<SchedulerApi['schedule']>('schedule');
     load.and.callFake((...args) => of(answer(...args)));
+    config = jasmine.createSpy<SchedulerApi['centerConfig']>('centerConfig');
+    config.and.callFake((centerId) =>
+      of({ centerId, defaultSlotMinutes: 30, days: CENTER_DAYS, version: 1 }),
+    );
   });
   afterEach(clear);
 
@@ -47,7 +57,7 @@ describe('ScheduleStore', () => {
       providers: [
         provideZonelessChangeDetection(),
         ScheduleStore,
-        { provide: SchedulerApi, useValue: { schedule: load } },
+        { provide: SchedulerApi, useValue: { schedule: load, centerConfig: config } },
         { provide: SCHEDULER_CENTERS, useValue: centers },
         { provide: SCHEDULER_USER_ID, useValue: () => user },
         // A Sunday.
@@ -216,6 +226,36 @@ describe('ScheduleStore', () => {
         expectLoaded(moves[view].previous);
       });
     }
+  });
+
+  describe('weekly hours of the center', () => {
+    it('are read once for the weeks of a center', () => {
+      const store = openCenter();
+      expect(store.centerDays()).toEqual(CENTER_DAYS);
+      store.move(1);
+      TestBed.tick();
+      expect(store.centerDays()).toEqual(CENTER_DAYS);
+      expect(config).toHaveBeenCalledOnceWith('maadi');
+      store.setCenter('dokki');
+      expect(store.centerDays()).toBeNull();
+      TestBed.tick();
+      expect(config.calls.mostRecent().args).toEqual(['dokki']);
+    });
+
+    it('are not read for a day', () => {
+      save({ centerId: 'maadi', view: 'day' });
+      open();
+      expect(load).toHaveBeenCalled();
+      expect(config).not.toHaveBeenCalled();
+    });
+
+    it('that cannot be read do not stop the schedule', () => {
+      config.and.returnValue(throwError(() => new Error()));
+      const store = openCenter();
+      expect(store.failed()).toBeFalse();
+      expect(store.schedule()).not.toBeNull();
+      expect(store.centerDays()).toBeNull();
+    });
   });
 
   describe('loading', () => {

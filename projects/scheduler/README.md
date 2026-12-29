@@ -15,8 +15,11 @@ Scheduling pages, exported as `SCHEDULER_ROUTES` (`schedule`, `configuration`) f
   helpers in `schedule-time.ts`, not a browser-local `Date`. Weeks start on Saturday.
 - Texts are under `scheduler.*` in the app's `assets/i18n/{ar,en}.json`.
 
-The schedule page's day view is `day-view.ts` (CSS grid, no calendar library) over `day-grid.ts`,
-which places everything by minutes without any UI. Specialty colors are the `specialty-1` … `-8`
+The schedule page's day and week views share `schedule-grid.ts` (CSS grid, no calendar library:
+column headers, sticky scroll), `schedule-columns.ts` and `specialty-colors.ts`. `day-view.ts` is over
+`day-grid.ts`, which places everything by minutes without any UI; `week-view.ts` is over
+`week-grid.ts`, a row per day. The week also reads the center's configuration, to hide a weekday it
+never opens; when that fails it shows all seven days. Specialty colors are the `specialty-1` … `-8`
 tokens of the `@clingrove/ui` theme.
 
 The configuration page's cards share `week-editor.ts` (day rows and periods), `slot-picker.ts` and

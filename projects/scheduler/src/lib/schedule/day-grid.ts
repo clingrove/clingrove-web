@@ -1,7 +1,6 @@
 import { Language } from '@clingrove/i18n';
 import { localName } from '@clingrove/ui';
 
-import { dateLabel } from '../configuration/closed-dates';
 import { rangeText } from '../configuration/week-hours';
 import { overlapOf, slotsOfDay, toMinutes, toTime } from '../data/schedule-time';
 import {
@@ -10,8 +9,8 @@ import {
   DoctorDayState,
   Period,
   Schedule,
-  ScheduleDoctor,
 } from '../data/scheduler.models';
+import { ScheduleColumn, ScheduleHeading, buildColumns } from './schedule-columns';
 import { ColumnGroup } from './schedule.store';
 
 /*
@@ -56,26 +55,12 @@ export interface AppointmentBlock extends BlockBase {
 
 export type DayBlock = GreyBlock | FreeBlock | BusyBlock | AppointmentBlock;
 
-export interface DayColumn {
-  id: string;
-  doctor: string;
-  specialty: string;
-  /** Position of the specialty in the center's list: its color stays when others are hidden. */
-  specialtyIndex: number;
+export interface DayColumn extends ScheduleColumn {
   state: DoctorDayState;
   hours: string[];
   slotMinutes: number;
   /** In time order. */
   blocks: DayBlock[];
-}
-
-/** A heading over neighbouring columns. */
-export interface DayHeading {
-  id: string;
-  title: string;
-  /** null for a date. */
-  specialtyIndex: number | null;
-  span: number;
 }
 
 export interface DayAxis {
@@ -88,7 +73,7 @@ export interface DayAxis {
 export interface DayGrid {
   axis: DayAxis;
   /** Empty when grouped by doctor. */
-  headings: DayHeading[];
+  headings: ScheduleHeading[];
   columns: DayColumn[];
 }
 
@@ -102,54 +87,18 @@ export function buildDayGrid(
   groups: readonly ColumnGroup[],
   language: Language,
 ): DayGrid {
-  const days = new Map(
-    schedule.days
-      .filter((day) => day.date === schedule.from)
-      .map((day) => [day.doctorId, day] as const),
-  );
-  const shown = ({ id }: ScheduleDoctor) => days.has(id);
-  const indexOf = (id: string) => schedule.specialties.findIndex((item) => item.id === id);
-
-  const headings: DayHeading[] = [];
-  const doctors: ScheduleDoctor[] = [];
-  for (const group of groups) {
-    if (group.by === 'doctor') {
-      doctors.push(...[group.doctor].filter(shown));
-      continue;
-    }
-    const members = group.doctors.filter(shown);
-    doctors.push(...members);
-    if (members.length > 0) {
-      headings.push({
-        id: group.id,
-        title:
-          group.by === 'day'
-            ? dateLabel(group.date, language)
-            : localName(group.specialty, language),
-        specialtyIndex: group.by === 'day' ? null : indexOf(group.specialty.id),
-        span: members.length,
-      });
-    }
-  }
-  if (groups[0]?.by === 'doctor') {
-    const { compare } = new Intl.Collator(language);
-    doctors.sort((a, b) => compare(localName(a, language), localName(b, language)));
-  }
-
-  const visibleDays = doctors.map((doctor) => days.get(doctor.id)!);
+  const shownDays = schedule.days.filter((day) => day.date === schedule.from);
+  const days = new Map(shownDays.map((day) => [day.doctorId, day] as const));
+  const { headings, columns } = buildColumns({ ...schedule, days: shownDays }, groups, language);
+  const visibleDays = columns.map(({ id }) => days.get(id)!);
   const axis = axisOf(visibleDays);
   return {
     axis,
     headings,
-    columns: doctors.map((doctor, i) => {
+    columns: columns.map((column, i) => {
       const day = visibleDays[i];
-      const specialtyIndex = indexOf(doctor.specialtyId);
-      const specialty = schedule.specialties[specialtyIndex];
       return {
-        id: doctor.id,
-        doctor: localName(doctor, language),
-        specialty: specialty ? localName(specialty, language) : '',
-        specialtyIndex: Math.max(0, specialtyIndex),
+        ...column,
         state: day.state,
         hours: sorted(day.periods).map(rangeText),
         slotMinutes: day.slotMinutes,

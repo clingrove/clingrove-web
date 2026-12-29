@@ -6,8 +6,9 @@ import { CalendarPlaceholder } from './calendar-placeholder';
 import { DayView } from './day-view';
 import { ScheduleToolbar } from './schedule-toolbar';
 import { ScheduleStore } from './schedule.store';
+import { WeekView } from './week-view';
 
-/** The schedule of one center: the toolbar and the calendar. Week and month are placeholders for now. */
+/** The schedule of one center: the toolbar and the calendar. The month is a placeholder for now. */
 @Component({
   selector: 'clg-schedule-page',
   imports: [
@@ -20,6 +21,7 @@ import { ScheduleStore } from './schedule.store';
     DayView,
     ScheduleToolbar,
     TranslocoPipe,
+    WeekView,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ScheduleStore],
@@ -64,6 +66,8 @@ import { ScheduleStore } from './schedule.store';
                 />
               } @else if (store.view() === 'day') {
                 <clg-day-view />
+              } @else if (store.view() === 'week') {
+                <clg-week-view />
               } @else {
                 <clg-calendar-placeholder />
               }

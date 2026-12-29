@@ -1,13 +1,19 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription } from 'rxjs';
+import { Subscription, catchError, combineLatest, map, of } from 'rxjs';
 
 import { TODAY } from '../configuration/closed-dates';
 import { datesBetween } from '../data/schedule-time';
 import { SchedulerApi } from '../data/scheduler-api';
 import { SCHEDULER_CENTERS, SchedulerCenter } from '../data/scheduler-centers';
 import { SCHEDULER_USER_ID } from '../data/scheduler-user';
-import { LocalDate, Schedule, ScheduleDoctor, ScheduleSpecialty } from '../data/scheduler.models';
+import {
+  LocalDate,
+  Schedule,
+  ScheduleDoctor,
+  ScheduleSpecialty,
+  WeekPeriods,
+} from '../data/scheduler.models';
 import { GroupBy, SchedulePreferencesStorage, Selection } from './schedule-preferences';
 import { DateRange, ScheduleView, rangeOf, stepDate } from './schedule-range';
 
@@ -54,6 +60,7 @@ export class ScheduleStore {
   private readonly doctorChoice = signal<Selection>(this.saved.doctorIds);
   /** The last answer for the chosen center; its dates may be of an earlier range. */
   private readonly loaded = signal<Schedule | null>(null);
+  private readonly _centerDays = signal<WeekPeriods | null>(null);
   private readonly _loading = signal(false);
   private readonly _failed = signal(false);
   private readonly attempt = signal(0);
@@ -66,6 +73,8 @@ export class ScheduleStore {
   readonly date = this._date.asReadonly();
   readonly view = this._view.asReadonly();
   readonly groupBy = this._groupBy.asReadonly();
+  /** The center's weekly hours, read with the first week; null when not set or not readable. */
+  readonly centerDays = this._centerDays.asReadonly();
   readonly loading = this._loading.asReadonly();
   readonly failed = this._failed.asReadonly();
 
@@ -228,6 +237,12 @@ export class ScheduleStore {
     this._date.set(this.today());
   }
 
+  /** The day view of a date; the center, the grouping and both lists stay. */
+  openDay(date: LocalDate): void {
+    this._date.set(date);
+    this.setView('day');
+  }
+
   retry(): void {
     this.attempt.update((attempt) => attempt + 1);
   }
@@ -237,13 +252,25 @@ export class ScheduleStore {
     this.specialtyChoice.set(null);
     this.doctorChoice.set(null);
     this.loaded.set(null);
+    this._centerDays.set(null);
   }
 
   private load({ centerId, from, to }: ScheduleQuery): Subscription {
     this._loading.set(true);
     this._failed.set(false);
-    return this.api.schedule(centerId, from, to).subscribe({
-      next: (schedule) => {
+    const known = this._centerDays();
+    // Only the week view needs the weekly hours. Without them it shows all seven days.
+    const centerDays =
+      this._view() === 'week' && !known
+        ? this.api.centerConfig(centerId).pipe(
+            map(({ days }) => days),
+            catchError(() => of(null)),
+          )
+        : of(known);
+    // Together, so a row does not disappear after the week is shown.
+    return combineLatest([this.api.schedule(centerId, from, to), centerDays]).subscribe({
+      next: ([schedule, days]) => {
+        this._centerDays.set(days);
         this.loaded.set({ ...schedule, centerId, from, to });
         this._loading.set(false);
       },
