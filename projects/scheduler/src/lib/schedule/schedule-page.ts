@@ -8,12 +8,17 @@ import { MonthView } from './month-view';
 import { RebookingStore } from './rebooking.store';
 import { ScheduleAccess } from './schedule-access';
 import { ScheduleActions } from './schedule-actions';
+import { SIDE_PANEL } from './schedule-layout';
+import { ScheduleSide } from './schedule-side';
 import { ScheduleSkeleton } from './schedule-skeleton';
 import { ScheduleToolbar } from './schedule-toolbar';
 import { ScheduleStore } from './schedule.store';
 import { WeekView } from './week-view';
 
-/** The schedule of one center: the toolbar and the calendar by day, week or month. */
+/**
+ * The schedule of one center: the toolbar and the calendar by day, week or month, and on a wide
+ * screen a panel beside them with a month to pick a date from and the centers.
+ */
 @Component({
   selector: 'clg-schedule-page',
   imports: [
@@ -26,6 +31,7 @@ import { WeekView } from './week-view';
     MonthView,
     RouterLink,
     ScheduleActions,
+    ScheduleSide,
     ScheduleSkeleton,
     ScheduleToolbar,
     TranslocoPipe,
@@ -34,13 +40,14 @@ import { WeekView } from './week-view';
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [RebookingStore, ScheduleAccess, ScheduleStore],
   template: `
+    <!-- As wide as the window, unlike the other pages: every column of the calendar counts. -->
     <!-- The day and the week fit the screen: 8.25rem is the header of the shell and the page's padding. -->
     <section
-      class="mx-auto flex max-w-screen-2xl flex-col gap-4"
+      class="flex flex-col gap-4"
       [class]="store.view() === 'month' ? '' : 'md:max-h-[max(100dvh-8.25rem,36rem)]'"
     >
       <clg-page-header eyebrowKey="scheduler.eyebrow" titleKey="scheduler.schedule.title">
-        @if (store.centers()?.length && (access.findsAppointments() || access.managesAbsences())) {
+        @if (store.centers()?.length && (access.addsAppointments() || access.managesAbsences())) {
           <clg-schedule-actions clgPageHeaderActions />
         }
       </clg-page-header>
@@ -48,80 +55,89 @@ import { WeekView } from './week-view';
         @if (centers.length === 0) {
           <clg-empty-state data-testid="no-centers" titleKey="scheduler.configuration.noCenters" />
         } @else {
-          <clg-schedule-toolbar />
-          @if (!store.centerId()) {
-            <clg-empty-state
-              data-testid="choose-center"
-              titleKey="scheduler.configuration.choose.title"
-              messageKey="scheduler.schedule.chooseMessage"
-            />
-          } @else if (store.failed()) {
-            <clg-alert data-testid="load-error">
-              {{ 'scheduler.configuration.loadFailed' | transloco }}
-            </clg-alert>
-            <div>
-              <button clgButton type="button" data-testid="retry" (click)="store.retry()">
-                {{ 'scheduler.configuration.retry' | transloco }}
-              </button>
-            </div>
-          } @else {
-            @if (store.loading()) {
-              @if (store.schedule() || nothingToShow()) {
-                <clg-progress-bar data-testid="loading" />
-              } @else {
-                <clg-schedule-skeleton data-testid="loading" [view]="store.view()" />
-              }
+          <div class="flex min-h-0 flex-1 gap-4">
+            <!-- Only where there is room beside the calendar; else the toolbar has the center. -->
+            @if (sidePanel) {
+              <clg-schedule-side class="w-78 shrink-0 max-2xl:hidden" />
             }
-            <!-- Always there and only filled after a failure: announced once, not every 30 seconds. -->
-            <p
-              class="text-sm text-ink-700"
-              role="status"
-              data-testid="last-updated"
-              [class.sr-only]="store.staleSince() === null"
-            >
-              @if (store.staleSince(); as time) {
-                {{ 'scheduler.schedule.lastUpdated' | transloco: { time } }}
-              }
-            </p>
-            @if (store.specialties(); as specialties) {
-              @if (store.centerWithoutHours() && store.schedule()) {
+            <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+              <clg-schedule-toolbar />
+              @if (!store.centerId()) {
                 <clg-empty-state
-                  data-testid="center-without-hours"
-                  titleKey="scheduler.schedule.noHours.title"
-                  [messageKey]="
-                    'scheduler.schedule.noHours.' + (access.configures() ? 'message' : 'askAdmin')
-                  "
-                >
-                  @if (access.configures()) {
-                    <a
-                      clgButton
-                      class="mt-2"
-                      routerLink="../configuration"
-                      data-testid="open-configuration"
-                      >{{ 'scheduler.schedule.noHours.action' | transloco }}</a
-                    >
+                  data-testid="choose-center"
+                  titleKey="scheduler.configuration.choose.title"
+                  messageKey="scheduler.schedule.chooseMessage"
+                />
+              } @else if (store.failed()) {
+                <clg-alert data-testid="load-error">
+                  {{ 'scheduler.configuration.loadFailed' | transloco }}
+                </clg-alert>
+                <div>
+                  <button clgButton type="button" data-testid="retry" (click)="store.retry()">
+                    {{ 'scheduler.configuration.retry' | transloco }}
+                  </button>
+                </div>
+              } @else {
+                @if (store.loading()) {
+                  @if (store.schedule() || nothingToShow()) {
+                    <clg-progress-bar data-testid="loading" />
+                  } @else {
+                    <clg-schedule-skeleton data-testid="loading" [view]="store.view()" />
                   }
-                </clg-empty-state>
-              } @else if (specialties.length === 0) {
-                <clg-empty-state
-                  data-testid="no-doctors"
-                  titleKey="scheduler.configuration.doctor.noDoctors"
-                />
-              } @else if (store.visibleDoctors().length === 0) {
-                <clg-empty-state
-                  data-testid="nothing-selected"
-                  titleKey="scheduler.schedule.nothingSelected.title"
-                  messageKey="scheduler.schedule.nothingSelected.message"
-                />
-              } @else if (store.view() === 'day') {
-                <clg-day-view />
-              } @else if (store.view() === 'week') {
-                <clg-week-view />
-              } @else {
-                <clg-month-view />
+                }
+                <!-- Always there and only filled after a failure: announced once, not every 30 seconds. -->
+                <p
+                  class="text-sm text-ink-700"
+                  role="status"
+                  data-testid="last-updated"
+                  [class.sr-only]="store.staleSince() === null"
+                >
+                  @if (store.staleSince(); as time) {
+                    {{ 'scheduler.schedule.lastUpdated' | transloco: { time } }}
+                  }
+                </p>
+                @if (store.specialties(); as specialties) {
+                  @if (store.centerWithoutHours() && store.schedule()) {
+                    <clg-empty-state
+                      data-testid="center-without-hours"
+                      titleKey="scheduler.schedule.noHours.title"
+                      [messageKey]="
+                        'scheduler.schedule.noHours.' +
+                        (access.configures() ? 'message' : 'askAdmin')
+                      "
+                    >
+                      @if (access.configures()) {
+                        <a
+                          clgButton
+                          class="mt-2"
+                          routerLink="../configuration"
+                          data-testid="open-configuration"
+                          >{{ 'scheduler.schedule.noHours.action' | transloco }}</a
+                        >
+                      }
+                    </clg-empty-state>
+                  } @else if (specialties.length === 0) {
+                    <clg-empty-state
+                      data-testid="no-doctors"
+                      titleKey="scheduler.configuration.doctor.noDoctors"
+                    />
+                  } @else if (store.visibleDoctors().length === 0) {
+                    <clg-empty-state
+                      data-testid="nothing-selected"
+                      titleKey="scheduler.schedule.nothingSelected.title"
+                      messageKey="scheduler.schedule.nothingSelected.message"
+                    />
+                  } @else if (store.view() === 'day') {
+                    <clg-day-view />
+                  } @else if (store.view() === 'week') {
+                    <clg-week-view />
+                  } @else {
+                    <clg-month-view />
+                  }
+                }
               }
-            }
-          }
+            </div>
+          </div>
         }
       } @else if (store.centersFailed()) {
         <clg-alert data-testid="centers-error">
@@ -141,6 +157,7 @@ import { WeekView } from './week-view';
 export class SchedulePage {
   protected readonly store = inject(ScheduleStore);
   protected readonly access = inject(ScheduleAccess);
+  protected readonly sidePanel = SIDE_PANEL;
 
   /** A message takes the place of the calendar, also while another range loads. */
   protected readonly nothingToShow = computed(

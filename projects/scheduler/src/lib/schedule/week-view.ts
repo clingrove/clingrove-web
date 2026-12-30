@@ -3,8 +3,8 @@ import { LanguageService } from '@clingrove/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { TODAY } from '../configuration/closed-dates';
-import { ABSENT_STRIPES, AbsentBadge } from './absent-badge';
-import { REBOOKING_EDGE, RebookingBadge } from './rebooking-badge';
+import { AbsentBadge, greyLook } from './absent-badge';
+import { REBOOKING_CARD, RebookingBadge } from './rebooking-badge';
 import { ScheduleGrid } from './schedule-grid';
 import { ScheduleStore } from './schedule.store';
 import { specialtyColor } from './specialty-colors';
@@ -33,7 +33,7 @@ import { buildWeekGrid } from './week-grid';
               class="sticky start-0 z-10 flex flex-col items-start border-e border-b border-ink-200 p-2 text-xs text-ink-600"
               role="rowheader"
               data-testid="week-day"
-              [class]="row.today ? 'bg-forest-50' : 'bg-ink-50'"
+              [class]="row.today ? 'bg-today' : 'bg-ink-50'"
               [attr.aria-current]="row.today ? 'date' : null"
             >
               <span class="text-sm font-semibold text-ink-900">{{ row.weekday }}&ngsp;</span>
@@ -48,7 +48,14 @@ import { buildWeekGrid } from './week-grid';
             </div>
             @for (column of grid.columns; track column.id) {
               @let cell = row.cells[$index];
-              <div class="min-w-0 border-e border-b border-ink-200" role="cell">
+              <div
+                class="min-w-0 border-e border-b border-ink-200"
+                role="cell"
+                [class]="
+                  (column.groupEnd ? 'border-e-2 border-e-ink-400 ' : '') +
+                  (row.today ? 'bg-today' : row.past ? 'bg-ink-50' : '')
+                "
+              >
                 @if (cell) {
                   @let reason =
                     cell.reason && ('scheduler.schedule.dayView.grey.' + cell.reason | transloco);
@@ -58,8 +65,9 @@ import { buildWeekGrid } from './week-grid';
                     type="button"
                     data-testid="week-cell"
                     [class]="
-                      (cell.reason ? 'bg-ink-100 hover:bg-ink-200 ' : 'hover:bg-ink-50 ') +
-                      (cell.reason === 'ABSENT' ? absentStripes : '')
+                      cell.reason
+                        ? greyLook(cell.reason) + ' hover:bg-ink-200'
+                        : 'hover:bg-ink-100/60'
                     "
                     [attr.data-id]="cell.doctorId"
                     [attr.data-reason]="cell.reason"
@@ -80,39 +88,62 @@ import { buildWeekGrid } from './week-grid';
                     @if (cell.reason === 'ABSENT') {
                       <clg-absent-badge aria-hidden="true" data-testid="cell-reason" />
                     } @else if (reason) {
-                      <span class="font-semibold" aria-hidden="true" data-testid="cell-reason">{{
-                        reason
-                      }}</span>
+                      <span
+                        aria-hidden="true"
+                        data-testid="cell-reason"
+                        [class]="
+                          cell.reason === 'OFF' ||
+                          cell.reason === 'HOURS_NOT_SET' ||
+                          cell.reason === 'INACTIVE'
+                            ? 'text-ink-600'
+                            : 'font-semibold'
+                        "
+                        >{{ reason }}</span
+                      >
                     }
-                    @if (!reason || cell.booked > 0) {
+                    <!-- A past day with nothing booked has nothing to count. -->
+                    @if ((!reason || cell.booked > 0) && !(row.past && cell.booked === 0)) {
                       <span class="flex flex-wrap gap-x-3" aria-hidden="true">
                         @if (cell.free !== null) {
-                          <span
-                            data-testid="cell-free"
-                            [class]="cell.free > 0 ? 'font-bold text-grove-700' : 'text-ink-600'"
-                            >{{
-                              'scheduler.schedule.weekView.free' | transloco: { count: cell.free }
-                            }}</span
-                          >
+                          <span class="font-semibold text-ink-900" data-testid="cell-free">{{
+                            cell.free > 0
+                              ? ('scheduler.schedule.weekView.free'
+                                | transloco: { count: cell.free })
+                              : ('scheduler.schedule.weekView.full' | transloco)
+                          }}</span>
                         }
                         <span data-testid="cell-booked">{{
                           'scheduler.schedule.weekView.booked' | transloco: { count: cell.booked }
                         }}</span>
                       </span>
+                      @if (cell.free !== null && cell.free + cell.booked > 0) {
+                        <!-- How full the day is, drawn; the two counts above say it in words. -->
+                        <span
+                          class="block h-1 w-full overflow-hidden rounded-full bg-ink-200"
+                          aria-hidden="true"
+                          data-testid="cell-bar"
+                        >
+                          <span
+                            class="block h-full rounded-full"
+                            [class]="cell.free === 0 ? 'bg-capacity-full' : 'bg-capacity'"
+                            [style.width.%]="(100 * cell.booked) / (cell.free + cell.booked)"
+                          ></span>
+                        </span>
+                      }
                     }
                     @for (item of cell.appointments; track item.id) {
                       <span
-                        class="flex w-full flex-col rounded-sm border border-s-4 px-1.5 leading-4"
+                        class="flex w-full flex-wrap items-center gap-x-1.5 overflow-hidden px-2 leading-5"
                         data-testid="cell-appointment"
                         [class]="
-                          color(column.specialtyIndex).heading +
-                          ' ' +
-                          color(column.specialtyIndex).border +
-                          (item.needsRebooking ? ' ' + rebookingEdge : '')
+                          item.needsRebooking ? rebookingCard : color(column.specialtyIndex).chip
                         "
                       >
-                        <span class="truncate font-semibold">{{ item.patient }}&ngsp;</span>
-                        <span class="tabular-nums">{{ item.time }}</span>
+                        <!-- One line: the time first for the eye, the name first for a reader. -->
+                        <span class="min-w-0 flex-1 truncate font-semibold"
+                          >{{ item.patient }}&ngsp;</span
+                        >
+                        <span class="order-first tabular-nums">{{ item.time }}</span>
                         @if (item.needsRebooking) {
                           <clg-rebooking-badge strip data-testid="cell-rebooking" />
                         }
@@ -153,6 +184,6 @@ export class WeekView {
   });
 
   protected readonly color = specialtyColor;
-  protected readonly absentStripes = ABSENT_STRIPES;
-  protected readonly rebookingEdge = REBOOKING_EDGE;
+  protected readonly greyLook = greyLook;
+  protected readonly rebookingCard = REBOOKING_CARD;
 }

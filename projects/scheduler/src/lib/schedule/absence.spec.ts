@@ -234,8 +234,8 @@ describe('Absence and rebooking', () => {
     expect(all('appointment', column('tamer')).length).toBe(1);
     expect(all('rebooking-badge', column('tamer')).length).toBe(1);
     expect(all('doctor-menu', header('tamer')).length).toBe(0);
-    await click('multi-select-button', all('doctor-list')[0]);
-    const listed = all('multi-select-option').map((option) => option.dataset['value']);
+    await click('doctor-filter-button');
+    const listed = all('tree-doctor').map((option) => option.dataset['doctor']);
     expect(listed).toContain('tamer');
     document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();
     await settle();

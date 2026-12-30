@@ -5,7 +5,7 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import { of } from 'rxjs';
 
 import { FakeSchedulerApi } from '../../../testing/src/public-api';
-import { TODAY } from '../configuration/closed-dates';
+import { NOW_TIME, TODAY } from '../configuration/closed-dates';
 import { SchedulerApi } from '../data/scheduler-api';
 import { SCHEDULER_CENTERS } from '../data/scheduler-centers';
 import { SCHEDULER_USER_ID, SCHEDULER_USER_ROLES } from '../data/scheduler-user';
@@ -105,7 +105,11 @@ describe('DayView', () => {
 
   async function open(
     data: Schedule = schedule(),
-    { lang = 'en', groupBy = 'specialty' }: { lang?: Language; groupBy?: GroupBy } = {},
+    {
+      lang = 'en',
+      groupBy = 'specialty',
+      now = '09:30',
+    }: { lang?: Language; groupBy?: GroupBy; now?: string } = {},
   ) {
     const api = new FakeSchedulerApi({ viewer: () => ({ roles: ['RECEPTIONIST'] }), delayMs: 0 });
     spyOn(api, 'schedule').and.returnValue(of(data));
@@ -134,6 +138,7 @@ describe('DayView', () => {
         { provide: SCHEDULER_USER_ID, useValue: () => null },
         { provide: SCHEDULER_USER_ROLES, useValue: () => ['RECEPTIONIST'] },
         { provide: TODAY, useValue: () => DATE },
+        { provide: NOW_TIME, useValue: () => now },
       ],
     });
     TestBed.inject(LanguageService).use(lang, false);
@@ -203,6 +208,48 @@ describe('DayView', () => {
     await open();
     expect(textsOf('card-label')).toEqual(['Omar Khaled, 09:10–09:20, Ziad, arrived en']);
     expect(all('card')[0].getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('a card leaves out the doctor of its column; arrived is a pill in the color of the specialty', async () => {
+    await open();
+    const card = all('card')[0];
+    expect(text(card)).toContain('Omar Khaled');
+    expect(text(card)).not.toContain('Ziad');
+    expect(textsOf('status')).toEqual(['arrived en']);
+    // Cardiology is the first color.
+    expect(all('status')[0].classList).toContain('bg-specialty-1');
+    // Both are still said once, in the label.
+    expect(textsOf('card-label')[0]).toContain('Ziad');
+  });
+
+  it('"booked" is the usual status: not on the card, still in its label', async () => {
+    const data = structuredClone(schedule());
+    for (const day of data.days) {
+      day.appointments?.forEach((appointment) => (appointment.status = 'BOOKED'));
+    }
+    await open(data);
+    expect(all('card').length).toBe(1);
+    expect(all('status').length).toBe(0);
+    expect(text(all('card')[0])).not.toContain('booked en');
+    expect(textsOf('card-label')[0]).toContain('booked en');
+  });
+
+  it('today has a line at the current time in every column', async () => {
+    await open(schedule(), { now: '10:00' });
+    expect(all('now-line').length).toBe(all('day-column').length);
+    // An hour after 09:00, at 0.125rem a minute.
+    expect(all('now-line')[0].style.top).toBe('7.5rem');
+    expect(all('now-mark').length).toBe(1);
+  });
+
+  it('there is no line outside the shown hours, or on another day', async () => {
+    await open(schedule(), { now: '23:00' });
+    expect(all('now-line').length).toBe(0);
+    TestBed.resetTestingModule();
+    await open({ ...schedule(), from: '2026-03-02', to: '2026-03-02' }, { now: '10:00' });
+    TestBed.inject(ScheduleStore).move(1);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(all('now-line').length).toBe(0);
   });
 
   it('a user without names sees only that the time is booked', async () => {

@@ -3,8 +3,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
 import { WarningIcon } from './warning-icon';
 
-/** Edge of an appointment that needs rebooking; its start edge keeps the specialty's color. */
-export const REBOOKING_EDGE = 'border-y-gold-700 border-e-gold-700 ring-1 ring-gold-700';
+/** An appointment that needs rebooking: amber all over, the color of what needs action. */
+export const REBOOKING_CARD = 'rounded-md border border-amber-600 bg-amber-50 text-amber-800';
 
 /** "Needs rebooking" on an appointment: an icon and the text, so it does not depend on color. */
 @Component({
@@ -13,8 +13,10 @@ export const REBOOKING_EDGE = 'border-y-gold-700 border-e-gold-700 ring-1 ring-g
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class:
-      'shrink-0 items-center gap-1 bg-gold-400 text-xs leading-4 font-semibold whitespace-nowrap text-forest-900',
-    '[class]': "strip() ? 'flex -mx-1.5 px-1.5' : 'inline-flex w-fit rounded-sm px-1'",
+      'shrink-0 items-center gap-1 text-xs leading-4 font-semibold whitespace-nowrap text-amber-800',
+    // The strip goes over the padding of its card on both sides: from edge to edge.
+    '[class]':
+      "strip() ? 'flex -mx-2 w-[calc(100%+1rem)] border-t border-amber-600/50 px-2' : 'inline-flex w-fit rounded-sm bg-amber-50 px-1 ring-1 ring-amber-600 ring-inset'",
   },
   template: `
     <clg-warning-icon class="size-3" />

@@ -3,14 +3,15 @@ import { LanguageService } from '@clingrove/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { TODAY } from '../configuration/closed-dates';
-import { buildMonthGrid } from './month-grid';
+import { MonthDay, buildMonthGrid } from './month-grid';
+import { WarningIcon } from './warning-icon';
 import { ScheduleStore } from './schedule.store';
 import { specialtyColor } from './specialty-colors';
 
 /** One month with the booked counts of each day, no patients. A day opens in the day view. */
 @Component({
   selector: 'clg-month-view',
-  imports: [TranslocoPipe],
+  imports: [TranslocoPipe, WarningIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: '@container block' },
   template: `
@@ -39,13 +40,14 @@ import { specialtyColor } from './specialty-colors';
                 class="min-w-0 border-t border-ink-200 not-first:border-s"
                 role="cell"
                 data-testid="month-cell"
+                [class]="cellFill(day)"
               >
                 @if (day) {
                   <button
                     class="relative flex size-full min-h-16 cursor-pointer flex-col gap-1 p-1 text-start text-xs text-ink-700 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 @3xl:min-h-32 @3xl:p-2"
                     type="button"
                     data-testid="month-day"
-                    [class]="day.closed ? 'bg-ink-100 hover:bg-ink-200' : 'hover:bg-ink-50'"
+                    [class]="day.closed ? 'hover:bg-ink-200' : 'hover:bg-ink-100/60'"
                     [attr.data-date]="day.date"
                     [attr.aria-current]="day.today ? 'date' : null"
                     (click)="store.openDay(day.date)"
@@ -57,11 +59,11 @@ import { specialtyColor } from './specialty-colors';
                     }}</span>
                     <span
                       aria-hidden="true"
-                      class="flex h-6 items-center self-start text-sm font-semibold"
+                      class="flex h-7 items-center self-start text-base font-semibold tabular-nums"
                       data-testid="day-number"
                       [class]="
                         day.today
-                          ? 'w-6 justify-center rounded-full bg-forest-700 text-white'
+                          ? 'min-w-7 justify-center rounded-full bg-forest-700 px-1 text-white'
                           : 'text-ink-900'
                       "
                       >{{ day.number }}</span
@@ -91,14 +93,10 @@ import { specialtyColor } from './specialty-colors';
                       <span class="hidden w-full flex-col gap-1 @3xl:flex" data-testid="day-lines">
                         @for (line of day.lines; track line.id) {
                           <span
-                            class="flex w-full justify-between gap-1 rounded-sm border border-s-4 px-1.5 leading-5"
+                            class="flex w-full justify-between gap-1 px-2 leading-5"
                             data-testid="day-line"
                             [attr.data-id]="line.id"
-                            [class]="
-                              color(line.specialtyIndex).heading +
-                              ' ' +
-                              color(line.specialtyIndex).border
-                            "
+                            [class]="color(line.specialtyIndex).chip"
                           >
                             <span class="truncate">{{ line.name }}&ngsp;</span>
                             <span class="font-semibold tabular-nums">{{ line.booked }}</span>
@@ -109,6 +107,22 @@ import { specialtyColor } from './specialty-colors';
                             'scheduler.schedule.monthView.more' | transloco: { count: day.more }
                           }}</span>
                         }
+                      </span>
+                    }
+                    @if (day.rebooking > 0) {
+                      <!-- Never left out for room. A narrow cell has the sign and the number; the words are still read. -->
+                      <span
+                        class="flex w-full items-center gap-1 rounded-md border border-amber-600 bg-amber-50 px-1 leading-5 font-semibold text-amber-800 @3xl:px-2"
+                        data-testid="day-rebooking"
+                      >
+                        <clg-warning-icon class="size-3" />
+                        <span class="tabular-nums @3xl:hidden" aria-hidden="true"
+                          >{{ day.rebooking }}&ngsp;</span
+                        >
+                        <span class="truncate @max-3xl:sr-only">{{
+                          'scheduler.schedule.monthView.rebooking.' + day.rebookingForm
+                            | transloco: { count: day.rebooking }
+                        }}</span>
                       </span>
                     }
                   </button>
@@ -135,4 +149,15 @@ export class MonthView {
   });
 
   protected readonly color = specialtyColor;
+
+  /**
+   * The fill of a cell: closed before today before past. A cell of another month is the page's
+   * cream, with nothing in it.
+   */
+  protected cellFill(day: MonthDay | null): string {
+    if (!day) {
+      return 'bg-paper';
+    }
+    return day.closed ? 'bg-unavailable' : day.today ? 'bg-today' : day.past ? 'bg-ink-50' : '';
+  }
 }

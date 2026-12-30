@@ -165,9 +165,9 @@ for (const lang of ['ar', 'en'] as const) {
       await expect(monaOnFriday).not.toHaveAttribute('data-reason');
 
       // Filter: without pediatrics and dermatology.
-      await byId(page, 'specialty-list').getByTestId('multi-select-button').click();
-      await page.locator('[data-value="pediatrics"]').click();
-      await page.locator('[data-value="dermatology"]').click();
+      await byId(page, 'doctor-filter-button').click();
+      await page.locator('[data-specialty="pediatrics"]').click();
+      await page.locator('[data-specialty="dermatology"]').click();
       await page.keyboard.press('Escape');
       await expect(byId(page, 'doctor-name')).toHaveCount(2);
 
@@ -286,7 +286,7 @@ for (const lang of ['ar', 'en'] as const) {
       await select(page, 'group-by').selectOption('specialty');
       await audit(page, 'day by specialty');
 
-      await byId(page, 'doctor-list').getByTestId('multi-select-button').click();
+      await byId(page, 'doctor-filter-button').click();
       await audit(page, 'doctor list');
       await page.keyboard.press('Escape');
       await byId(page, 'doctor-menu').first().click();
@@ -322,21 +322,22 @@ for (const lang of ['ar', 'en'] as const) {
       await expect(byId(page, 'week-view')).toBeVisible();
       await byId(page, 'rebooking-list').focus();
       const order: (string | null | undefined)[] = [];
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 13; i++) {
         order.push(await focusedId(page));
         await page.keyboard.press('Tab');
       }
       expect(order).toEqual([
         'rebooking-list',
-        'find-appointment',
-        'center-picker',
-        'multi-select-button',
-        'multi-select-button',
-        'group-by',
+        'add-appointment',
         'previous',
         'today',
         'next',
+        'date-picker',
+        'find-appointment',
         'view',
+        'center-picker',
+        'doctor-filter-button',
+        'group-by',
         'schedule-grid',
         'week-cell',
       ]);
