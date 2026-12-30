@@ -20,6 +20,25 @@ Scheduling pages, exported as `SCHEDULER_ROUTES` (`schedule`, `configuration`) f
   helpers in `schedule-time.ts`, not a browser-local `Date`. Weeks start on Saturday.
 - Texts are under `scheduler.*` in the app's `assets/i18n/{ar,en}.json`.
 
+Appointments (draft contract, no page uses them yet): `SchedulerApi` has the appointment types
+(`appointment-types`) and booking, reading, editing, check-in, cancelling and moving (`appointments`,
+`appointments/list`). There is no delete: an appointment is cancelled.
+
+- A length is a number of slots, 1 to 4 (`MAX_APPOINTMENT_SLOTS`), never minutes; one patient per
+  slot. `appointment-slots.ts` has the pure helpers: `freeSlotsFrom` (free slots in a row inside one
+  period, never across a break), `endOfSlots` and `nextFreeStart` (for a walk-in today). "Now" comes
+  from `SCHEDULER_CLOCK`, so a test can set it.
+- A change sends the version that was read as `If-Match`. `appointmentErrorOf` /
+  `appointmentErrorKey` turn a refusal into its code and its text under `errors.appointment.*`:
+  409 `slot-taken`, `patient-overlap`, `status-changed`; 422 `not-bookable`, `patient-inactive`;
+  412 a stale version.
+- `PatientLookup` finds a patient by part of a name or a mobile, or adds a provisional one. Patients
+  belong to patient-service, so the app provides it: the clinic app over its own `PatientsApi`
+  (`patients-api-lookup.ts`). Names and mobiles go in POST bodies only, and the scheduler gets the
+  last three digits of a mobile.
+- An Org Admin never gets patient names or other doctors' appointments: the list and the details
+  are for a receptionist (own centers) and a doctor (own appointments).
+
 The schedule page's day and week views share `schedule-grid.ts` (CSS grid, no calendar library:
 column headers, sticky scroll), `schedule-columns.ts` and `specialty-colors.ts`. `day-view.ts` is over
 `day-grid.ts`, which places everything by minutes without any UI; `week-view.ts` is over
@@ -73,6 +92,8 @@ When scheduling-service runs behind the gateway:
 1. In `angular.json`, remove the `fileReplacements` entry of `scheduler-api.provider.ts` from the
    clinic app's development configuration (delete `scheduler-api.provider.dev.ts` when nobody needs it).
 2. Compare the contract with `scheduler-api.ts` and `scheduler.models.ts`, including `refresh=true`.
+   The development replacement also swaps `PatientLookup` for its fake; removing it brings back the
+   real patient search.
 3. Set `"schedulerEnabled": true` in the `assets/config.json` of each environment: left out, it is off
    in production builds.
 4. `e2e/scheduler.spec.ts` runs on the fake of the development build: give it a build that keeps the
@@ -89,6 +110,16 @@ relative to today, reset by a page reload. Production builds must not contain it
 - Roles come from the signed-in user. A doctor is taken for `sara`. An Org Admin gets counts and
   `busyPeriods`, never `appointments`. The appointment search is for a receptionist, in the centers of
   their token.
+- Appointment types: New visit (1 slot), Follow-up (1), Procedure (2) and Home visit (inactive); an
+  Org Admin adds and saves them.
+- Patients (`FakePatients`, shared with `FakePatientLookup`): `p1` … `p14` have the example
+  appointments `a1` … `a14` (`p2` provisional, `p3` inactive); `p15` registered, `p16` provisional
+  and `p17` inactive have none. Mobiles are `01900000` + 100 + the number.
+- Bookings and their changes are for a receptionist in their own centers and follow the rules of
+  the contract, with its errors. A cancelled appointment leaves the schedule and frees its slots; the
+  list returns it only when `CANCELLED` is asked for. The list gives a doctor their own appointments
+  and an Org Admin who is not a doctor 403. The example appointments have the same ids in every
+  center: an id alone is looked up in the center that was read last.
 - Any center id gets the example data; `fake-center-empty` has no hours set.
 - Doctors: `sara` split shifts; `karim` center default slot, a remainder, a slot ending at 24:00;
   `laila` fully booked; `hany` absent with an appointment to rebook; `mona` hours not set;
@@ -96,7 +127,8 @@ relative to today, reset by a page reload. Production builds must not contain it
 - Closed dates and changes of hours that would strand appointments are refused (409); a stale
   version is refused (412).
 - In the browser console, `fakeScheduler.failNext('server')` fails the next call (also `network`,
-  `forbidden`, `stale`, `has-appointments`). The fake makes no HTTP request, so the error toast
+  `forbidden`, `stale`, `has-appointments`, `slot-taken`, `patient-overlap`, `status-changed`,
+  `not-bookable`, `patient-inactive`). The fake makes no HTTP request, so the error toast
   interceptor does not run.
 
 ```bash

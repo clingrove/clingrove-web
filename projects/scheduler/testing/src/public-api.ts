@@ -3,4 +3,5 @@
  */
 
 export * from './fake-data';
+export * from './fake-patient-lookup';
 export * from './fake-scheduler-api';

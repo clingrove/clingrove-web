@@ -525,6 +525,13 @@
     }
   },
   "errors": {
+    "appointment": {
+      "slot-taken": "This time was just booked for another patient. Choose another time.",
+      "patient-overlap": "This patient already has an appointment at that time.",
+      "status-changed": "This appointment was changed by someone else: it is no longer booked. Reload and check it.",
+      "not-bookable": "This time cannot be booked: it is outside the doctor’s working hours or no longer available.",
+      "patient-inactive": "This patient is inactive, so the appointment cannot be booked or checked in."
+    },
     "common": {
       "validation-failed": "Some fields are not valid.",
       "forbidden": "You are not allowed to do this.",

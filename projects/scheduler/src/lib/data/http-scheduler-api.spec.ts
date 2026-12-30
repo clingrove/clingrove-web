@@ -6,7 +6,13 @@ import { SKIP_ERROR_TOAST } from '@clingrove/ui';
 import { Observable } from 'rxjs';
 
 import { HttpSchedulerApi } from './http-scheduler-api';
-import { affectedCountOf } from './scheduler-errors';
+import {
+  APPOINTMENT_ERRORS,
+  affectedCountOf,
+  appointmentErrorKey,
+  appointmentErrorOf,
+  appointmentErrorStatus,
+} from './scheduler-errors';
 
 describe('HttpSchedulerApi', () => {
   let api: HttpSchedulerApi;
@@ -125,6 +131,110 @@ describe('HttpSchedulerApi', () => {
       ifMatch: null,
       quiet: true,
     });
+  });
+
+  describe('appointments', () => {
+    const write = (call: string, body: unknown, ifMatch: string | null = null) => ({
+      call,
+      body,
+      ifMatch,
+      quiet: true,
+    });
+    const read = (call: string) => ({ call, body: null, ifMatch: null, quiet: false });
+
+    it('reads, adds and saves types', () => {
+      const type = { nameAr: 'إجراء', nameEn: 'Procedure', slots: 2, active: true };
+      expect(sent(api.appointmentTypes())).toEqual(read('GET appointment-types'));
+      expect(sent(api.addAppointmentType(type))).toEqual(write('POST appointment-types', type));
+      expect(sent(api.saveAppointmentType({ ...type, id: 't1', version: 3 }))).toEqual(
+        write('PUT appointment-types/t1', type, '"3"'),
+      );
+    });
+
+    it('books and reads by id: the patient is an id in the body', () => {
+      const booking = {
+        centerId: 'c1',
+        doctorId: 'd1',
+        date: '2026-12-29',
+        start: '10:00',
+        typeId: 't1',
+        slots: 2,
+        patientId: 'p1',
+        walkIn: false,
+      };
+      expect(sent(api.bookAppointment(booking))).toEqual(write('POST appointments', booking));
+      expect(sent(api.appointment('a1'))).toEqual(read('GET appointments/a1'));
+    });
+
+    it('changes with If-Match from the version', () => {
+      const target = { doctorId: 'd2', date: '2026-12-30', start: '18:00' };
+      const edit = { ...target, typeId: 't2', slots: 1 };
+      expect(sent(api.editAppointment('a1', 2, edit))).toEqual(
+        write('PUT appointments/a1', edit, '"2"'),
+      );
+      expect(sent(api.checkIn('a1', 2))).toEqual(
+        write('POST appointments/a1/check-in', null, '"2"'),
+      );
+      expect(sent(api.cancelAppointment('a1', 2, 'PATIENT_REQUEST'))).toEqual(
+        write('POST appointments/a1/cancel', { reason: 'PATIENT_REQUEST' }, '"2"'),
+      );
+      expect(sent(api.moveAppointment('a1', 2, target))).toEqual(
+        write('POST appointments/a1/move', target, '"2"'),
+      );
+    });
+
+    it('lists with the whole query in the body', () => {
+      const query = {
+        centerId: 'c1',
+        from: '2026-12-01',
+        to: '2026-12-31',
+        doctorIds: ['d1'],
+        statuses: ['CANCELLED' as const],
+        patient: { nameAr: 'عمر' },
+        page: 0,
+        size: 20,
+      };
+      expect(sent(api.listAppointments(query))).toEqual(write('POST appointments/list', query));
+    });
+
+    it('has no way to delete an appointment', () => {
+      const names = Object.getOwnPropertyNames(HttpSchedulerApi.prototype);
+      expect(names.filter((name) => /delete|remove.*appointment/i.test(name))).toEqual([]);
+    });
+  });
+});
+
+describe('appointmentErrorOf', () => {
+  const error = (status: number, code?: string) =>
+    new HttpErrorResponse({ status, error: code ? { code } : null });
+
+  it('knows each refusal by status and code', () => {
+    expect(
+      Object.values(APPOINTMENT_ERRORS).map((code) => [code, appointmentErrorStatus(code)]),
+    ).toEqual([
+      ['appointment.slot-taken', 409],
+      ['appointment.patient-overlap', 409],
+      ['appointment.status-changed', 409],
+      ['appointment.not-bookable', 422],
+      ['appointment.patient-inactive', 422],
+    ]);
+    for (const code of Object.values(APPOINTMENT_ERRORS)) {
+      const refused = error(appointmentErrorStatus(code), code);
+      expect(appointmentErrorOf(refused)).toBe(code);
+      expect(appointmentErrorKey(refused)).toBe(`errors.${code}`);
+    }
+  });
+
+  it('a 412 is a stale version, whatever its code', () => {
+    expect(appointmentErrorOf(error(412))).toBe('common.precondition-failed');
+    expect(appointmentErrorKey(error(412, 'x'))).toBe('errors.common.precondition-failed');
+  });
+
+  it('is null for any other error', () => {
+    expect(appointmentErrorOf(error(409, 'schedule.has-appointments'))).toBeNull();
+    expect(appointmentErrorOf(error(422, 'appointment.slot-taken'))).toBeNull();
+    expect(appointmentErrorOf(error(500))).toBeNull();
+    expect(appointmentErrorKey(new Error('x'))).toBeNull();
   });
 });
 

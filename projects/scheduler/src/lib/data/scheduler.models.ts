@@ -134,3 +134,117 @@ export interface AppointmentSearchResult extends ScheduleAppointment {
   /** The last three digits; the full mobile is never sent. */
   mobileLast3: string;
 }
+
+/** The most slots one appointment may take. A length is always a number of slots, never minutes. */
+export const MAX_APPOINTMENT_SLOTS = 4;
+
+/** A kind of visit of the organization, with its usual length in slots (1 to 4). */
+export interface AppointmentType {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  slots: number;
+  /** false: kept for the appointments that have it, not offered for a new one. */
+  active: boolean;
+  version: number;
+}
+
+/** Body of POST appointment-types. */
+export type NewAppointmentType = Omit<AppointmentType, 'id' | 'version'>;
+
+export type PatientStatus = 'PROVISIONAL' | 'REGISTERED' | 'INACTIVE';
+
+/** The schedule never holds a cancelled appointment; the details and the list may. */
+export type AppointmentDetailsStatus = AppointmentStatus | 'CANCELLED';
+
+export type CancelReason = 'PATIENT_REQUEST' | 'DOCTOR_UNAVAILABLE' | 'BOOKED_BY_MISTAKE' | 'OTHER';
+
+export const CANCEL_REASONS: readonly CancelReason[] = [
+  'PATIENT_REQUEST',
+  'DOCTOR_UNAVAILABLE',
+  'BOOKED_BY_MISTAKE',
+  'OTHER',
+];
+
+/**
+ * One appointment in full. Never sent to an Org Admin who is not the doctor; a doctor gets only
+ * their own.
+ */
+export interface AppointmentDetails {
+  id: string;
+  centerId: string;
+  doctorId: string;
+  date: LocalDate;
+  start: LocalTime;
+  end: LocalTime;
+  /** As booked: the type's length, or another the receptionist chose. */
+  slots: number;
+  typeId: string;
+  patientId: string;
+  patientNameAr: string;
+  patientNameEn: string;
+  patientStatus: PatientStatus;
+  /** The last three digits; the full mobile is never sent. */
+  mobileLast3: string;
+  status: AppointmentDetailsStatus;
+  walkIn: boolean;
+  needsRebooking: boolean;
+  /** Only when CANCELLED. */
+  cancelReason?: CancelReason;
+  /** Sent back as If-Match with every change. */
+  version: number;
+}
+
+/** Body of POST appointments. */
+export interface BookAppointment {
+  centerId: string;
+  doctorId: string;
+  date: LocalDate;
+  start: LocalTime;
+  typeId: string;
+  slots: number;
+  patientId: string;
+  walkIn: boolean;
+}
+
+/** Body of POST appointments/{id}/move: another time or doctor, the same type and length. */
+export interface MoveAppointment {
+  doctorId: string;
+  date: LocalDate;
+  start: LocalTime;
+}
+
+/** Body of PUT appointments/{id}. */
+export interface EditAppointment extends MoveAppointment {
+  typeId: string;
+  slots: number;
+}
+
+/**
+ * Body of POST appointments/list: a POST, so the patient's name or mobile never gets into a URL.
+ * `from` to `to` is at most 31 days, both included.
+ */
+export interface AppointmentListQuery {
+  centerId: string;
+  from: LocalDate;
+  to: LocalDate;
+  /** Empty: every doctor the user may see. */
+  doctorIds: string[];
+  /** Empty: BOOKED and ARRIVED. A cancelled appointment comes only when CANCELLED is asked for. */
+  statuses: AppointmentDetailsStatus[];
+  needsRebooking?: boolean;
+  /** Part of a name or a mobile; exactly one key. */
+  patient?: AppointmentSearchRequest;
+  /** 0-based. */
+  page: number;
+  size: number;
+}
+
+/** One page of appointments, soonest first. */
+export interface AppointmentPage {
+  items: AppointmentDetails[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
