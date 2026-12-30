@@ -306,6 +306,41 @@
           "title": "Set the center first",
           "message": "Doctors work within the center's hours. Set and save the center's hours above, then come back here."
         }
+      },
+      "organization": {
+        "title": "For the whole organization",
+        "hint": "Not tied to the center chosen above: these apply in every center."
+      },
+      "appointmentTypes": {
+        "title": "Appointment types",
+        "hint": "The kinds of visit offered when booking. Changing or deactivating a type never changes existing appointments.",
+        "add": "Add type",
+        "addTitle": "Add an appointment type",
+        "editTitle": "Edit appointment type",
+        "name": "Name",
+        "length": "Length",
+        "status": "Status",
+        "actions": "Actions",
+        "slots": "Length in slots",
+        "slotsCount": {
+          "1": "1 slot",
+          "2": "2 slots",
+          "3": "3 slots",
+          "4": "4 slots"
+        },
+        "slotsHelp": "The minutes depend on the doctor's slot length. Example: 2 slots take 30 minutes with a doctor on 15-minute slots, and 40 minutes with a doctor on 20-minute slots.",
+        "editType": "Edit {{name}}",
+        "deactivate": "Deactivate",
+        "deactivateType": "Deactivate {{name}}",
+        "reactivate": "Reactivate",
+        "reactivateType": "Reactivate {{name}}",
+        "added": "Appointment type added",
+        "saved": "Appointment type saved",
+        "deactivated": "Appointment type deactivated",
+        "reactivated": "Appointment type reactivated",
+        "lastActive": "At least one type must stay active. Add or reactivate another type first.",
+        "empty": "No appointment types yet",
+        "rejected": "The server did not accept this type. Check it and try again."
       }
     }
   },
@@ -531,6 +566,9 @@
       "status-changed": "This appointment was changed by someone else: it is no longer booked. Reload and check it.",
       "not-bookable": "This time cannot be booked: it is outside the doctor’s working hours or no longer available.",
       "patient-inactive": "This patient is inactive, so the appointment cannot be booked or checked in."
+    },
+    "appointment-type": {
+      "duplicate-name": "Another appointment type already has this name."
     },
     "common": {
       "validation-failed": "Some fields are not valid.",

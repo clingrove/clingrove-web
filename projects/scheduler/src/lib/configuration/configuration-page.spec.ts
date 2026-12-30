@@ -448,4 +448,19 @@ describe('ConfigurationPage', () => {
       expect(getComputedStyle(time(SATURDAY, 0, 'from')).direction).toBe('ltr');
     });
   }
+
+  it('the appointment types are outside the center picker: there before a center is chosen', async () => {
+    await open();
+    const organization = one('organization-settings');
+    expect(all('choose-center').length).toBe(1);
+    expect(all('type-name', organization).map((name) => name.textContent?.trim())).toEqual([
+      'New visit',
+      'Follow-up',
+      'Procedure',
+      'Home visit',
+    ]);
+    expect(organization.contains(one('center-picker'))).toBeFalse();
+    await choose('center-picker', 'full');
+    expect(all('type-name', one('organization-settings')).length).toBe(4);
+  });
 });
