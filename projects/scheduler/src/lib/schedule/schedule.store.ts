@@ -21,6 +21,7 @@ import {
 import { ScheduleAccess } from './schedule-access';
 import { GroupBy, SchedulePreferencesStorage, Selection } from './schedule-preferences';
 import { DateRange, ScheduleView, rangeOf, stepDate } from './schedule-range';
+import { specialtyColorIndex } from './specialty-colors';
 
 /** Columns of the calendar under one heading. */
 export type ColumnGroup =
@@ -31,6 +32,8 @@ export type ColumnGroup =
 /** The specialties of a center that have doctors to show, with those doctors. */
 interface SpecialtyDoctors {
   specialty: ScheduleSpecialty;
+  /** Its color, from specialtyColorIndex. */
+  index: number;
   doctors: ScheduleDoctor[];
 }
 
@@ -169,6 +172,7 @@ export class ScheduleStore {
       loaded.specialties
         .map((specialty) => ({
           specialty,
+          index: specialtyColorIndex(specialty),
           doctors: loaded.doctors.filter(
             (doctor) => isShown(doctor) && doctor.specialtyId === specialty.id,
           ),
@@ -312,6 +316,12 @@ export class ScheduleStore {
   goToToday(): void {
     this.found.set(null);
     this._date.set(this.today());
+  }
+
+  /** The day, week or month that holds a date; the view stays. */
+  goToDate(date: LocalDate): void {
+    this.found.set(null);
+    this._date.set(date);
   }
 
   /** The day view of a date; the center, the grouping and both lists stay. */

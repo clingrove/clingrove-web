@@ -38,6 +38,7 @@ const texts = (lang: string) => ({
       weekView: {
         booked: `{{count}} booked ${lang}`,
         free: `{{count}} free ${lang}`,
+        full: `full ${lang}`,
         more: `+{{count}} more ${lang}`,
         cell: {
           open: '{{doctor}} | {{date}} | {{booked}} booked | {{free}} free',
@@ -200,11 +201,24 @@ describe('WeekView', () => {
     expect(textsOf('cell-more', monday)).toEqual(['+7 more en']);
   });
 
-  it('a past day has no free count; today has', async () => {
-    await open();
+  it('a past day has no free count, and no count of nothing; today has', async () => {
+    await open(week({ [`mona ${SATURDAY}`]: { bookedCount: 1, appointments: [NINE] } }));
     expect(all('cell-free', cell('ziad', SATURDAY)).length).toBe(0);
-    expect(textsOf('cell-booked', cell('ziad', SATURDAY))).toEqual(['0 booked en']);
+    expect(all('cell-booked', cell('ziad', SATURDAY)).length).toBe(0);
+    // What was booked on a past day is still counted, shown and opened.
+    expect(textsOf('cell-booked', cell('mona', SATURDAY))).toEqual(['1 booked en']);
+    expect(textsOf('cell-appointment', cell('mona', SATURDAY)).length).toBe(1);
+    expect(cell('mona', SATURDAY).disabled).toBeFalse();
     expect(textsOf('cell-free', cell('ziad', SUNDAY))).toEqual(['6 free en']);
+  });
+
+  it('a day without a free place says "full" in place of 0, and keeps the booked count', async () => {
+    await open(week({ [`ziad ${MONDAY}`]: { freeCount: 0, bookedCount: 6 } }));
+    expect(textsOf('cell-free', cell('ziad', MONDAY))).toEqual(['full en']);
+    expect(textsOf('cell-booked', cell('ziad', MONDAY))).toEqual(['6 booked en']);
+    expect(all('cell-bar', cell('ziad', MONDAY))[0].firstElementChild!.classList).toContain(
+      'bg-capacity-full',
+    );
   });
 
   describe('appointments', () => {
@@ -286,7 +300,8 @@ describe('WeekView', () => {
       );
       const empty = cell('ziad', MONDAY);
       expect(empty.dataset['reason']).toBe(state);
-      expect(empty.classList).toContain('bg-ink-100');
+      // One gray for every reason; absent keeps its own, under the stripes.
+      expect(empty.classList).toContain(state === 'ABSENT' ? 'bg-ink-100' : 'bg-unavailable');
       expect(textsOf('cell-reason', empty)).toEqual([reason]);
       const booked = cell('mona', MONDAY);
       expect(textsOf('cell-reason', booked)).toEqual([reason]);

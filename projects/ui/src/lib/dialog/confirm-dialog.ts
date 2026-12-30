@@ -13,6 +13,8 @@ export interface ConfirmDialogData {
   confirmKey: string;
   /** Parameters of the message, e.g. the name of the row. */
   params?: Record<string, unknown>;
+  /** A value of `params` to show in bold where the message has it, e.g. the date. */
+  emphasis?: string;
   /** Red confirm button, for actions that take something away (disable, deactivate). */
   danger?: boolean;
 }
@@ -24,7 +26,14 @@ export interface ConfirmDialogData {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <clg-dialog [titleKey]="data.titleKey">
-      <p data-testid="confirm-message">{{ data.messageKey | transloco: data.params }}</p>
+      <p data-testid="confirm-message">
+        @for (part of parts(data.messageKey | transloco: data.params); track $index) {
+          @if ($index > 0) {
+            <strong class="font-semibold text-ink-900">{{ data.emphasis }}</strong>
+          }
+          <ng-container>{{ part }}</ng-container>
+        }
+      </p>
       <ng-container clgDialogActions>
         <button clgButton type="button" data-testid="confirm-cancel" (click)="ref.close(false)">
           {{ 'common.actions.cancel' | transloco }}
@@ -45,6 +54,11 @@ export interface ConfirmDialogData {
 export class ClgConfirmDialog {
   protected readonly ref = inject<DialogRef<boolean>>(DialogRef);
   protected readonly data = inject<ConfirmDialogData>(DIALOG_DATA);
+
+  /** The message around each place of the emphasized value. */
+  protected parts(message: string): string[] {
+    return this.data.emphasis ? message.split(this.data.emphasis) : [message];
+  }
 }
 
 /** Opens ClgConfirmDialog: emits true once when the user confirms, false otherwise. */

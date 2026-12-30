@@ -12,6 +12,7 @@ import { SchedulerApi } from '../data/scheduler-api';
 import { SCHEDULER_CENTERS, SchedulerCenter } from '../data/scheduler-centers';
 import { SCHEDULER_USER_ID, SCHEDULER_USER_ROLES } from '../data/scheduler-user';
 import { SCHEDULER_ROUTES } from '../scheduler.routes';
+import { SIDE_PANEL } from './schedule-layout';
 import { preferencesKey } from './schedule-preferences';
 
 const CENTERS: SchedulerCenter[] = [
@@ -109,16 +110,17 @@ describe('SchedulePage', () => {
     await settle();
   }
 
-  const listButton = (id: string) => one('multi-select-button', one(id));
+  /** What the box of the doctors says: all of them, or how many of how many. */
+  const filterText = () => one('doctor-filter-button').textContent?.trim();
 
-  /** Opens a list, ticks or unticks options (or all) and closes it. */
-  async function tick(id: string, ...values: string[]) {
-    listButton(id).click();
+  /** Opens the list of specialties and doctors, ticks or unticks in it (or all) and closes it. */
+  async function tick(kind: 'specialty' | 'doctor' | 'all', ...ids: string[]) {
+    one('doctor-filter-button').click();
     await settle();
     // The list is in the CDK overlay, outside the page.
-    const panel = one('multi-select-panel', document);
-    for (const value of values) {
-      const selector = value === 'all' ? 'input' : `[data-value="${value}"]`;
+    const panel = one('doctor-filter-panel', document);
+    for (const id of kind === 'all' ? ['all'] : ids) {
+      const selector = kind === 'all' ? '[data-testid="tree-all"]' : `[data-${kind}="${id}"]`;
       panel.querySelector<HTMLElement>(selector)!.click();
       await settle();
     }
@@ -134,11 +136,10 @@ describe('SchedulePage', () => {
   it('asks for a center, then shows the week with every doctor by specialty', async () => {
     await open();
     expect(all('choose-center').length).toBe(1);
-    expect(all('specialty-list').length).toBe(0);
+    expect(all('doctor-filter').length).toBe(0);
     await choose('center-picker', 'maadi');
     expect(title()).toMatch(/^28 February ?– ?6 March 2026$/);
-    expect(listButton('specialty-list').textContent?.trim()).toBe('all specialties en');
-    expect(listButton('doctor-list').textContent?.trim()).toBe('all doctors en');
+    expect(filterText()).toBe('all doctors en');
     expect(textsOf('column-heading')).toEqual(['Cardiology', 'Pediatrics', 'Dermatology']);
     expect(textsOf('doctor-name')).toEqual([
       'Sara Nabil',
@@ -151,25 +152,80 @@ describe('SchedulePage', () => {
     ]);
   });
 
-  it('the list boxes choose the doctors on the page', async () => {
+  it('the list of specialties and doctors chooses the doctors on the page', async () => {
     await open('en', [CENTERS[0]]);
-    await tick('specialty-list', 'pediatrics', 'dermatology');
-    expect(listButton('specialty-list').textContent?.trim()).toBe('1/3 en');
-    expect(listButton('doctor-list').textContent?.trim()).toBe('all doctors en');
+    await tick('specialty', 'pediatrics', 'dermatology');
+    // Of the six doctors of the center.
+    expect(filterText()).toBe('2/6 en');
     expect(textsOf('doctor-name')).toEqual(['Sara Nabil', 'Hany Samir']);
-    await tick('doctor-list', 'hany');
-    expect(listButton('doctor-list').textContent?.trim()).toBe('1/2 en');
+    await tick('doctor', 'hany');
+    expect(filterText()).toBe('1/6 en');
     expect(textsOf('doctor-name')).toEqual(['Sara Nabil']);
+    // A half-ticked specialty ticks all its doctors; all of them ticks every specialty.
+    await tick('specialty', 'cardiology');
+    expect(textsOf('doctor-name')).toEqual(['Sara Nabil', 'Hany Samir']);
+    await tick('all');
+    expect(filterText()).toBe('all doctors en');
+    expect(all('doctor-name').length).toBe(6);
   });
+
+  // The panel beside the calendar is one of two layouts: see schedule-layout.ts.
+  (SIDE_PANEL ? it : xit)(
+    'the panel ticks the same choices: a specialty with its doctors, or one doctor',
+    async () => {
+      await open('en', [CENTERS[0]]);
+      const box = (kind: 'specialty' | 'doctor', id: string) =>
+        page().querySelector<HTMLInputElement>(`[data-${kind}="${id}"]`);
+      const press = async (input: HTMLElement | null) => {
+        input!.click();
+        await settle();
+      };
+      await press(box('specialty', 'pediatrics'));
+      await press(box('specialty', 'dermatology'));
+      expect(filterText()).toBe('2/6 en');
+      expect(textsOf('doctor-name')).toEqual(['Sara Nabil', 'Hany Samir']);
+      // The doctors of an unticked specialty are not listed.
+      expect(box('doctor', 'karim')).toBeNull();
+      await press(box('doctor', 'hany'));
+      expect(textsOf('doctor-name')).toEqual(['Sara Nabil']);
+      expect(filterText()).toBe('1/6 en');
+      expect(box('specialty', 'cardiology')!.indeterminate).toBeTrue();
+      // A half-ticked specialty ticks all its doctors.
+      await press(box('specialty', 'cardiology'));
+      expect(textsOf('doctor-name')).toEqual(['Sara Nabil', 'Hany Samir']);
+      await press(one('tree-all'));
+      expect(filterText()).toBe('all doctors en');
+      expect(all('doctor-name').length).toBe(6);
+      await press(one('tree-all'));
+      expect(all('nothing-selected').length).toBe(1);
+    },
+  );
+
+  (SIDE_PANEL ? xit : it)(
+    'the dates open a month; a picked date is shown in the same view',
+    async () => {
+      await open('en', [CENTERS[0]]);
+      expect(document.querySelector('[data-testid="date-popover"]')).toBeNull();
+      await click('date-picker');
+      const month = one('date-popover', document);
+      expect(one('date-picker').getAttribute('aria-expanded')).toBe('true');
+      month.querySelector<HTMLElement>('[data-day="2026-03-17"]')!.click();
+      await settle();
+      expect(title()).toMatch(/^14 ?– ?20 March 2026$/);
+      expect(document.querySelector('[data-testid="date-popover"]')).toBeNull();
+      expect(one('date-picker').getAttribute('aria-expanded')).toBe('false');
+    },
+  );
 
   it('nothing selected shows a message instead of the calendar', async () => {
     await open('en', [CENTERS[0]]);
-    await tick('doctor-list', 'all');
+    await tick('all');
     expect(all('nothing-selected').length).toBe(1);
     expect(all('week-view').length).toBe(0);
-    await tick('doctor-list', 'sara');
+    await tick('specialty', 'cardiology');
     expect(all('nothing-selected').length).toBe(0);
-    await tick('specialty-list', 'all');
+    // Its last doctor unticked: nobody again.
+    await tick('doctor', 'sara', 'hany');
     expect(all('nothing-selected').length).toBe(1);
   });
 
@@ -193,8 +249,8 @@ describe('SchedulePage', () => {
   it('a cell of the week opens its day; center, grouping and lists stay', async () => {
     await open('en', [CENTERS[0]]);
     await choose('group-by', 'doctor');
-    await tick('specialty-list', 'pediatrics', 'dermatology');
-    await tick('doctor-list', 'hany');
+    await tick('specialty', 'pediatrics', 'dermatology');
+    await tick('doctor', 'hany');
     await click('week-cell', page().querySelector('[data-date="2026-03-03"]')!);
     expect(title()).toMatch(/^Tuesday,? 3 March 2026$/);
     expect(all('day-view').length).toBe(1);
@@ -241,6 +297,7 @@ describe('SchedulePage', () => {
     select.dispatchEvent(new Event('change'));
     harness.fixture.detectChanges();
     expect(all('loading').length).toBe(1);
+    expect(one('loading').tagName).toBe('CLG-SCHEDULE-SKELETON');
     await settle();
     expect(all('loading').length).toBe(0);
   });
@@ -291,13 +348,13 @@ describe('SchedulePage', () => {
     expect(one('schedule-grid')).toBe(grid);
     expect([grid.scrollLeft, grid.scrollTop]).toEqual(scroll);
 
-    listButton('doctor-list').click();
+    one('doctor-filter-button').click();
     await settle();
-    const option = one('multi-select-option', document);
+    const option = one('tree-doctor', document);
     option.focus();
     await refresh();
     expect(read).toHaveBeenCalledTimes(2);
-    expect(one('multi-select-option', document)).toBe(option);
+    expect(one('tree-doctor', document)).toBe(option);
     expect(document.activeElement).toBe(option);
     document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();
     await settle();
@@ -329,7 +386,7 @@ describe('SchedulePage', () => {
 
   it('stores no names', async () => {
     await open('en', [CENTERS[0]]);
-    await tick('doctor-list', 'sara');
+    await tick('doctor', 'sara');
     const stored = localStorage.getItem(KEY)!;
     expect(Object.keys(JSON.parse(stored)).sort()).toEqual([
       'centerId',
@@ -367,7 +424,7 @@ describe('SchedulePage', () => {
       expect(one('center-picker').textContent).toContain(center);
       expect(textsOf('column-heading')[0]).toBe(specialty);
       expect(textsOf('doctor-name')[0]).toBe(doctor);
-      expect(listButton('doctor-list').textContent?.trim()).toBe(`all doctors ${lang}`);
+      expect(filterText()).toBe(`all doctors ${lang}`);
       expect(title()).toContain(month);
       await view('day');
       expect(title()).toContain(day);

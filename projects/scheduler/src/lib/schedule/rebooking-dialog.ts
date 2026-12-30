@@ -1,7 +1,7 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { LanguageService } from '@clingrove/i18n';
-import { ClgDialog, localName } from '@clingrove/ui';
+import { ClgBadge, ClgDialog, localName } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { dateLabel } from '../configuration/closed-dates';
@@ -11,7 +11,7 @@ import { RebookingAppointment } from '../data/scheduler.models';
 /** The appointments of a center that need rebooking. Closes with the chosen one, or with nothing. */
 @Component({
   selector: 'clg-rebooking-dialog',
-  imports: [ClgDialog, TranslocoPipe],
+  imports: [ClgBadge, ClgDialog, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <clg-dialog titleKey="scheduler.schedule.rebooking.title">
@@ -26,20 +26,19 @@ import { RebookingAppointment } from '../data/scheduler.models';
               data-testid="rebooking-item"
               (click)="ref.close(item.appointment)"
             >
-              <span class="font-semibold text-ink-900" data-testid="rebooking-patient">{{
-                item.patient
-              }}</span>
-              <span class="flex flex-wrap gap-x-2">
+              <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span class="font-semibold text-ink-900" data-testid="rebooking-patient">{{
+                  item.patient
+                }}</span>
+                <clg-badge tone="warning" data-testid="rebooking-reason">{{
+                  'scheduler.schedule.rebooking.reason.' + item.appointment.reason | transloco
+                }}</clg-badge>
+              </span>
+              <span class="flex flex-wrap gap-x-2 font-semibold text-ink-900">
                 <span data-testid="rebooking-date">{{ item.date }}</span>
                 <span class="tabular-nums" data-testid="rebooking-time">{{ item.time }}</span>
               </span>
-              <span class="flex flex-wrap gap-x-2">
-                <span data-testid="rebooking-doctor">{{ item.doctor }}</span>
-                <span aria-hidden="true">·</span>
-                <span data-testid="rebooking-reason">{{
-                  'scheduler.schedule.rebooking.reason.' + item.appointment.reason | transloco
-                }}</span>
-              </span>
+              <span data-testid="rebooking-doctor">{{ item.doctor }}</span>
             </button>
           </li>
         }

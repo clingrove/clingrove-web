@@ -5,6 +5,7 @@ import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angul
 import {
   ChangeDetectionStrategy,
   Component,
+  booleanAttribute,
   computed,
   inject,
   input,
@@ -32,11 +33,26 @@ const POSITIONS: ConnectedPosition[] = [
   { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetY: -4 },
 ];
 
+const BUTTON =
+  'flex min-w-0 items-center justify-between gap-2 rounded-md px-3 py-2 text-start text-sm dense:min-h-0 dense:py-1.5';
+const STACKED_BUTTON =
+  'min-h-10 w-full border focus-visible:outline-2 focus-visible:outline-forest-700 disabled:bg-ink-100 disabled:text-ink-600';
+const INLINE_BUTTON =
+  '-my-px min-h-10 flex-1 cursor-pointer ps-2 font-medium outline-none disabled:cursor-default disabled:text-ink-600';
+const INLINE_BOX =
+  'flex items-center rounded-md border transition-colors motion-reduce:transition-none hover:border-forest-700 has-disabled:bg-ink-100 has-disabled:hover:border-ink-400 has-focus-visible:outline-2 has-focus-visible:outline-forest-700';
+/** A part of a bar of filters: the bar draws the border, so the focus ring is inside. */
+const JOINED_BOX =
+  'flex h-full items-center transition-colors motion-reduce:transition-none hover:bg-forest-50 has-disabled:bg-ink-100 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-forest-700';
+
 let nextId = 0;
 
 /**
  * A button that opens a list to tick several options, with "Select all" on top. The button reads
- * `allKey` ("All doctors") or "2 of 5". Every tick is emitted at once; there is no Apply button.
+ * `allKey` ("All doctors") or "2 of 5", and turns green while not everything is ticked. Every tick
+ * is emitted at once; there is no Apply button. With `inline`, for a toolbar: the label is in the
+ * box, before the value. With `joined`, the same without a border of its own: a part of a bar that
+ * holds several filters.
  *
  * Keyboard: the arrows, Home, End and typing move in the list; Space or Enter ticks; Ctrl+A ticks
  * all; Tab goes between "Select all" and the list; Escape closes and returns to the button.
@@ -56,15 +72,27 @@ let nextId = 0;
   host: { class: 'block' },
   template: `
     <!-- Dir: the list opens in the current direction, also after a language switch. -->
-    <div class="flex flex-col gap-1" [dir]="language.direction()">
-      <label class="text-sm font-medium text-ink-700" [id]="id + '-label'" [for]="id">
+    <div
+      cdkOverlayOrigin
+      #origin="cdkOverlayOrigin"
+      [class]="boxClasses()"
+      [attr.data-filtered]="filtered() ? '' : null"
+      [dir]="language.direction()"
+    >
+      <label
+        [class]="
+          inside()
+            ? 'shrink-0 cursor-pointer py-2 ps-3 text-sm text-ink-600 dense:py-1.5'
+            : 'text-sm font-medium text-ink-700'
+        "
+        [id]="id + '-label'"
+        [for]="id"
+      >
         {{ labelKey() | transloco }}
       </label>
       <button
-        cdkOverlayOrigin
-        #origin="cdkOverlayOrigin"
         type="button"
-        class="flex w-full items-center justify-between gap-2 rounded-md border border-ink-400 bg-surface px-3 py-2 text-start text-sm text-ink-900 focus-visible:outline-2 focus-visible:outline-forest-700 disabled:bg-ink-100 disabled:text-ink-600 dense:py-1.5"
+        [class]="buttonClasses()"
         data-testid="multi-select-button"
         aria-haspopup="dialog"
         [id]="id"
@@ -120,7 +148,7 @@ let nextId = 0;
           [attr.aria-labelledby]="id + '-label'"
         >
           <label
-            class="flex cursor-pointer items-center gap-2 rounded-t-lg border-b border-ink-200 px-3 py-2 text-sm font-semibold text-ink-900 hover:bg-forest-50 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-forest-700"
+            class="flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-t-lg dense:min-h-0 border-b border-ink-200 px-3 py-2 text-sm font-semibold text-ink-900 hover:bg-forest-50 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-forest-700"
           >
             <input
               type="checkbox"
@@ -161,7 +189,7 @@ let nextId = 0;
                 @for (option of group.options; track option.value) {
                   <div
                     #item="cdkOption"
-                    class="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-ink-800 outline-none hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700"
+                    class="flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-3 py-2 dense:min-h-0 text-sm text-ink-800 outline-none hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700"
                     data-testid="multi-select-option"
                     [cdkOption]="option.value"
                     [cdkOptionTypeaheadLabel]="option.label"
@@ -204,6 +232,11 @@ export class ClgMultiSelect {
   readonly value = input.required<readonly string[]>();
   /** The ticked values after a change, in the order of the options. */
   readonly valueChange = output<string[]>();
+  /** The label inside the box, for a toolbar. */
+  readonly inline = input(false, { transform: booleanAttribute });
+  /** The label inside, without a border: a part of a bar of filters. */
+  readonly joined = input(false, { transform: booleanAttribute });
+  protected readonly inside = computed(() => this.inline() || this.joined());
 
   protected readonly id = `clg-multi-select-${nextId++}`;
   protected readonly positions = POSITIONS;
@@ -216,6 +249,27 @@ export class ClgMultiSelect {
     return this.values().filter((value) => ticked.has(value));
   });
   protected readonly all = computed(() => this.selected().length === this.values().length);
+  protected readonly filtered = computed(() => !this.all());
+
+  /** Not everything is ticked: the box is green, next to the count that says so. */
+  private readonly tone = computed(() =>
+    this.filtered() ? 'border-forest-700 bg-forest-50' : 'border-ink-400 bg-surface',
+  );
+  /** The border is on the box when the label is in it, else on the button. */
+  protected readonly boxClasses = computed(() =>
+    this.joined()
+      ? `${JOINED_BOX} ${this.filtered() ? 'bg-forest-50' : 'bg-surface'}`
+      : this.inline()
+        ? `${INLINE_BOX} ${this.tone()}`
+        : 'flex flex-col gap-1',
+  );
+  protected readonly buttonClasses = computed(() =>
+    [
+      BUTTON,
+      this.inside() ? INLINE_BUTTON : `${STACKED_BUTTON} ${this.tone()}`,
+      this.filtered() ? 'font-semibold text-forest-800' : 'text-ink-900',
+    ].join(' '),
+  );
 
   protected toggleAll(event: Event): void {
     this.emit((event.target as HTMLInputElement).checked ? this.values() : []);

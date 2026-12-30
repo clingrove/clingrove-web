@@ -231,6 +231,10 @@ describe('ScheduleStore', () => {
         expectLoaded(today);
         store.move(-1);
         expectLoaded(moves[view].previous);
+        // A picked date: its day, week or month, in the same view.
+        store.goToDate(today.to);
+        expectLoaded(today);
+        expect(store.view()).toBe(view);
       });
     }
   });

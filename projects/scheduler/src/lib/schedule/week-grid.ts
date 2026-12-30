@@ -41,6 +41,8 @@ export interface WeekRow {
   weekday: string;
   dayMonth: string;
   today: boolean;
+  /** Before today: nothing can be booked in it any more. */
+  past: boolean;
   /** One per column; null when the server sent nothing for the doctor on this date. */
   cells: (WeekCell | null)[];
 }
@@ -82,6 +84,7 @@ export function buildWeekGrid(
         weekday: weekday.format(utc),
         dayMonth: dayMonth.format(utc),
         today: date === today,
+        past: date < today,
         cells: columns.map(({ id, inactive }) => {
           const day = days.get(`${id} ${date}`);
           return day ? cellOf(day, date < today, inactive, language) : null;

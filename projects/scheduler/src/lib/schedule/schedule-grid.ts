@@ -11,23 +11,25 @@ import {
 import { ScheduleColumn, ScheduleHeading } from './schedule-columns';
 import { specialtyColor } from './specialty-colors';
 
-const COLUMN_REM = 14;
+/** The least: room for a name beside "Needs rebooking" on a card of one line. */
+const COLUMN_REM = 12;
 
 let nextId = 0;
 
 /**
  * The frame of the day and the week view: a table with a column per doctor that scrolls inside
- * itself, its column headers and its first column always in sight. The content is the body: one
+ * itself, its column headers and its first column always in sight. It shrinks to the height that a
+ * flex parent leaves it, so its sideways scrollbar is on the screen. The content is the body: one
  * `display: contents` element per row, with a cell for the first column and one per doctor.
  */
 @Component({
   selector: 'clg-schedule-grid',
   imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block' },
+  host: { class: 'flex min-h-0 flex-col' },
   template: `
     <div
-      class="max-h-[75vh] overflow-auto rounded-lg border border-ink-200 bg-surface shadow-sm focus-visible:outline-2 focus-visible:outline-forest-700"
+      class="overflow-auto max-md:max-h-[75vh] rounded-lg border border-ink-200 bg-surface shadow-sm focus-visible:outline-2 focus-visible:outline-forest-700"
       role="region"
       tabindex="0"
       data-testid="schedule-grid"
@@ -53,7 +55,7 @@ let nextId = 0;
             </div>
             @for (heading of headings(); track heading.id) {
               <div
-                class="sticky top-0 z-20 h-9 border-e border-b border-ink-200 text-sm leading-9 font-semibold"
+                class="sticky top-0 z-20 flex h-9 items-center border-e-2 border-b border-e-ink-400 border-b-ink-200 text-sm font-semibold"
                 role="columnheader"
                 data-testid="column-heading"
                 [class]="
@@ -92,10 +94,10 @@ let nextId = 0;
     <ng-template #headers>
       @for (column of columns(); track column.id) {
         <div
-          class="sticky z-20 flex min-w-0 flex-col border-e border-t-4 border-b border-e-ink-200 border-b-ink-200 bg-surface px-3 py-2 text-xs text-ink-600"
+          class="sticky z-20 flex min-w-0 flex-col border-e border-b border-e-ink-200 border-b-ink-200 bg-surface px-3 py-2 text-xs text-ink-700"
           role="columnheader"
           data-testid="doctor-header"
-          [class]="color(column.specialtyIndex).border + (grouped() ? ' top-9' : ' top-0')"
+          [class]="headerClasses(column)"
           [id]="doctorId(column.id)"
           [attr.data-id]="column.id"
         >
@@ -132,6 +134,13 @@ export class ScheduleGrid {
   private readonly id = `clg-schedule-${nextId++}`;
 
   protected readonly grouped = computed(() => this.headings().length > 0);
+
+  /** A doctor's header has no color of the specialty; a stronger line closes a block of them. */
+  protected headerClasses(column: ScheduleColumn): string {
+    return (
+      (this.grouped() ? 'top-9' : 'top-0') + (column.groupEnd ? ' border-e-2 border-e-ink-400' : '')
+    );
+  }
   protected readonly template = computed(
     () => `${this.axisRem()}rem repeat(${this.columns().length}, minmax(0, 1fr))`,
   );

@@ -100,9 +100,12 @@ describe('ClgMultiSelect', () => {
   it('the button reads "all" or how many are ticked, with its label', async () => {
     const { fixture, host, button, settle } = await render();
     expect(button.textContent?.trim()).toBe('All doctors');
+    expect(fixture.nativeElement.querySelector('[data-filtered]')).toBeNull();
     host.value.set(['sara', 'mona']);
     await settle();
     expect(button.textContent?.trim()).toBe('2 of 5');
+    // Marked as narrowed down, next to the count that says so.
+    expect(fixture.nativeElement.querySelector('[data-filtered]')).not.toBeNull();
     const names = button.getAttribute('aria-labelledby')!.split(' ');
     expect(names.map((id) => document.getElementById(id)?.textContent?.trim())).toEqual([
       'Doctors',

@@ -6,19 +6,20 @@ import { addDays, datesBetween, weekRange } from '../data/schedule-time';
 import { LocalDate, Schedule } from '../data/scheduler.models';
 import { buildColumns } from './schedule-columns';
 import { ColumnGroup } from './schedule.store';
+import { specialtyColorIndex } from './specialty-colors';
 
 /*
  * The month view without any UI: weeks from Saturday, counts only. The counts are the server's.
  */
 
-/** Lines written in a day; the others are only counted. */
+/** Lines written in a day; the others are only counted. One less beside the line of rebooking. */
 const DAY_LINES = 4;
 
 /** The booked count of one specialty or doctor. */
 export interface MonthLine {
   id: string;
   name: string;
-  /** Position of the specialty in the center's list: its color stays when others are hidden. */
+  /** The color of the specialty, from specialtyColorIndex: the same whoever else is shown. */
   specialtyIndex: number;
   booked: number;
 }
@@ -29,7 +30,16 @@ export interface MonthDay {
   label: string;
   number: string;
   today: boolean;
+  /** Before today. */
+  past: boolean;
   closed: boolean;
+  /**
+   * Appointments of the shown doctors that need rebooking. 0 also when the server sends no
+   * appointments (a user who may not see names): it cannot be counted then.
+   */
+  rebooking: number;
+  /** The plural form of that count in the language: one, two, few, many or other. */
+  rebookingForm: string;
   /** Of all lines, also the ones not written. */
   total: number;
   lines: MonthLine[];
@@ -64,7 +74,19 @@ export function buildMonthGrid(
   const closed = new Set(
     schedule.days.filter(({ state }) => state === 'CENTER_CLOSED').map(({ date }) => date),
   );
+  // Follows the filters: only the doctors that have a line.
+  const shown = new Set(sources.flatMap(({ doctorIds }) => doctorIds));
+  const rebooking = new Map<LocalDate, number>();
+  for (const day of schedule.days) {
+    const count = shown.has(day.doctorId)
+      ? (day.appointments ?? []).filter((item) => item.needsRebooking).length
+      : 0;
+    if (count > 0) {
+      rebooking.set(day.date, (rebooking.get(day.date) ?? 0) + count);
+    }
+  }
   const locale = language === 'ar' ? 'ar-EG' : 'en-GB';
+  const plural = new Intl.PluralRules(locale);
   const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
   const number = new Intl.DateTimeFormat(locale, { day: 'numeric', timeZone: 'UTC' });
   const utc = (date: LocalDate) => Date.parse(`${date}T00:00:00Z`);
@@ -76,15 +98,21 @@ export function buildMonthGrid(
         booked: doctorIds.reduce((sum, id) => sum + (booked.get(`${id} ${date}`) ?? 0), 0),
       }))
       .filter((line) => line.booked > 0);
+    const flagged = rebooking.get(date) ?? 0;
+    // The line of rebooking is never the one left out.
+    const room = flagged > 0 ? DAY_LINES - 1 : DAY_LINES;
     return {
       date,
       label: dateLabel(date, language),
       number: number.format(utc(date)),
       today: date === today,
+      past: date < today,
       closed: closed.has(date),
+      rebooking: flagged,
+      rebookingForm: plural.select(flagged),
       total: lines.reduce((sum, line) => sum + line.booked, 0),
-      lines: lines.slice(0, DAY_LINES),
-      more: Math.max(0, lines.length - DAY_LINES),
+      lines: lines.slice(0, room),
+      more: Math.max(0, lines.length - room),
     };
   };
 
@@ -115,10 +143,7 @@ function lineSources(
       .map(({ id, specialty, doctors }) => ({
         id,
         name: localName(specialty, language),
-        specialtyIndex: Math.max(
-          0,
-          schedule.specialties.findIndex((item) => item.id === id),
-        ),
+        specialtyIndex: specialtyColorIndex(specialty),
         doctorIds: doctors.map((doctor) => doctor.id),
       }));
   }

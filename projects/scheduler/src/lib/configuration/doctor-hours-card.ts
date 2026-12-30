@@ -163,6 +163,7 @@ const LOOK_AHEAD_DAYS = 13;
             }
           </div>
           <clg-save-bar
+            saveKey="scheduler.configuration.doctor.save"
             [problem]="problem()"
             [dirty]="dirty()"
             [saving]="saving()"

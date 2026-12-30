@@ -34,7 +34,7 @@ let nextId = 0;
         </label>
       }
       <input
-        class="rounded-md border bg-surface px-3 py-2 text-sm dense:py-1.5 text-ink-900 placeholder:text-ink-500 disabled:bg-ink-100 disabled:text-ink-600 focus-visible:outline-2 focus-visible:outline-forest-700"
+        class="min-h-10 rounded-md border bg-surface px-3 py-2 text-sm dense:min-h-0 dense:py-1.5 text-ink-900 placeholder:text-ink-500 disabled:bg-ink-100 disabled:text-ink-600 focus-visible:outline-2 focus-visible:outline-forest-700"
         [class.border-danger-600]="shownError()"
         [class.border-ink-400]="!shownError()"
         [id]="id"

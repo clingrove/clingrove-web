@@ -126,6 +126,7 @@ import { DayDraft, closedWeek, toDays } from './week-hours';
         </div>
 
         <clg-save-bar
+          saveKey="scheduler.configuration.center.save"
           [problem]="problem()"
           [dirty]="dirty()"
           [saving]="saving()"

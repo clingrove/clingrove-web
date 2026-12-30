@@ -85,23 +85,40 @@
   --color-danger-700: #a0251c;
   --color-danger-800: #7f1d16;
 
-  /* Specialties in the schedule: text and borders on their own soft fill, at least 6.5:1 */
-  --color-specialty-1: #1f4d3a;
-  --color-specialty-1-soft: #e3efe8;
-  --color-specialty-2: #1f4e79;
-  --color-specialty-2-soft: #e2edf7;
-  --color-specialty-3: #6b2d5c;
-  --color-specialty-3-soft: #f6e6f1;
-  --color-specialty-4: #6b4f1c;
-  --color-specialty-4-soft: #faefcc;
-  --color-specialty-5: #0f5257;
-  --color-specialty-5-soft: #dcf0f1;
-  --color-specialty-6: #8a3b12;
-  --color-specialty-6-soft: #fbe8dc;
-  --color-specialty-7: #43389b;
-  --color-specialty-7-soft: #eae8f8;
-  --color-specialty-8: #475063;
-  --color-specialty-8-soft: #e8ebf0;
+  /*
+   * Specialties in the schedule, for their headers and appointments only: an accent for lines and
+   * marks, and a tint (soft) under dark text. In order: cyan, indigo, plum, slate, brown, steel,
+   * violet, rose. Which specialty takes which is decided by specialtyColorIndex, never by its
+   * place on the screen.
+   */
+  --color-specialty-1: #0e7490; /* cyan */
+  --color-specialty-1-soft: #e3f2f6;
+  --color-specialty-2: #4457b8; /* indigo */
+  --color-specialty-2-soft: #e9ecf9;
+  --color-specialty-3: #86458f; /* plum */
+  --color-specialty-3-soft: #f5eaf6;
+  --color-specialty-4: #52606d; /* slate */
+  --color-specialty-4-soft: #ebeef1;
+  --color-specialty-5: #8a5a44; /* brown */
+  --color-specialty-5-soft: #f6ece7;
+  --color-specialty-6: #2f6690; /* steel */
+  --color-specialty-6-soft: #e6eff6;
+  --color-specialty-7: #6550a8; /* violet */
+  --color-specialty-7-soft: #eeeaf8;
+  --color-specialty-8: #a04468; /* rose */
+  --color-specialty-8-soft: #f9e9ef;
+
+  /* Amber: only what needs action (needs rebooking, absent). Text on the fill is 6.9:1. */
+  --color-amber-50: #fff6df;
+  --color-amber-600: #b7791f;
+  --color-amber-800: #7a4b00;
+
+  /* Schedule: the row of today, and how full a day is (neutral, not a specialty's color). */
+  --color-today: #f3f8f5;
+  /* Time without work (outside hours, break, off, no hours, no longer here): not a free slot. */
+  --color-unavailable: #ebe9e4;
+  --color-capacity: #789184;
+  --color-capacity-full: #55695e;
 
   /* Typography: Fraunces Bold headings, Manrope body; Arabic uses IBM Plex Sans Arabic for both */
   --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
@@ -162,7 +179,7 @@
 }
 
 /*
- * Dense fields: `dense:` utilities apply inside an element with class clg-dense. Fields are 38px
+ * Dense fields: `dense:` utilities apply inside an element with class clg-dense. Fields are 40px
  * by default, sized for the clinic desk tablet; the platform (desktop, mouse only) sets clg-dense
  * on <body> for 34px fields.
  */

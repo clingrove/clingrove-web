@@ -115,7 +115,7 @@ type Problem = { kind: 'has-appointments'; count: number } | { kind: 'rejected' 
                 : null
             "
           />
-          <label class="flex min-h-11 cursor-pointer items-center gap-3 md:min-h-9">
+          <label class="flex min-h-11 cursor-pointer items-center gap-3 md:min-h-10">
             <input
               type="checkbox"
               class="size-4 shrink-0 accent-forest-700"

@@ -62,7 +62,7 @@ import { CLG_MENU_ICONS } from './menu-icons';
       <button
         #toggle
         type="button"
-        class="rounded-md p-2 text-forest-700 hover:bg-forest-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700 md:hidden"
+        class="rounded-md p-2.5 text-forest-700 dense:p-2 hover:bg-forest-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700 md:hidden"
         data-testid="menu-toggle"
         [attr.aria-expanded]="menuOpen()"
         aria-controls="clg-shell-menu"
@@ -157,7 +157,7 @@ import { CLG_MENU_ICONS } from './menu-icons';
                   <li>
                     @if (item.route && !item.disabled) {
                       <a
-                        class="group flex items-center gap-3 rounded-e-md border-s-4 border-transparent px-3 py-2 text-sm text-ink-700 transition-colors hover:bg-ink-50 hover:text-ink-900 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 aria-[current=page]:border-gold-400 aria-[current=page]:bg-forest-50 aria-[current=page]:font-semibold aria-[current=page]:text-forest-800"
+                        class="group flex min-h-10 items-center gap-3 dense:min-h-0 rounded-e-md border-s-4 border-transparent px-3 py-2 text-sm text-ink-700 transition-colors hover:bg-ink-50 hover:text-ink-900 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 aria-[current=page]:border-gold-400 aria-[current=page]:bg-forest-50 aria-[current=page]:font-semibold aria-[current=page]:text-forest-800"
                         [attr.aria-current]="item.route === activeRoute() ? 'page' : null"
                         [routerLink]="item.route"
                         data-testid="menu-item"
@@ -168,7 +168,7 @@ import { CLG_MENU_ICONS } from './menu-icons';
                       </a>
                     } @else {
                       <span
-                        class="flex items-center gap-3 border-s-4 border-transparent px-3 py-2 text-sm text-ink-500"
+                        class="flex min-h-10 items-center gap-3 border-s-4 border-transparent px-3 py-2 text-sm text-ink-500 dense:min-h-0"
                         aria-disabled="true"
                         data-testid="menu-item"
                       >

@@ -55,6 +55,12 @@
         "week": "Week",
         "month": "Month"
       },
+      "filters": "Filters",
+      "goToDate": "Go to a date",
+      "panel": {
+        "title": "Specialties and doctors",
+        "all": "All"
+      },
       "groupBy": {
         "label": "Group by",
         "specialty": "Specialty",
@@ -80,6 +86,10 @@
       "nothingSelected": {
         "title": "No doctors selected",
         "message": "Select at least one specialty and one doctor to see the schedule."
+      },
+      "add": {
+        "action": "Add appointment",
+        "notYet": "Adding appointments is not available yet."
       },
       "find": {
         "action": "Find appointment",
@@ -143,6 +153,7 @@
         }
       },
       "weekView": {
+        "full": "Full",
         "label": "Week schedule",
         "day": "Day",
         "booked": "Booked: {{count}}",
@@ -155,6 +166,14 @@
         }
       },
       "monthView": {
+        "rebooking": {
+          "zero": "{{count}} need rebooking",
+          "one": "{{count}} needs rebooking",
+          "two": "{{count}} need rebooking",
+          "few": "{{count}} need rebooking",
+          "many": "{{count}} need rebooking",
+          "other": "{{count}} need rebooking"
+        },
         "label": "Month schedule",
         "closed": "Closed",
         "more": "+{{count}} more",
@@ -180,6 +199,7 @@
       "copied": "Hours copied to the other open days",
       "center": {
         "title": "Center settings",
+        "save": "Save center settings",
         "slot": "Default slot length",
         "closed": "Closed",
         "period": "{{day}}, period {{n}}",
@@ -267,6 +287,7 @@
       },
       "doctor": {
         "title": "Doctor working hours",
+        "save": "Save doctor hours",
         "picker": "Doctor",
         "choose": "Choose a doctor to see their slot length and hours.",
         "noDoctors": "No active doctors at this center",

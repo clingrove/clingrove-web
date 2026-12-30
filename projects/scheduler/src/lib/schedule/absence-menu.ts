@@ -38,17 +38,22 @@ const BELOW_END: ConnectedPosition[] = [
       <button
         #trigger
         type="button"
-        class="flex size-7 items-center justify-center rounded-md text-ink-600 hover:bg-ink-100 hover:text-ink-900 focus-visible:outline-2 focus-visible:outline-forest-700 aria-expanded:bg-ink-100"
+        class="group flex size-10 cursor-pointer items-start justify-center pt-1 text-ink-600 outline-none hover:text-ink-900"
         data-testid="doctor-menu"
         [attr.aria-label]="'scheduler.schedule.absence.menu' | transloco: { doctor: doctor() }"
         [cdkMenuTriggerFor]="menu"
         [cdkMenuPosition]="position"
       >
-        <svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-          <circle cx="10" cy="4" r="1.6" />
-          <circle cx="10" cy="10" r="1.6" />
-          <circle cx="10" cy="16" r="1.6" />
-        </svg>
+        <!-- Smaller than the button, so it does not cover the hours below the name. -->
+        <span
+          class="flex size-7 items-center justify-center rounded-md group-hover:bg-ink-100 group-focus-visible:outline-2 group-focus-visible:-outline-offset-2 group-focus-visible:outline-forest-700 group-aria-expanded:bg-ink-100"
+        >
+          <svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <circle cx="10" cy="4" r="1.6" />
+            <circle cx="10" cy="10" r="1.6" />
+            <circle cx="10" cy="16" r="1.6" />
+          </svg>
+        </span>
       </button>
     </div>
 
@@ -60,7 +65,7 @@ const BELOW_END: ConnectedPosition[] = [
         <button
           type="button"
           cdkMenuItem
-          class="flex w-full cursor-pointer items-center rounded-md px-3 py-2 text-start text-sm text-ink-800 outline-none hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+          class="flex min-h-10 w-full cursor-pointer items-center rounded-md px-3 py-2 text-start text-sm text-ink-800 outline-none hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
           [attr.data-testid]="action() + '-absence'"
           [cdkMenuItemDisabled]="saving()"
           (cdkMenuItemTriggered)="ask()"
@@ -100,6 +105,7 @@ export class AbsenceMenu {
     const language = this.language.language();
     const center = this.store.centers()?.find(({ id }) => id === absence.centerId);
     const key = `scheduler.schedule.absence.${action}`;
+    const date = dateLabel(absence.date, language);
     // Not tied to this component: moving to another day does not cancel a save under way.
     this.confirm
       .ask({
@@ -108,10 +114,11 @@ export class AbsenceMenu {
         confirmKey: `${key}.action`,
         params: {
           doctor: this.doctor(),
-          date: dateLabel(absence.date, language),
+          date,
           center: center ? localName(center, language) : '',
           count: this.affected(),
         },
+        emphasis: date,
         danger: action === 'mark',
       })
       .pipe(

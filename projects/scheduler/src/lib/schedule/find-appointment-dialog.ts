@@ -132,24 +132,10 @@ export function openFindAppointment(
                       data-testid="find-result"
                       (click)="ref.close(item)"
                     >
-                      <span class="flex flex-wrap items-center gap-2">
+                      <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span class="font-semibold text-ink-900" data-testid="find-patient">{{
                           patientOf(item)
                         }}</span>
-                        <span class="text-ink-600" data-testid="find-mobile">{{
-                          'scheduler.schedule.find.mobile' | transloco: { digits: item.mobileLast3 }
-                        }}</span>
-                      </span>
-                      <span class="flex flex-wrap gap-x-2">
-                        <span data-testid="find-date">{{ dateOf(item) }}</span>
-                        <span class="tabular-nums" data-testid="find-time">{{ timeOf(item) }}</span>
-                      </span>
-                      <span class="flex flex-wrap gap-x-2">
-                        <span data-testid="find-doctor">{{ doctorOf(item) }}</span>
-                        <span aria-hidden="true">·</span>
-                        <span data-testid="find-center">{{ centerOf(item) }}</span>
-                      </span>
-                      <span class="flex flex-wrap gap-2">
                         <clg-badge
                           data-testid="find-state"
                           [tone]="item.status === 'ARRIVED' ? 'success' : 'info'"
@@ -162,6 +148,19 @@ export function openFindAppointment(
                             'scheduler.schedule.find.needsRebooking' | transloco
                           }}</clg-badge>
                         }
+                      </span>
+                      <span class="flex flex-wrap gap-x-2 font-semibold text-ink-900">
+                        <span data-testid="find-date">{{ dateOf(item) }}</span>
+                        <span class="tabular-nums" data-testid="find-time">{{ timeOf(item) }}</span>
+                      </span>
+                      <span class="flex flex-wrap gap-x-1.5 max-sm:text-xs">
+                        <span data-testid="find-doctor">{{ doctorOf(item) }}</span>
+                        <span aria-hidden="true">·</span>
+                        <span data-testid="find-center">{{ centerOf(item) }}</span>
+                        <span aria-hidden="true">·</span>
+                        <span class="text-ink-600" data-testid="find-mobile">{{
+                          'scheduler.schedule.find.mobile' | transloco: { digits: item.mobileLast3 }
+                        }}</span>
                       </span>
                     </button>
                   </li>

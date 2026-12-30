@@ -23,7 +23,8 @@ export class ClgDialogService {
       backdropClass: ['cdk-overlay-dark-backdrop'],
       panelClass: ['clg-dialog-panel'],
       maxWidth: '32rem',
-      width: '100%',
+      // A margin on both sides on a phone.
+      width: 'calc(100% - 2rem)',
       ariaModal: true,
       ...config,
     });
@@ -43,14 +44,14 @@ export class ClgDialogService {
   imports: [TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="flex flex-col gap-4 rounded-lg bg-surface p-6 shadow-xl">
+    <section class="flex flex-col gap-4 rounded-lg bg-surface p-4 shadow-xl sm:p-6">
       <header class="flex items-start gap-4">
         <h2 class="flex-1 text-xl text-forest-700" [id]="titleId">
           {{ titleKey() | transloco }}
         </h2>
         <button
           type="button"
-          class="rounded-md px-2 text-xl leading-none text-ink-600 hover:bg-ink-100 hover:text-ink-900 focus-visible:outline-2 focus-visible:outline-forest-700"
+          class="-my-2 -me-2 min-h-10 min-w-10 rounded-md px-2 text-xl dense:m-0 dense:min-h-0 dense:min-w-0 leading-none text-ink-600 hover:bg-ink-100 hover:text-ink-900 focus-visible:outline-2 focus-visible:outline-forest-700"
           data-testid="dialog-close"
           [attr.aria-label]="'common.actions.close' | transloco"
           (click)="ref?.close()"

@@ -32,7 +32,7 @@ let nextId = 0;
       <div class="flex items-center gap-2">
         <label class="text-ink-600" [for]="id">{{ 'common.pagination.size' | transloco }}</label>
         <select
-          class="rounded-md border border-ink-400 bg-surface px-2 py-1 text-sm text-ink-900 disabled:bg-ink-100 focus-visible:outline-2 focus-visible:outline-forest-700"
+          class="min-h-10 rounded-md border border-ink-400 bg-surface px-2 py-1 dense:min-h-0 text-sm text-ink-900 disabled:bg-ink-100 focus-visible:outline-2 focus-visible:outline-forest-700"
           data-testid="pagination-size"
           [id]="id"
           [disabled]="disabled()"
@@ -46,7 +46,7 @@ let nextId = 0;
       <div class="ms-auto flex items-center gap-2">
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded-md border border-ink-300 bg-surface px-3 py-1.5 font-medium text-ink-800 hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-forest-700"
+          class="inline-flex min-h-10 items-center gap-1 rounded-md dense:min-h-0 border border-ink-300 bg-surface px-3 py-1.5 font-medium text-ink-800 hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-forest-700"
           data-testid="pagination-previous"
           [disabled]="disabled() || !hasPrevious()"
           (click)="go(page() - 1)"
@@ -70,7 +70,7 @@ let nextId = 0;
         </span>
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded-md border border-ink-300 bg-surface px-3 py-1.5 font-medium text-ink-800 hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-forest-700"
+          class="inline-flex min-h-10 items-center gap-1 rounded-md dense:min-h-0 border border-ink-300 bg-surface px-3 py-1.5 font-medium text-ink-800 hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-forest-700"
           data-testid="pagination-next"
           [disabled]="disabled() || !hasNext()"
           (click)="go(page() + 1)"

@@ -1,14 +1,20 @@
 import { InjectionToken } from '@angular/core';
 import { Language } from '@clingrove/i18n';
 
-import { cairoToday } from '../data/schedule-time';
+import { cairoTime, cairoToday } from '../data/schedule-time';
 import { SchedulerCenter } from '../data/scheduler-centers';
-import { LocalDate } from '../data/scheduler.models';
+import { LocalDate, LocalTime } from '../data/scheduler.models';
 
 /** Today in Cairo, asked for on every use: the page may stay open past midnight. */
 export const TODAY = new InjectionToken<() => LocalDate>('TODAY', {
   providedIn: 'root',
   factory: () => () => cairoToday(),
+});
+
+/** The time now in Cairo, where the centers are; asked for on every use. */
+export const NOW_TIME = new InjectionToken<() => LocalTime>('NOW_TIME', {
+  providedIn: 'root',
+  factory: () => () => cairoTime(),
 });
 
 /** What became of the closed date in one center. */

@@ -30,7 +30,7 @@ let nextId = 0;
         #box
         type="time"
         dir="ltr"
-        class="min-h-11 w-full min-w-0 scroll-mt-24 scroll-mb-32 rounded-md border bg-surface px-3 py-2 text-base text-ink-900 tabular-nums transition-colors hover:border-forest-400 focus-visible:outline-2 focus-visible:outline-forest-700 max-sm:px-2 md:min-h-10 md:text-sm"
+        class="min-h-11 w-full min-w-0 scroll-mt-24 scroll-mb-32 rounded-md border bg-surface px-3 py-2 text-base text-ink-900 tabular-nums transition-colors hover:border-forest-400 focus-visible:outline-2 focus-visible:outline-forest-700 max-sm:px-1.5 md:min-h-10 md:text-sm"
         [class.border-danger-600]="error()"
         [class.border-ink-400]="!error()"
         [id]="id"
@@ -39,7 +39,12 @@ let nextId = 0;
         (input)="value.set(box.value)"
       />
       @if (hintKey(); as hint) {
-        <p class="text-xs text-ink-600 sm:col-start-2" data-testid="time-hint" [id]="id + '-hint'">
+        <!-- Beside the field where the row has room for it. -->
+        <p
+          class="text-xs text-ink-600 sm:col-start-2 lg:max-xl:col-start-3 min-[90rem]:col-start-3"
+          data-testid="time-hint"
+          [id]="id + '-hint'"
+        >
           {{ hint | transloco }}
         </p>
       }

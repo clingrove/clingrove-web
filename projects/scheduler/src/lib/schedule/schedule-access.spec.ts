@@ -177,8 +177,8 @@ describe('schedule page by role', () => {
       it(`${expected.name}, ${view}`, async () => {
         await open(expected.roles, { saved: { view } });
         expect(all(`${view}-view`).length).toBe(1);
-        const lists = ['group-by', 'specialty-list', 'doctor-list'].map((id) => all(id).length);
-        expect(lists).toEqual(expected.lists ? [1, 1, 1] : [0, 0, 0]);
+        const lists = ['group-by', 'doctor-filter'].map((id) => all(id).length);
+        expect(lists).toEqual(expected.lists ? [1, 1] : [0, 0]);
         checks[view](expected);
       });
     }
@@ -202,8 +202,8 @@ describe('schedule page by role', () => {
       await open(['DOCTOR'], { saved });
       expect(all('nothing-selected').length).toBe(0);
       expect(all('column-heading').length).toBe(0);
-      const lists = ['group-by', 'specialty-list', 'doctor-list'].map((id) => all(id).length);
-      expect(lists).toEqual([0, 0, 0]);
+      const lists = ['group-by', 'doctor-filter'].map((id) => all(id).length);
+      expect(lists).toEqual([0, 0]);
       checks[view](CASES[1]);
     });
   }
