@@ -24,7 +24,7 @@ import { specialtyColor } from './specialty-colors';
         <div class="grid grid-cols-7 bg-ink-50" role="row">
           @for (weekday of grid.weekdays; track $index) {
             <div
-              class="min-w-0 truncate p-1 text-center text-xs font-semibold text-ink-600 @3xl:p-2"
+              class="min-w-0 truncate p-1 text-start text-xs font-semibold text-ink-600 @3xl:p-2"
               role="columnheader"
               data-testid="month-weekday"
             >
@@ -57,14 +57,18 @@ import { specialtyColor } from './specialty-colors';
                     }}</span>
                     <span
                       aria-hidden="true"
-                      class="flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-sm font-semibold"
+                      class="flex h-6 items-center self-start text-sm font-semibold"
                       data-testid="day-number"
-                      [class]="day.today ? 'bg-forest-700 text-white' : 'text-ink-900'"
+                      [class]="
+                        day.today
+                          ? 'w-6 justify-center rounded-full bg-forest-700 text-white'
+                          : 'text-ink-900'
+                      "
                       >{{ day.number }}</span
                     >
                     @if (day.closed) {
                       <span
-                        class="w-full truncate font-semibold"
+                        class="-me-1 truncate font-semibold @3xl:me-0"
                         aria-hidden="true"
                         data-testid="day-closed"
                         >{{ 'scheduler.schedule.monthView.closed' | transloco }}</span
@@ -72,10 +76,14 @@ import { specialtyColor } from './specialty-colors';
                     }
                     @if (!day.closed || day.total > 0) {
                       <span
-                        class="px-1 text-sm tabular-nums @3xl:hidden"
+                        class="tabular-nums @3xl:hidden"
                         aria-hidden="true"
                         data-testid="day-total"
-                        [class]="day.total > 0 ? 'font-semibold text-ink-900' : 'text-ink-600'"
+                        [class]="
+                          day.total > 0
+                            ? 'text-sm font-semibold text-ink-900'
+                            : 'text-xs text-ink-500'
+                        "
                         >{{ day.total }}</span
                       >
                     }

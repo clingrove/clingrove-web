@@ -33,7 +33,7 @@ import { ToastService } from './toast.service';
           </div>
           <button
             type="button"
-            class="ms-2 opacity-70 hover:opacity-100"
+            class="-my-2.5 ms-2 -me-2 min-h-10 min-w-10 shrink-0 opacity-70 dense:my-0 dense:me-0 dense:min-h-0 dense:min-w-0 hover:opacity-100"
             [attr.aria-label]="'common.actions.close' | transloco"
             (click)="toasts.dismiss(toast.id)"
           >

@@ -37,27 +37,42 @@ let nextId = 0;
           {{ labelKey() | transloco }}
         </label>
       }
-      <select
-        class="rounded-md border bg-surface px-3 py-2 text-sm dense:py-1.5 text-ink-900 disabled:bg-ink-100 disabled:text-ink-600 focus-visible:outline-2 focus-visible:outline-forest-700"
-        [class.border-danger-600]="shownError()"
-        [class.border-ink-400]="!shownError()"
-        [id]="id"
-        [attr.name]="field() || null"
-        [attr.aria-invalid]="shownError() ? true : null"
-        [attr.aria-describedby]="shownError() ? id + '-error' : null"
-        [disabled]="disabled()"
-        (change)="onSelect($event)"
-        (blur)="onTouched()"
-      >
-        @if (placeholderKey()) {
-          <option value="" [selected]="value() === ''">{{ placeholderKey() | transloco }}</option>
-        }
-        @for (option of options(); track option.value) {
-          <option [value]="option.value" [selected]="option.value === value()">
-            {{ option.label ?? (option.labelKey ?? '' | transloco) }}
-          </option>
-        }
-      </select>
+      <!-- The arrow is ours, as in ClgMultiSelect: the browser draws its own in another place. -->
+      <div class="relative flex">
+        <select
+          class="min-h-10 w-full min-w-0 appearance-none truncate rounded-md border bg-surface ps-3 pe-9 py-2 text-sm leading-5 dense:min-h-0 dense:py-1.5 text-ink-900 disabled:bg-ink-100 disabled:text-ink-600 focus-visible:outline-2 focus-visible:outline-forest-700"
+          [class.border-danger-600]="shownError()"
+          [class.border-ink-400]="!shownError()"
+          [id]="id"
+          [attr.name]="field() || null"
+          [attr.aria-invalid]="shownError() ? true : null"
+          [attr.aria-describedby]="shownError() ? id + '-error' : null"
+          [disabled]="disabled()"
+          (change)="onSelect($event)"
+          (blur)="onTouched()"
+        >
+          @if (placeholderKey()) {
+            <option value="" [selected]="value() === ''">{{ placeholderKey() | transloco }}</option>
+          }
+          @for (option of options(); track option.value) {
+            <option [value]="option.value" [selected]="option.value === value()">
+              {{ option.label ?? (option.labelKey ?? '' | transloco) }}
+            </option>
+          }
+        </select>
+        <svg
+          class="pointer-events-none absolute inset-y-0 end-3 my-auto size-4 text-ink-500"
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path
+            fill-rule="evenodd"
+            d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z"
+            clip-rule="evenodd"
+          />
+        </svg>
+      </div>
       @if (shownError(); as message) {
         <p
           class="flex items-start gap-1.5 text-sm text-danger-700"

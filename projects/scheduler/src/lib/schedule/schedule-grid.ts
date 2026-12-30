@@ -11,23 +11,25 @@ import {
 import { ScheduleColumn, ScheduleHeading } from './schedule-columns';
 import { specialtyColor } from './specialty-colors';
 
-const COLUMN_REM = 14;
+/** The least: room for a name beside "Needs rebooking" on a card of one line. */
+const COLUMN_REM = 12;
 
 let nextId = 0;
 
 /**
  * The frame of the day and the week view: a table with a column per doctor that scrolls inside
- * itself, its column headers and its first column always in sight. The content is the body: one
+ * itself, its column headers and its first column always in sight. It shrinks to the height that a
+ * flex parent leaves it, so its sideways scrollbar is on the screen. The content is the body: one
  * `display: contents` element per row, with a cell for the first column and one per doctor.
  */
 @Component({
   selector: 'clg-schedule-grid',
   imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block' },
+  host: { class: 'flex min-h-0 flex-col' },
   template: `
     <div
-      class="max-h-[75vh] overflow-auto rounded-lg border border-ink-200 bg-surface shadow-sm focus-visible:outline-2 focus-visible:outline-forest-700"
+      class="overflow-auto max-md:max-h-[75vh] rounded-lg border border-ink-200 bg-surface shadow-sm focus-visible:outline-2 focus-visible:outline-forest-700"
       role="region"
       tabindex="0"
       data-testid="schedule-grid"

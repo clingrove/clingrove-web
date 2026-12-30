@@ -416,6 +416,7 @@ describe('ConfigurationPage', () => {
       await pickSlot(15);
       expect(closing()).toBeTrue();
       expect(one('unsaved').textContent).toContain('scheduler.configuration.unsaved');
+      expect(one('save').textContent?.trim()).toBe('scheduler.configuration.center.save');
       await click('save');
       expect(one('unsaved').textContent?.trim()).toBe('');
       expect(closing()).toBeFalse();

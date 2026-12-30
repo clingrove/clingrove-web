@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ClgAlert, ClgButton, ClgEmptyState, ClgPageHeader, ClgProgressBar } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -7,6 +7,8 @@ import { DayView } from './day-view';
 import { MonthView } from './month-view';
 import { RebookingStore } from './rebooking.store';
 import { ScheduleAccess } from './schedule-access';
+import { ScheduleActions } from './schedule-actions';
+import { ScheduleSkeleton } from './schedule-skeleton';
 import { ScheduleToolbar } from './schedule-toolbar';
 import { ScheduleStore } from './schedule.store';
 import { WeekView } from './week-view';
@@ -23,6 +25,8 @@ import { WeekView } from './week-view';
     DayView,
     MonthView,
     RouterLink,
+    ScheduleActions,
+    ScheduleSkeleton,
     ScheduleToolbar,
     TranslocoPipe,
     WeekView,
@@ -30,8 +34,16 @@ import { WeekView } from './week-view';
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [RebookingStore, ScheduleAccess, ScheduleStore],
   template: `
-    <section class="mx-auto flex max-w-screen-2xl flex-col gap-6">
-      <clg-page-header eyebrowKey="scheduler.eyebrow" titleKey="scheduler.schedule.title" />
+    <!-- The day and the week fit the screen: 8.25rem is the header of the shell and the page's padding. -->
+    <section
+      class="mx-auto flex max-w-screen-2xl flex-col gap-4"
+      [class]="store.view() === 'month' ? '' : 'md:max-h-[max(100dvh-8.25rem,36rem)]'"
+    >
+      <clg-page-header eyebrowKey="scheduler.eyebrow" titleKey="scheduler.schedule.title">
+        @if (store.centers()?.length && (access.findsAppointments() || access.managesAbsences())) {
+          <clg-schedule-actions clgPageHeaderActions />
+        }
+      </clg-page-header>
       @if (store.centers(); as centers) {
         @if (centers.length === 0) {
           <clg-empty-state data-testid="no-centers" titleKey="scheduler.configuration.noCenters" />
@@ -54,7 +66,11 @@ import { WeekView } from './week-view';
             </div>
           } @else {
             @if (store.loading()) {
-              <clg-progress-bar data-testid="loading" />
+              @if (store.schedule() || nothingToShow()) {
+                <clg-progress-bar data-testid="loading" />
+              } @else {
+                <clg-schedule-skeleton data-testid="loading" [view]="store.view()" />
+              }
             }
             <!-- Always there and only filled after a failure: announced once, not every 30 seconds. -->
             <p
@@ -125,4 +141,9 @@ import { WeekView } from './week-view';
 export class SchedulePage {
   protected readonly store = inject(ScheduleStore);
   protected readonly access = inject(ScheduleAccess);
+
+  /** A message takes the place of the calendar, also while another range loads. */
+  protected readonly nothingToShow = computed(
+    () => this.store.specialties() !== null && this.store.visibleDoctors().length === 0,
+  );
 }

@@ -1,11 +1,9 @@
-import { ChangeDetectionStrategy, Component, Injector, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LanguageService } from '@clingrove/i18n';
 import {
-  ClgBadge,
   ClgButton,
   ClgCheckChip,
-  ClgDialogService,
   ClgMultiSelect,
   ClgMultiSelectGroup,
   ClgSelect,
@@ -13,10 +11,6 @@ import {
 } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import { RebookingAppointment } from '../data/scheduler.models';
-import { openFindAppointment } from './find-appointment-dialog';
-import { RebookingDialog } from './rebooking-dialog';
-import { RebookingStore } from './rebooking.store';
 import { ScheduleAccess } from './schedule-access';
 import { GROUP_BY } from './schedule-preferences';
 import { SCHEDULE_VIEWS, rangeTitle } from './schedule-range';
@@ -25,56 +19,12 @@ import { ScheduleStore } from './schedule.store';
 /** What the schedule shows: center, specialties, doctors, grouping, view and dates. */
 @Component({
   selector: 'clg-schedule-toolbar',
-  imports: [
-    ClgBadge,
-    ClgButton,
-    ClgCheckChip,
-    ClgMultiSelect,
-    ClgSelect,
-    FormsModule,
-    TranslocoPipe,
-  ],
+  imports: [ClgButton, ClgCheckChip, ClgMultiSelect, ClgSelect, FormsModule, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-4' },
+  host: { class: 'flex flex-col gap-3 sm:gap-4' },
   template: `
-    @if (access.findsAppointments() || access.managesAbsences()) {
-      <div class="flex min-h-9 flex-wrap items-center justify-end gap-3">
-        @if (rebooking(); as shown) {
-          @let count = 'scheduler.schedule.rebooking.count' | transloco: { count: shown.count };
-          @if (shown.appointments?.length) {
-            <button
-              clgButton
-              type="button"
-              aria-haspopup="dialog"
-              data-testid="rebooking-list"
-              (click)="listRebooking(shown.appointments!)"
-            >
-              {{ count }}
-            </button>
-          } @else {
-            <clg-badge
-              data-testid="rebooking-count"
-              [tone]="shown.count > 0 ? 'warning' : 'neutral'"
-            >
-              {{ count }}
-            </clg-badge>
-          }
-        }
-        @if (access.findsAppointments()) {
-          <button
-            clgButton
-            type="button"
-            aria-haspopup="dialog"
-            data-testid="find-appointment"
-            (click)="find()"
-          >
-            {{ 'scheduler.schedule.find.action' | transloco }}
-          </button>
-        }
-      </div>
-    }
     @if (access.picksCenter(centers().length)) {
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <clg-select
           labelKey="scheduler.configuration.centerPicker"
           data-testid="center-picker"
@@ -155,13 +105,13 @@ import { ScheduleStore } from './schedule.store';
           <h3 class="ms-2 text-lg" aria-live="polite" data-testid="date-title">{{ title() }}</h3>
         </div>
         <div
-          class="flex flex-wrap gap-2"
+          class="isolate flex"
           role="radiogroup"
           data-testid="view"
           [attr.aria-label]="'scheduler.schedule.view.label' | transloco"
         >
           @for (view of views; track view) {
-            <label clgCheckChip>
+            <label clgCheckChip joined>
               <input
                 type="radio"
                 name="clg-schedule-view"
@@ -181,11 +131,7 @@ export class ScheduleToolbar {
   protected readonly store = inject(ScheduleStore);
   protected readonly access = inject(ScheduleAccess);
   private readonly language = inject(LanguageService);
-  private readonly dialogs = inject(ClgDialogService);
-  private readonly injector = inject(Injector);
 
-  /** With the list for whoever may see names; for an org admin the count only. */
-  protected readonly rebooking = inject(RebookingStore).rebooking;
   protected readonly views = SCHEDULE_VIEWS;
   protected readonly groupings = GROUP_BY.map((value) => ({
     value,
@@ -206,26 +152,6 @@ export class ScheduleToolbar {
   protected readonly title = computed(() =>
     rangeTitle(this.store.view(), this.store.range(), this.language.language()),
   );
-
-  protected find(): void {
-    openFindAppointment(this.dialogs, this.injector, {
-      centers: this.store.centers() ?? [],
-    }).closed.subscribe((appointment) => {
-      if (appointment) {
-        this.store.openAppointment(appointment);
-      }
-    });
-  }
-
-  protected listRebooking(appointments: readonly RebookingAppointment[]): void {
-    this.dialogs
-      .open<RebookingAppointment>(RebookingDialog, { data: appointments })
-      .closed.subscribe((appointment) => {
-        if (appointment) {
-          this.store.openAppointment(appointment);
-        }
-      });
-  }
 
   private option(item: { id: string; nameAr: string; nameEn: string }) {
     return { value: item.id, label: localName(item, this.language.language()) };

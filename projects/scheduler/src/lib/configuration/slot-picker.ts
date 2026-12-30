@@ -27,9 +27,9 @@ let nextId = 0;
         </h4>
         <p class="text-sm text-ink-600" [id]="id + '-hint'">{{ hintKey() | transloco }}</p>
       </div>
-      <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-2 sm:flex sm:flex-wrap">
         @if (defaultMinutes(); as minutes) {
-          <label clgCheckChip class="tabular-nums max-sm:col-span-3">
+          <label clgCheckChip class="whitespace-nowrap max-sm:col-span-full">
             <input
               type="radio"
               value="default"
@@ -41,7 +41,7 @@ let nextId = 0;
           </label>
         }
         @for (minutes of slotMinutes; track minutes) {
-          <label clgCheckChip class="tabular-nums">
+          <label clgCheckChip class="whitespace-nowrap">
             <input
               type="radio"
               [name]="id"

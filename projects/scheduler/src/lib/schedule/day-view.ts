@@ -10,9 +10,11 @@ import { LanguageService } from '@clingrove/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { TODAY } from '../configuration/closed-dates';
+import { toTime } from '../data/schedule-time';
 import { AbsenceMenu } from './absence-menu';
+import { ABSENT_STRIPES, AbsentBadge } from './absent-badge';
 import { buildDayGrid } from './day-grid';
-import { RebookingBadge } from './rebooking-badge';
+import { REBOOKING_EDGE, RebookingBadge } from './rebooking-badge';
 import { ScheduleAccess } from './schedule-access';
 import { ScheduleGrid } from './schedule-grid';
 import { ScheduleStore } from './schedule.store';
@@ -27,9 +29,9 @@ const REM_PER_MINUTE = 0.125;
  */
 @Component({
   selector: 'clg-day-view',
-  imports: [AbsenceMenu, RebookingBadge, ScheduleGrid, TranslocoPipe],
+  imports: [AbsenceMenu, AbsentBadge, RebookingBadge, ScheduleGrid, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block' },
+  host: { class: 'flex min-h-0 flex-col' },
   template: `
     @if (grid(); as grid) {
       @let freeText = 'scheduler.schedule.dayView.free' | transloco;
@@ -85,6 +87,7 @@ const REM_PER_MINUTE = 0.125;
                       @case ('grey') {
                         <div
                           class="h-full overflow-hidden bg-ink-100 px-2 text-xs leading-5 text-ink-700"
+                          [class]="block.reason === 'ABSENT' ? absentStripes : ''"
                           [attr.data-reason]="block.reason"
                           [style.padding-top.rem]="rem(block.labelStart - block.start)"
                         >
@@ -93,10 +96,10 @@ const REM_PER_MINUTE = 0.125;
                       }
                       @case ('free') {
                         <div
-                          class="flex h-full gap-2 overflow-hidden border-b border-ink-200 px-2 text-xs leading-4 whitespace-nowrap text-ink-600"
+                          class="flex h-full gap-2 overflow-hidden border-s-3 border-b border-s-leaf border-b-ink-200 px-2 text-xs leading-4 whitespace-nowrap text-ink-600"
                         >
-                          <span class="tabular-nums">{{ block.time }}&ngsp;</span>
-                          <span>{{ freeText }}</span>
+                          <span class="font-bold text-grove-700">{{ freeText }}&ngsp;</span>
+                          <span class="tabular-nums">{{ block.time }}</span>
                         </div>
                       }
                       @case ('busy') {
@@ -131,6 +134,8 @@ const REM_PER_MINUTE = 0.125;
                           <span class="sr-only" data-testid="card-label">{{ label }}</span>
                           <div
                             class="h-full overflow-hidden rounded-sm border border-s-4 px-1.5 text-xs leading-4"
+                            [class.pt-0.5]="minutes >= 20 && minutes < 30"
+                            [class.pt-1]="minutes >= 30"
                             aria-hidden="true"
                             data-testid="card"
                             [class.ring-2]="found"
@@ -139,18 +144,21 @@ const REM_PER_MINUTE = 0.125;
                             [class]="
                               color(column.specialtyIndex).heading +
                               ' ' +
-                              color(column.specialtyIndex).border
+                              color(column.specialtyIndex).border +
+                              (flagged && !found ? ' ' + rebookingEdge : '')
                             "
                           >
                             <!-- 16px a line: one line below 20 minutes, two below 30. -->
                             @if (minutes < 30) {
                               <div class="flex gap-1.5 whitespace-nowrap">
-                                <span class="min-w-0 flex-1 truncate font-semibold">{{
+                                <span class="min-w-0 flex-1 truncate font-bold text-ink-900">{{
                                   block.patient
                                 }}</span>
-                                <!-- No room for both: the time is on the axis and in the label. -->
-                                @if (minutes >= 20 || !flagged) {
+                                <!-- One line has no room for the end, or for any time beside the badge: the label has it. -->
+                                @if (minutes >= 20) {
                                   <span class="tabular-nums">{{ block.time }}</span>
+                                } @else if (!flagged) {
+                                  <span class="tabular-nums">{{ startTime(block.start) }}</span>
                                 }
                                 @if (minutes < 20) {
                                   @if (flagged) {
@@ -162,7 +170,9 @@ const REM_PER_MINUTE = 0.125;
                               </div>
                               @if (minutes >= 20) {
                                 <div class="flex gap-1.5 whitespace-nowrap">
-                                  <span class="min-w-0 flex-1 truncate">{{ column.doctor }}</span>
+                                  <span class="min-w-0 flex-1 truncate text-ink-600">{{
+                                    column.doctor
+                                  }}</span>
                                   @if (flagged) {
                                     <clg-rebooking-badge data-testid="rebooking-badge" />
                                   } @else {
@@ -170,17 +180,23 @@ const REM_PER_MINUTE = 0.125;
                                   }
                                 </div>
                               }
+                            } @else if (flagged) {
+                              <div class="flex gap-1.5 whitespace-nowrap">
+                                <span class="min-w-0 flex-1 truncate font-bold text-ink-900">{{
+                                  block.patient
+                                }}</span>
+                                <span class="tabular-nums">{{ block.time }}</span>
+                              </div>
+                              <div class="truncate text-ink-600">{{ column.doctor }}</div>
+                              <!-- Not over the ring of a found card. -->
+                              <clg-rebooking-badge [strip]="!found" data-testid="rebooking-badge" />
                             } @else {
-                              <div class="truncate font-semibold">{{ block.patient }}</div>
+                              <div class="truncate font-bold text-ink-900">{{ block.patient }}</div>
                               <div class="flex justify-between gap-1.5 whitespace-nowrap">
                                 <span class="tabular-nums">{{ block.time }}</span>
-                                @if (flagged) {
-                                  <clg-rebooking-badge data-testid="rebooking-badge" />
-                                } @else {
-                                  <span>{{ status }}</span>
-                                }
+                                <span>{{ status }}</span>
                               </div>
-                              <div class="truncate">{{ column.doctor }}</div>
+                              <div class="truncate text-ink-600">{{ column.doctor }}</div>
                             }
                           </div>
                         </div>
@@ -197,7 +213,7 @@ const REM_PER_MINUTE = 0.125;
       <ng-template #details let-column>
         @if (column.absence && changeable()) {
           <clg-absence-menu
-            class="absolute end-1 top-1"
+            class="absolute end-0 top-0"
             [doctorId]="column.id"
             [doctor]="column.doctor"
             [action]="column.absence"
@@ -208,7 +224,11 @@ const REM_PER_MINUTE = 0.125;
           @for (hours of column.hours; track hours) {
             <span>{{ hours }}</span>
           } @empty {
-            <span>{{ 'scheduler.schedule.dayView.grey.' + column.state | transloco }}</span>
+            @if (column.state === 'ABSENT') {
+              <clg-absent-badge />
+            } @else {
+              <span>{{ 'scheduler.schedule.dayView.grey.' + column.state | transloco }}</span>
+            }
           }
         </span>
         @if (!column.inactive) {
@@ -238,6 +258,9 @@ export class DayView {
   });
 
   protected readonly color = specialtyColor;
+  protected readonly startTime = toTime;
+  protected readonly absentStripes = ABSENT_STRIPES;
+  protected readonly rebookingEdge = REBOOKING_EDGE;
 
   constructor() {
     // Opened from the week or the month: the pressed cell is gone, so the focus goes to the day.

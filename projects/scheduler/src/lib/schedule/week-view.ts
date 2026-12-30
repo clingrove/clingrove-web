@@ -3,7 +3,8 @@ import { LanguageService } from '@clingrove/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { TODAY } from '../configuration/closed-dates';
-import { RebookingBadge } from './rebooking-badge';
+import { ABSENT_STRIPES, AbsentBadge } from './absent-badge';
+import { REBOOKING_EDGE, RebookingBadge } from './rebooking-badge';
 import { ScheduleGrid } from './schedule-grid';
 import { ScheduleStore } from './schedule.store';
 import { specialtyColor } from './specialty-colors';
@@ -12,9 +13,9 @@ import { buildWeekGrid } from './week-grid';
 /** One week, a row per day and a column per doctor. A cell opens its day in the day view. */
 @Component({
   selector: 'clg-week-view',
-  imports: [RebookingBadge, ScheduleGrid, TranslocoPipe],
+  imports: [AbsentBadge, RebookingBadge, ScheduleGrid, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block' },
+  host: { class: 'flex min-h-0 flex-col' },
   template: `
     @if (grid(); as grid) {
       <clg-schedule-grid
@@ -56,7 +57,10 @@ import { buildWeekGrid } from './week-grid';
                     class="relative flex size-full min-h-20 cursor-pointer scroll-ms-28 scroll-mt-32 flex-col gap-1 p-2 text-start text-xs text-ink-700 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700"
                     type="button"
                     data-testid="week-cell"
-                    [class]="cell.reason ? 'bg-ink-100 hover:bg-ink-200' : 'hover:bg-ink-50'"
+                    [class]="
+                      (cell.reason ? 'bg-ink-100 hover:bg-ink-200 ' : 'hover:bg-ink-50 ') +
+                      (cell.reason === 'ABSENT' ? absentStripes : '')
+                    "
                     [attr.data-id]="cell.doctorId"
                     [attr.data-reason]="cell.reason"
                     (click)="store.openDay(row.date)"
@@ -73,21 +77,27 @@ import { buildWeekGrid } from './week-grid';
                               free: cell.free,
                             }
                     }}</span>
-                    @if (reason) {
+                    @if (cell.reason === 'ABSENT') {
+                      <clg-absent-badge aria-hidden="true" data-testid="cell-reason" />
+                    } @else if (reason) {
                       <span class="font-semibold" aria-hidden="true" data-testid="cell-reason">{{
                         reason
                       }}</span>
                     }
                     @if (!reason || cell.booked > 0) {
                       <span class="flex flex-wrap gap-x-3" aria-hidden="true">
-                        <span class="font-semibold text-ink-900" data-testid="cell-booked">{{
+                        @if (cell.free !== null) {
+                          <span
+                            data-testid="cell-free"
+                            [class]="cell.free > 0 ? 'font-bold text-grove-700' : 'text-ink-600'"
+                            >{{
+                              'scheduler.schedule.weekView.free' | transloco: { count: cell.free }
+                            }}</span
+                          >
+                        }
+                        <span data-testid="cell-booked">{{
                           'scheduler.schedule.weekView.booked' | transloco: { count: cell.booked }
                         }}</span>
-                        @if (cell.free !== null) {
-                          <span data-testid="cell-free">{{
-                            'scheduler.schedule.weekView.free' | transloco: { count: cell.free }
-                          }}</span>
-                        }
                       </span>
                     }
                     @for (item of cell.appointments; track item.id) {
@@ -97,13 +107,14 @@ import { buildWeekGrid } from './week-grid';
                         [class]="
                           color(column.specialtyIndex).heading +
                           ' ' +
-                          color(column.specialtyIndex).border
+                          color(column.specialtyIndex).border +
+                          (item.needsRebooking ? ' ' + rebookingEdge : '')
                         "
                       >
                         <span class="truncate font-semibold">{{ item.patient }}&ngsp;</span>
                         <span class="tabular-nums">{{ item.time }}</span>
                         @if (item.needsRebooking) {
-                          <clg-rebooking-badge data-testid="cell-rebooking" />
+                          <clg-rebooking-badge strip data-testid="cell-rebooking" />
                         }
                       </span>
                     }
@@ -142,4 +153,6 @@ export class WeekView {
   });
 
   protected readonly color = specialtyColor;
+  protected readonly absentStripes = ABSENT_STRIPES;
+  protected readonly rebookingEdge = REBOOKING_EDGE;
 }

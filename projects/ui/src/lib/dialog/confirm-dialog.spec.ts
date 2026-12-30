@@ -21,10 +21,16 @@ describe('ClgConfirmService', () => {
 
   afterEach(() => TestBed.inject(ClgDialogService).closeAll());
 
-  function ask() {
+  function ask(emphasis?: string) {
     const answers: boolean[] = [];
     TestBed.inject(ClgConfirmService)
-      .ask({ titleKey: 'title', messageKey: 'ask', confirmKey: 'yes', params: { name: 'أ' } })
+      .ask({
+        titleKey: 'title',
+        messageKey: 'ask',
+        confirmKey: 'yes',
+        params: { name: 'أ' },
+        emphasis,
+      })
       .subscribe((ok) => answers.push(ok));
     TestBed.tick();
     return answers;
@@ -43,6 +49,15 @@ describe('ClgConfirmService', () => {
     ).toContain('إيقاف أ؟');
     button('confirm-ok').click();
     expect(answers).toEqual([true]);
+  });
+
+  it('shows the emphasized value in bold, in the same message', () => {
+    ask('أ');
+    const message = document.querySelector(
+      '.cdk-overlay-container [data-testid="confirm-message"]',
+    )!;
+    expect(message.textContent).toContain('إيقاف أ؟');
+    expect(message.querySelector('strong')?.textContent).toBe('أ');
   });
 
   it('is one alertdialog, named by its title', () => {

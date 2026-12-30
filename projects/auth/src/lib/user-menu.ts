@@ -14,7 +14,7 @@ const BELOW_END: ConnectedPosition[] = [
 ];
 
 const ITEM =
-  'flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-start text-sm text-ink-800 ' +
+  'flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-start text-sm text-ink-800 dense:min-h-0 ' +
   'outline-none hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 ' +
   'focus-visible:-outline-offset-2 focus-visible:outline-forest-700';
 

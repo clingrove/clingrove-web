@@ -29,7 +29,8 @@ export function saveProblemOf(error: unknown, writeErrors: WriteErrors): SavePro
   // On the host: it stays in view on a long form only as a direct child of the card's content.
   host: {
     class:
-      'sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-col gap-3 rounded-b-lg border-t border-ink-200 bg-surface px-4 py-3 md:-mx-6 md:-mb-6 md:px-6',
+      'sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-col gap-3 rounded-b-lg border-t px-4 py-3 transition-colors md:-mx-6 md:-mb-6 md:px-6',
+    '[class]': "dirty() ? 'border-gold-500 bg-gold-50' : 'border-ink-200 bg-surface'",
   },
   template: `
     @if (problem(); as refused) {
@@ -57,10 +58,14 @@ export function saveProblemOf(error: unknown, writeErrors: WriteErrors): SavePro
       }
     }
     <div class="flex items-center justify-end gap-4">
-      <p class="me-auto text-sm text-ink-700" role="status" data-testid="unsaved">
+      <p
+        class="me-auto min-w-0 text-sm font-semibold text-gold-900"
+        role="status"
+        data-testid="unsaved"
+      >
         @if (dirty()) {
           <span class="flex items-center gap-2">
-            <span class="size-2 shrink-0 rounded-full bg-gold-500" aria-hidden="true"></span>
+            <span class="size-2.5 shrink-0 rounded-full bg-gold-500" aria-hidden="true"></span>
             {{ 'scheduler.configuration.unsaved' | transloco }}
           </span>
         }
@@ -68,18 +73,20 @@ export function saveProblemOf(error: unknown, writeErrors: WriteErrors): SavePro
       <button
         clgButton
         type="button"
-        variant="primary"
-        class="min-h-11 min-w-28 md:min-h-0"
+        class="min-h-11 min-w-28 shrink-0 md:min-h-10"
         data-testid="save"
+        [variant]="dirty() ? 'primary' : 'secondary'"
         [attr.aria-disabled]="saving() ? true : null"
         (click)="save.emit()"
       >
-        {{ 'common.actions.save' | transloco }}
+        {{ saveKey() | transloco }}
       </button>
     </div>
   `,
 })
 export class SaveBar {
+  /** The button says what it saves: a page has more than one. */
+  readonly saveKey = input.required<string>();
   readonly problem = input.required<SaveProblem | null>();
   readonly dirty = input.required<boolean>();
   readonly saving = input.required<boolean>();

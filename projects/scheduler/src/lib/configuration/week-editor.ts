@@ -49,14 +49,14 @@ let nextId = 0;
         </p>
       </div>
       <div
-        class="flex flex-col divide-y divide-ink-200 overflow-hidden rounded-lg border border-ink-200"
+        class="flex flex-col divide-y divide-ink-200 overflow-hidden rounded-lg border border-ink-200 xl:grid xl:grid-cols-[10.5rem_auto_1fr] xl:gap-x-4"
       >
         @for (day of days(); track $index; let d = $index) {
           @let dayError = shown?.days?.[d];
           @let closed = isClosed(d);
           @let open = day.open && !closed;
           <div
-            class="grid gap-x-6 gap-y-3 px-4 py-3 transition-colors xl:grid-cols-[10rem_1fr_auto]"
+            class="grid gap-x-4 gap-y-1 px-4 py-2 transition-colors xl:col-span-full xl:grid-cols-subgrid"
             [class.bg-ink-50]="!open"
             [class.max-xl:grid-cols-[1fr_auto]]="!open"
             role="group"
@@ -95,12 +95,13 @@ let nextId = 0;
                 {{ 'scheduler.configuration.doctor.centerClosed' | transloco }}
               </p>
             } @else if (day.open) {
-              <div class="flex min-w-0 flex-col gap-3">
+              <div class="flex min-w-0 flex-col gap-2">
                 @for (period of day.periods; track period.id; let p = $index) {
                   @let fromError = shown?.periods?.[period.id]?.from;
                   @let toError = shown?.periods?.[period.id]?.to;
+                  <!-- On a phone Remove is on the line of the labels: beside the fields, AM/PM would be cut off. -->
                   <div
-                    class="grid grid-cols-[1fr_1fr_auto] items-start gap-2 sm:flex sm:gap-4"
+                    class="relative grid grid-cols-[repeat(auto-fit,minmax(7.75rem,1fr))] items-start gap-2 max-sm:pt-5 max-sm:first:-mt-1 sm:flex sm:gap-3"
                     role="group"
                     data-testid="period"
                     [attr.data-period]="period.id"
@@ -128,7 +129,7 @@ let nextId = 0;
                     />
                     <button
                       type="button"
-                      class="mt-6 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-500 transition-colors hover:bg-danger-50 hover:text-danger-700 focus-visible:outline-2 focus-visible:outline-danger-700 sm:mt-0 sm:size-10"
+                      class="absolute end-0 top-0 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-500 transition-colors hover:bg-danger-50 hover:text-danger-700 focus-visible:outline-2 focus-visible:outline-danger-700 sm:static sm:ms-auto sm:size-10"
                       data-testid="remove-period"
                       [attr.aria-label]="
                         'scheduler.configuration.center.removePeriod'
@@ -168,13 +169,12 @@ let nextId = 0;
                   </p>
                 }
               </div>
-              <div
-                class="-ms-4 flex flex-wrap items-start gap-x-1 self-start xl:ms-0 xl:flex-col min-[85rem]:flex-row"
-              >
+              <div class="-ms-2 flex flex-wrap items-start self-start xl:ms-0">
                 <button
                   clgButton
                   type="button"
                   variant="ghost"
+                  class="px-2!"
                   data-testid="add-period"
                   [attr.aria-describedby]="dayId(d)"
                   (click)="addPeriod(d)"
@@ -198,6 +198,7 @@ let nextId = 0;
                     clgButton
                     type="button"
                     variant="ghost"
+                    class="px-2!"
                     data-testid="copy-day"
                     [attr.aria-describedby]="dayId(d)"
                     (click)="copyToOtherDays(d)"

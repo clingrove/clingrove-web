@@ -1,24 +1,27 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+
+import { WarningIcon } from './warning-icon';
+
+/** Edge of an appointment that needs rebooking; its start edge keeps the specialty's color. */
+export const REBOOKING_EDGE = 'border-y-gold-700 border-e-gold-700 ring-1 ring-gold-700';
 
 /** "Needs rebooking" on an appointment: an icon and the text, so it does not depend on color. */
 @Component({
   selector: 'clg-rebooking-badge',
-  imports: [TranslocoPipe],
+  imports: [TranslocoPipe, WarningIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class:
-      'inline-flex w-fit shrink-0 items-center gap-1 rounded-sm bg-gold-50 px-1 text-xs leading-4 font-semibold whitespace-nowrap text-gold-900',
+      'shrink-0 items-center gap-1 bg-gold-400 text-xs leading-4 font-semibold whitespace-nowrap text-forest-900',
+    '[class]': "strip() ? 'flex -mx-1.5 px-1.5' : 'inline-flex w-fit rounded-sm px-1'",
   },
   template: `
-    <svg class="size-3 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-      <path
-        fill-rule="evenodd"
-        d="M8.5 2.6a1.75 1.75 0 0 1 3 0l6.8 11.8a1.75 1.75 0 0 1-1.5 2.6H3.2a1.75 1.75 0 0 1-1.5-2.6L8.5 2.6ZM10 6.5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 6.5Zm0 8a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
-        clip-rule="evenodd"
-      />
-    </svg>
+    <clg-warning-icon class="size-3" />
     <span>{{ 'scheduler.schedule.rebooking.badge' | transloco }}</span>
   `,
 })
-export class RebookingBadge {}
+export class RebookingBadge {
+  /** A line of its own over the full width of the card, instead of a badge beside other text. */
+  readonly strip = input(false, { transform: booleanAttribute });
+}

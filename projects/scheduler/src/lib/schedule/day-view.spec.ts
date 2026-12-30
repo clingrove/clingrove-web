@@ -217,7 +217,7 @@ describe('DayView', () => {
 
   it('free slots and appointments are text, not controls', async () => {
     await open();
-    expect(textsOf('free', column('adel'))[0]).toBe('09:00–09:45 free en');
+    expect(textsOf('free', column('adel'))[0]).toBe('free en 09:00–09:45');
     for (const item of all('day-column')) {
       expect(item.querySelectorAll('button, a, input').length).toBe(0);
     }
@@ -280,7 +280,7 @@ describe('DayView', () => {
     );
     expect(all('day-column').length).toBe(15);
     const table = root.querySelector<HTMLElement>('[role="table"]')!;
-    expect(table.style.minWidth).toBe('214rem');
+    expect(table.style.minWidth).toBe('184rem');
     expect(table.style.gridTemplateColumns).toContain('repeat(15');
   });
 

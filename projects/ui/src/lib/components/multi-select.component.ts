@@ -64,7 +64,7 @@ let nextId = 0;
         cdkOverlayOrigin
         #origin="cdkOverlayOrigin"
         type="button"
-        class="flex w-full items-center justify-between gap-2 rounded-md border border-ink-400 bg-surface px-3 py-2 text-start text-sm text-ink-900 focus-visible:outline-2 focus-visible:outline-forest-700 disabled:bg-ink-100 disabled:text-ink-600 dense:py-1.5"
+        class="flex min-h-10 w-full items-center justify-between gap-2 rounded-md border border-ink-400 bg-surface px-3 py-2 text-start text-sm text-ink-900 focus-visible:outline-2 focus-visible:outline-forest-700 disabled:bg-ink-100 disabled:text-ink-600 dense:min-h-0 dense:py-1.5"
         data-testid="multi-select-button"
         aria-haspopup="dialog"
         [id]="id"
@@ -120,7 +120,7 @@ let nextId = 0;
           [attr.aria-labelledby]="id + '-label'"
         >
           <label
-            class="flex cursor-pointer items-center gap-2 rounded-t-lg border-b border-ink-200 px-3 py-2 text-sm font-semibold text-ink-900 hover:bg-forest-50 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-forest-700"
+            class="flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-t-lg dense:min-h-0 border-b border-ink-200 px-3 py-2 text-sm font-semibold text-ink-900 hover:bg-forest-50 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-forest-700"
           >
             <input
               type="checkbox"
@@ -161,7 +161,7 @@ let nextId = 0;
                 @for (option of group.options; track option.value) {
                   <div
                     #item="cdkOption"
-                    class="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm text-ink-800 outline-none hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700"
+                    class="flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-3 py-2 dense:min-h-0 text-sm text-ink-800 outline-none hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700"
                     data-testid="multi-select-option"
                     [cdkOption]="option.value"
                     [cdkOptionTypeaheadLabel]="option.label"

@@ -241,6 +241,7 @@ describe('SchedulePage', () => {
     select.dispatchEvent(new Event('change'));
     harness.fixture.detectChanges();
     expect(all('loading').length).toBe(1);
+    expect(one('loading').tagName).toBe('CLG-SCHEDULE-SKELETON');
     await settle();
     expect(all('loading').length).toBe(0);
   });

@@ -162,7 +162,7 @@
 }
 
 /*
- * Dense fields: `dense:` utilities apply inside an element with class clg-dense. Fields are 38px
+ * Dense fields: `dense:` utilities apply inside an element with class clg-dense. Fields are 40px
  * by default, sized for the clinic desk tablet; the platform (desktop, mouse only) sets clg-dense
  * on <body> for 34px fields.
  */

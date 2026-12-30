@@ -180,6 +180,7 @@
       "copied": "Hours copied to the other open days",
       "center": {
         "title": "Center settings",
+        "save": "Save center settings",
         "slot": "Default slot length",
         "closed": "Closed",
         "period": "{{day}}, period {{n}}",
@@ -267,6 +268,7 @@
       },
       "doctor": {
         "title": "Doctor working hours",
+        "save": "Save doctor hours",
         "picker": "Doctor",
         "choose": "Choose a doctor to see their slot length and hours.",
         "noDoctors": "No active doctors at this center",

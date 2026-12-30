@@ -108,14 +108,14 @@ export function searchCriteria(text: string): DoctorSearchRequest | null {
               id="doctor-search"
               type="search"
               autocomplete="off"
-              class="rounded-md border border-ink-300 bg-surface py-2 ps-9 pe-3 text-sm text-ink-900 placeholder:text-ink-500 focus-visible:outline-2 focus-visible:outline-forest-700"
+              class="min-h-10 rounded-md border border-ink-300 bg-surface py-2 ps-9 pe-3 text-sm text-ink-900 placeholder:text-ink-500 focus-visible:outline-2 focus-visible:outline-forest-700"
               data-testid="search-input"
               [placeholder]="'admin.doctors.search.placeholder' | transloco"
               [value]="searchText()"
               (input)="searchText.set($any($event.target).value)"
             />
             <svg
-              class="pointer-events-none absolute start-3 bottom-2.5 size-4 text-ink-500"
+              class="pointer-events-none absolute start-3 bottom-3 size-4 text-ink-500"
               viewBox="0 0 20 20"
               fill="currentColor"
               aria-hidden="true"
