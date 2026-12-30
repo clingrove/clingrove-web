@@ -9,6 +9,7 @@ const MARKERS = [
   'fake-center-empty',
   'Omar Khaled',
   'Sara Nabil',
+  'Hana Adel',
   '01900000',
   'Fake scheduler error',
   'fakeScheduler',

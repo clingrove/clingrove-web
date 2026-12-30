@@ -1,8 +1,12 @@
 import {
-  AppointmentStatus,
+  AppointmentDetailsStatus,
+  AppointmentType,
+  CancelReason,
   CenterConfig,
   DoctorHours,
   LocalDate,
+  LookupPatient,
+  PatientStatus,
   Period,
   ScheduleDoctor,
   ScheduleSpecialty,
@@ -29,10 +33,22 @@ export interface FakeAppointment {
   date: LocalDate;
   start: string;
   end: string;
-  patientNameAr: string;
-  patientNameEn: string;
+  slots: number;
+  typeId: string;
+  /** Of FakePatients, which holds the names and the mobile. */
+  patientId: string;
+  status: AppointmentDetailsStatus;
+  walkIn: boolean;
+  cancelReason?: CancelReason;
+  version: number;
+}
+
+export interface FakePatient {
+  id: string;
+  nameAr: string;
+  nameEn: string;
   mobile: string;
-  status: AppointmentStatus;
+  status: PatientStatus;
 }
 
 /** One day a doctor is away from the center. */
@@ -64,6 +80,21 @@ export const FAKE_DOCTORS: readonly ScheduleDoctor[] = [
   doctor('tamer', 'تامر زكي', 'Tamer Zaki', 'dermatology', false),
 ];
 
+/** New visit 1 slot, Follow-up 1, Procedure 2, and one type that is no longer offered. */
+export const FAKE_APPOINTMENT_TYPES: readonly AppointmentType[] = [
+  { id: 'new-visit', nameAr: 'كشف جديد', nameEn: 'New visit', slots: 1, active: true, version: 1 },
+  { id: 'follow-up', nameAr: 'متابعة', nameEn: 'Follow-up', slots: 1, active: true, version: 1 },
+  { id: 'procedure', nameAr: 'إجراء', nameEn: 'Procedure', slots: 2, active: true, version: 1 },
+  {
+    id: 'home-visit',
+    nameAr: 'زيارة منزلية',
+    nameEn: 'Home visit',
+    slots: 1,
+    active: false,
+    version: 1,
+  },
+];
+
 const PATIENTS: readonly (readonly [ar: string, en: string])[] = [
   ['عمر خالد', 'Omar Khaled'],
   ['نور شريف', 'Nour Sherif'],
@@ -73,6 +104,63 @@ const PATIENTS: readonly (readonly [ar: string, en: string])[] = [
   ['مالك حاتم', 'Malek Hatem'],
   ['جنى وائل', 'Jana Wael'],
 ];
+
+/** How many patients have an example appointment: `p1` has `a1`, and so on. */
+const BOOKED_PATIENTS = 14;
+const STATUS: Readonly<Record<string, PatientStatus>> = { p2: 'PROVISIONAL', p3: 'INACTIVE' };
+
+/** A registered, a provisional and an inactive patient without any appointment. */
+export const FAKE_FREE_PATIENT = 'p15';
+export const FAKE_PROVISIONAL_PATIENT = 'p16';
+export const FAKE_INACTIVE_PATIENT = 'p17';
+
+function fakePatients(): FakePatient[] {
+  const patient = (number: number, status: PatientStatus): FakePatient => {
+    const [nameAr, nameEn] = PATIENTS[(number - 1) % PATIENTS.length];
+    return { id: `p${number}`, nameAr, nameEn, mobile: `01900000${100 + number}`, status };
+  };
+  return [
+    ...Array.from({ length: BOOKED_PATIENTS }, (_, i) =>
+      patient(i + 1, STATUS[`p${i + 1}`] ?? 'REGISTERED'),
+    ),
+    { ...patient(15, 'REGISTERED'), nameAr: 'هنا عادل', nameEn: 'Hana Adel' },
+    { ...patient(16, 'PROVISIONAL'), nameAr: 'سليم رامي', nameEn: 'Selim Ramy' },
+    { ...patient(17, 'INACTIVE'), nameAr: 'دينا مجدي', nameEn: 'Dina Magdy' },
+  ];
+}
+
+/**
+ * The patients of the organization, in memory. Give one instance to FakeSchedulerApi and to
+ * FakePatientLookup, so a patient found or added by the lookup can be booked.
+ */
+export class FakePatients {
+  private readonly list = fakePatients();
+
+  all(): readonly FakePatient[] {
+    return this.list;
+  }
+
+  find(id: string): FakePatient | undefined {
+    return this.list.find((patient) => patient.id === id);
+  }
+
+  add(patient: Omit<FakePatient, 'id'>): FakePatient {
+    const added = { ...patient, id: `p${this.list.length + 1}` };
+    this.list.push(added);
+    return added;
+  }
+}
+
+/** What a lookup or an appointment shows of a patient: never the full mobile. */
+export function toLookupPatient({
+  id,
+  nameAr,
+  nameEn,
+  mobile,
+  status,
+}: FakePatient): LookupPatient {
+  return { id, nameAr, nameEn, status, mobileLast3: mobile.slice(-3) };
+}
 
 /** Sunday to Thursday, Saturday and Friday set apart. */
 function week(saturday: Period[], sundayToThursday: Period[], friday: Period[] = []): WeekPeriods {
@@ -137,20 +225,21 @@ function appointments(today: LocalDate): FakeAppointment[] {
     doctorId: string,
     date: LocalDate,
     slot: Period,
-    status: AppointmentStatus = 'BOOKED',
+    status: 'BOOKED' | 'ARRIVED' = 'BOOKED',
   ) => {
     const number = list.length + 1;
-    const [patientNameAr, patientNameEn] = PATIENTS[list.length % PATIENTS.length];
     list.push({
       id: `a${number}`,
       doctorId,
       date,
       start: slot.from,
       end: slot.to,
-      patientNameAr,
-      patientNameEn,
-      mobile: `01900000${String(100 + number)}`,
+      slots: 1,
+      typeId: status === 'ARRIVED' ? 'follow-up' : 'new-visit',
+      patientId: `p${number}`,
       status,
+      walkIn: false,
+      version: 1,
     });
   };
 
@@ -174,6 +263,9 @@ function appointments(today: LocalDate): FakeAppointment[] {
   book('hany', workday(HANY_DAYS, today, 1), { from: '11:00', to: '11:30' });
   // Booked before the doctor left the center: needs rebooking too.
   book('tamer', workday(TAMER_DAYS, today, 1), { from: '18:00', to: '18:30' });
+  if (list.length !== BOOKED_PATIENTS) {
+    throw new Error('BOOKED_PATIENTS must be the number of example appointments');
+  }
   return list;
 }
 
