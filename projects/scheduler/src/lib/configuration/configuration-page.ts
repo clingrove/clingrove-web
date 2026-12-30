@@ -25,15 +25,20 @@ import { Observable } from 'rxjs';
 
 import { SCHEDULER_CENTERS, SchedulerCenter } from '../data/scheduler-centers';
 import { CenterConfig } from '../data/scheduler.models';
+import { AppointmentTypesCard } from './appointment-types-card';
 import { CenterSettingsCard } from './center-settings-card';
 import { ClosedDatesCard } from './closed-dates-card';
 import { confirmLeave } from './confirm-leave';
 import { DoctorHoursCard } from './doctor-hours-card';
 
-/** Scheduling configuration: choose a center, then edit its settings, closed dates and doctors' hours. */
+/**
+ * Scheduling configuration: choose a center, then edit its settings, closed dates and doctors'
+ * hours. Below them, outside the picker's scope, what the whole organization shares.
+ */
 @Component({
   selector: 'clg-scheduler-configuration-page',
   imports: [
+    AppointmentTypesCard,
     CenterSettingsCard,
     ClgAlert,
     ClgButton,
@@ -94,6 +99,22 @@ import { DoctorHoursCard } from './doctor-hours-card';
       } @else {
         <clg-progress-bar />
       }
+      <!-- Not under the center picker: these are the same in every center. -->
+      <section
+        class="flex flex-col gap-4 border-t border-ink-200 pt-6"
+        aria-labelledby="clg-organization-settings"
+        data-testid="organization-settings"
+      >
+        <div class="flex flex-col gap-1">
+          <h2 class="text-lg" id="clg-organization-settings">
+            {{ 'scheduler.configuration.organization.title' | transloco }}
+          </h2>
+          <p class="text-sm text-ink-600">
+            {{ 'scheduler.configuration.organization.hint' | transloco }}
+          </p>
+        </div>
+        <clg-appointment-types-card />
+      </section>
     </section>
   `,
 })

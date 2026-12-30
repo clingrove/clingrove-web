@@ -20,8 +20,8 @@ Scheduling pages, exported as `SCHEDULER_ROUTES` (`schedule`, `configuration`) f
   helpers in `schedule-time.ts`, not a browser-local `Date`. Weeks start on Saturday.
 - Texts are under `scheduler.*` in the app's `assets/i18n/{ar,en}.json`.
 
-Appointments (draft contract, no page uses them yet): `SchedulerApi` has the appointment types
-(`appointment-types`) and booking, reading, editing, check-in, cancelling and moving (`appointments`,
+Appointments (draft contract; only the appointment types have a page, on Configuration, for the
+whole organization): `SchedulerApi` has the appointment types (`appointment-types`) and booking, reading, editing, check-in, cancelling and moving (`appointments`,
 `appointments/list`). There is no delete: an appointment is cancelled.
 
 - A length is a number of slots, 1 to 4 (`MAX_APPOINTMENT_SLOTS`), never minutes; one patient per

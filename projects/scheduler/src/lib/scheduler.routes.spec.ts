@@ -41,7 +41,8 @@ describe('SCHEDULER_ROUTES', () => {
         { provide: SCHEDULER_CENTERS, useValue: of([]) },
         { provide: SCHEDULER_USER_ID, useValue: () => null },
         { provide: SCHEDULER_USER_ROLES, useValue: () => ['RECEPTIONIST'] },
-        { provide: SchedulerApi, useValue: {} },
+        // The configuration page reads the appointment types as soon as it opens.
+        { provide: SchedulerApi, useValue: { appointmentTypes: () => of([]) } },
       ],
     });
     harness = await RouterTestingHarness.create();
