@@ -91,6 +91,61 @@
         "action": "Add appointment",
         "notYet": "Adding appointments is not available yet."
       },
+      "book": {
+        "slot": "Book: {{doctor}}, {{date}}, {{time}}",
+        "title": "Book an appointment",
+        "doctor": "Doctor",
+        "specialty": "Specialty",
+        "center": "Center",
+        "date": "Date",
+        "start": "Starts at",
+        "end": "Ends at",
+        "save": "Book",
+        "booked": "Appointment booked.",
+        "chooseTime": "That time was just taken. Choose another free time for {{patient}}: the patient and the type are kept.",
+        "forget": "Cancel this booking",
+        "patient": {
+          "label": "Patient",
+          "search": "Mobile or patient name",
+          "hint": "Enter at least 3 digits or letters.",
+          "count": "Patients found: {{count}}",
+          "empty": {
+            "title": "No patient found",
+            "message": "Check the mobile or the spelling of the name, or add a new provisional patient."
+          },
+          "status": {
+            "PROVISIONAL": "Provisional",
+            "INACTIVE": "Inactive"
+          },
+          "inactive": "Inactive patients cannot be booked.",
+          "required": "Choose a patient.",
+          "change": "Change patient",
+          "newProvisional": "New provisional",
+          "newIntro": "A provisional patient needs a name, Arabic or English, and a mobile. The patient is added when you book.",
+          "nameAr": "Arabic name",
+          "nameEn": "English name",
+          "mobile": "Mobile",
+          "nameRequired": "Enter the Arabic or the English name.",
+          "rejected": "Some fields are not valid. Correct them and book again.",
+          "backToSearch": "Back to search"
+        },
+        "type": {
+          "label": "Appointment type",
+          "required": "Choose an appointment type.",
+          "failed": "The appointment types could not be loaded.",
+          "none": "There are no appointment types yet. Ask an administrator to add them.",
+          "short": "This type usually takes {{slots}} slots; only {{free}} fit at this time."
+        },
+        "length": {
+          "label": "Length in slots",
+          "minutes": "({{minutes}} min)",
+          "limit": {
+            "BREAK": "Not longer: the doctor’s break comes next.",
+            "BOOKED": "Not longer: the next time is booked.",
+            "END_OF_HOURS": "Not longer: the doctor’s working hours end."
+          }
+        }
+      },
       "find": {
         "action": "Find appointment",
         "title": "Find a patient's appointment",

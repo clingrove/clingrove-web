@@ -12,6 +12,7 @@ import { SchedulerApi } from '../data/scheduler-api';
 import { SCHEDULER_CENTERS, SchedulerCenter } from '../data/scheduler-centers';
 import { SCHEDULER_USER_ID, SCHEDULER_USER_ROLES } from '../data/scheduler-user';
 import { SCHEDULER_ROUTES } from '../scheduler.routes';
+import { ScheduleAccess } from './schedule-access';
 import { preferencesKey } from './schedule-preferences';
 import { ScheduleView } from './schedule-range';
 
@@ -207,4 +208,40 @@ describe('schedule page by role', () => {
       checks[view](CASES[1]);
     });
   }
+});
+
+describe('ScheduleAccess.booksSlot', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  function access(roles: string[]): ScheduleAccess {
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        ScheduleAccess,
+        { provide: SCHEDULER_USER_ROLES, useValue: () => roles },
+        { provide: TODAY, useValue: () => DATE },
+      ],
+    });
+    return TestBed.inject(ScheduleAccess);
+  }
+
+  it('a receptionist books today until the slot ends, and any later day', () => {
+    const desk = access(['RECEPTIONIST']);
+    // 10:00 to 10:30, at 10:05, 10:29 and 10:30.
+    expect(desk.booksSlot(DATE, 630, 605)).toBeTrue();
+    expect(desk.booksSlot(DATE, 630, 629)).toBeTrue();
+    expect(desk.booksSlot(DATE, 630, 630)).toBeFalse();
+    expect(desk.booksSlot('2026-03-02', 630, 1000)).toBeTrue();
+    expect(desk.booksSlot('2026-02-28', 630, 0)).toBeFalse();
+  });
+
+  for (const roles of [['DOCTOR'], ['ORG_ADMIN'], ['ORG_ADMIN', 'DOCTOR'], []]) {
+    it(`[${roles}] books nothing`, () => {
+      expect(access(roles).booksSlot('2026-03-02', 630, 0)).toBeFalse();
+    });
+  }
+
+  it('a receptionist with another role still books', () => {
+    expect(access(['ORG_ADMIN', 'RECEPTIONIST']).booksSlot(DATE, 630, 0)).toBeTrue();
+  });
 });

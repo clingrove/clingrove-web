@@ -12,10 +12,11 @@ import {
 import { LanguageService } from '@clingrove/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import { NOW_TIME, TODAY } from '../configuration/closed-dates';
+import { NOW_TIME, TODAY, dateLabel } from '../configuration/closed-dates';
 import { toMinutes, toTime } from '../data/schedule-time';
 import { AbsenceMenu } from './absence-menu';
 import { AbsentBadge, greyLook } from './absent-badge';
+import { Booking } from './booking';
 import { buildDayGrid } from './day-grid';
 import { REBOOKING_CARD, RebookingBadge } from './rebooking-badge';
 import { ScheduleAccess } from './schedule-access';
@@ -28,8 +29,9 @@ import { StatusPill } from './status-pill';
 const REM_PER_MINUTE = 0.125;
 
 /**
- * One day, a column per doctor on a shared time axis. Only absences are changed here. A table for screen readers: one
- * row whose cells hold a list of the doctor's day, named by the column headers.
+ * One day, a column per doctor on a shared time axis. Absences are changed here, and for the desk a
+ * free slot is a button that books it. A table for screen readers: one row whose cells hold a list
+ * of the doctor's day, named by the column headers.
  */
 @Component({
   selector: 'clg-day-view',
@@ -140,17 +142,41 @@ const REM_PER_MINUTE = 0.125;
                       }
                       @case ('free') {
                         <!-- An open place is empty: its words show under the pointer. -->
-                        <div
-                          class="group/free flex h-full gap-1.5 overflow-hidden border-b px-2 text-xs leading-4 whitespace-nowrap text-ink-700 transition-colors hover:bg-ink-50 motion-reduce:transition-none"
-                          [class]="block.end % 60 === 0 ? 'border-ink-200' : 'border-ink-100'"
-                        >
-                          <span class="font-semibold opacity-0 group-hover/free:opacity-100"
+                        @if (access.booksSlot(store.date(), block.end, now())) {
+                          <!-- For the desk it books the slot; a slot that is over stays plain. -->
+                          <button
+                            type="button"
+                            class="group/free flex size-full cursor-pointer gap-1.5 overflow-hidden border-b px-2 text-start text-xs leading-4 whitespace-nowrap text-ink-700 transition-colors hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 motion-reduce:transition-none"
+                            aria-haspopup="dialog"
+                            data-testid="book-slot"
+                            [class]="block.end % 60 === 0 ? 'border-ink-200' : 'border-ink-100'"
+                            [attr.aria-label]="
+                              'scheduler.schedule.book.slot'
+                                | transloco
+                                  : { doctor: column.doctor, date: dateText(), time: block.time }
+                            "
+                            (click)="booking.bookSlot(column.id, startTime(block.start))"
+                          >
+                            <ng-container [ngTemplateOutlet]="freeWords" />
+                          </button>
+                        } @else {
+                          <div
+                            class="group/free flex h-full gap-1.5 overflow-hidden border-b px-2 text-xs leading-4 whitespace-nowrap text-ink-700 transition-colors hover:bg-ink-50 motion-reduce:transition-none"
+                            [class]="block.end % 60 === 0 ? 'border-ink-200' : 'border-ink-100'"
+                          >
+                            <ng-container [ngTemplateOutlet]="freeWords" />
+                          </div>
+                        }
+                        <ng-template #freeWords>
+                          <span
+                            class="font-semibold opacity-0 group-hover/free:opacity-100 group-focus-visible/free:opacity-100"
                             >{{ freeText }}&ngsp;</span
                           >
-                          <span class="tabular-nums opacity-0 group-hover/free:opacity-100">{{
-                            block.time
-                          }}</span>
-                        </div>
+                          <span
+                            class="tabular-nums opacity-0 group-hover/free:opacity-100 group-focus-visible/free:opacity-100"
+                            >{{ block.time }}</span
+                          >
+                        </ng-template>
                       }
                       @case ('busy') {
                         <div class="h-full px-1.5 py-0.5">
@@ -290,11 +316,12 @@ export class DayView {
   private readonly language = inject(LanguageService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  private readonly access = inject(ScheduleAccess);
+  protected readonly access = inject(ScheduleAccess);
+  protected readonly booking = inject(Booking);
   private readonly today = inject(TODAY);
   private readonly nowTime = inject(NOW_TIME);
   /** Minutes of the day now, read again every minute. */
-  private readonly now = signal(toMinutes(this.nowTime()));
+  protected readonly now = signal(toMinutes(this.nowTime()));
   /** The view has gone to the current time once; a refresh or a filter does not go there again. */
   private wentToNow = false;
 
@@ -306,6 +333,11 @@ export class DayView {
     const schedule = this.store.schedule();
     return schedule && buildDayGrid(schedule, this.store.columnGroups(), this.language.language());
   });
+
+  /** The shown date in words, for the name of a free slot. */
+  protected readonly dateText = computed(() =>
+    dateLabel(this.store.date(), this.language.language()),
+  );
 
   protected readonly color = specialtyColor;
   protected readonly startTime = toTime;

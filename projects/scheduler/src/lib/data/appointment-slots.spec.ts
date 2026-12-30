@@ -7,6 +7,7 @@ import {
   busyPeriodsOf,
   endOfSlots,
   freeSlotsFrom,
+  lengthLimit,
   nextFreeStart,
 } from './appointment-slots';
 import { Period } from './scheduler.models';
@@ -106,6 +107,41 @@ describe('appointment slots', () => {
       expect(nextFreeStart(DAY, [], at('22:30', '2026-12-28'))).toBe('10:00');
       // 22:30 UTC on the 29th is already the 30th there.
       expect(nextFreeStart(DAY, [], at('22:30'))).toBeNull();
+    });
+  });
+
+  describe('lengthLimit', () => {
+    const split = (slotMinutes: number) => ({
+      periods: [period('10:00', '13:00'), period('18:00', '21:00')],
+      slotMinutes,
+    });
+
+    it('the next slot is booked', () => {
+      expect(lengthLimit('10:00', split(30), [period('11:00', '11:30')])).toBe('BOOKED');
+      // An appointment made with another slot length covers a part of the next slot.
+      expect(lengthLimit('10:00', split(20), [period('10:30', '11:00')])).toBe('BOOKED');
+    });
+
+    it('the period ends before a break', () => {
+      expect(lengthLimit('12:00', split(30), [])).toBe('BREAK');
+      expect(lengthLimit('12:40', split(20), [])).toBe('BREAK');
+      // 45 minutes: 10:00, 10:45, 11:30 and 12:15; nothing fits after 12:15.
+      expect(lengthLimit('11:30', split(45), [])).toBe('BREAK');
+    });
+
+    it('the working hours end', () => {
+      expect(lengthLimit('20:00', split(30), [])).toBe('END_OF_HOURS');
+      expect(lengthLimit('20:15', split(45), [])).toBe('END_OF_HOURS');
+      // A booked time comes first when it is before the end.
+      expect(lengthLimit('19:00', split(30), [period('20:00', '20:30')])).toBe('BOOKED');
+      // Periods in any order.
+      const reversed = { periods: [...split(30).periods].reverse(), slotMinutes: 30 };
+      expect(lengthLimit('12:30', reversed, [])).toBe('BREAK');
+      expect(lengthLimit('20:30', reversed, [])).toBe('END_OF_HOURS');
+    });
+
+    it('a time outside the hours has none to be in', () => {
+      expect(lengthLimit('15:00', split(30), [])).toBe('END_OF_HOURS');
     });
   });
 

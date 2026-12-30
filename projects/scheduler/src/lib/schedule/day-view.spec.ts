@@ -10,6 +10,7 @@ import { SchedulerApi } from '../data/scheduler-api';
 import { SCHEDULER_CENTERS } from '../data/scheduler-centers';
 import { SCHEDULER_USER_ID, SCHEDULER_USER_ROLES } from '../data/scheduler-user';
 import { DoctorDay, Schedule, ScheduleDoctor } from '../data/scheduler.models';
+import { Booking } from './booking';
 import { DayView } from './day-view';
 import { ScheduleAccess } from './schedule-access';
 import { GroupBy } from './schedule-preferences';
@@ -127,6 +128,7 @@ describe('DayView', () => {
       ],
       providers: [
         provideZonelessChangeDetection(),
+        Booking,
         ScheduleAccess,
         ScheduleStore,
         { provide: SchedulerApi, useValue: api },
@@ -262,12 +264,20 @@ describe('DayView', () => {
     expect(all('appointment').length).toBe(0);
   });
 
-  it('free slots and appointments are text, not controls', async () => {
+  it('appointments are text, not controls; for the desk a free slot that is not over books it', async () => {
     await open();
     expect(textsOf('free', column('adel'))[0]).toBe('free en 09:00–09:45');
     for (const item of all('day-column')) {
-      expect(item.querySelectorAll('button, a, input').length).toBe(0);
+      expect(item.querySelectorAll('a, input').length).toBe(0);
+      for (const button of item.querySelectorAll('button')) {
+        expect(button.dataset['testid']).toBe('book-slot');
+        expect(button.parentElement?.dataset['testid']).toBe('free');
+      }
     }
+    // It is 09:30: ziad's 10 minute slots before that are over, 09:00 to 09:45 of adel is not.
+    expect(textsOf('book-slot', column('ziad'))[0]).toBe('free en 09:30–09:40');
+    expect(textsOf('book-slot', column('adel'))[0]).toBe('free en 09:00–09:45');
+    expect(all('book-slot', column('mona')).length).toBe(0);
   });
 
   it('every grey area has its reason as text', async () => {

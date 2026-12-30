@@ -1,8 +1,24 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  inject,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ClgAlert, ClgButton, ClgEmptyState, ClgPageHeader, ClgProgressBar } from '@clingrove/ui';
+import { LanguageService } from '@clingrove/i18n';
+import {
+  ClgAlert,
+  ClgButton,
+  ClgEmptyState,
+  ClgPageHeader,
+  ClgProgressBar,
+  localName,
+} from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
+import { Booking } from './booking';
 import { DayView } from './day-view';
 import { MonthView } from './month-view';
 import { RebookingStore } from './rebooking.store';
@@ -38,7 +54,7 @@ import { WeekView } from './week-view';
     WeekView,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [RebookingStore, ScheduleAccess, ScheduleStore],
+  providers: [Booking, RebookingStore, ScheduleAccess, ScheduleStore],
   template: `
     <!-- As wide as the window, unlike the other pages: every column of the calendar counts. -->
     <!-- The day and the week fit the screen: 8.25rem is the header of the shell and the page's padding. -->
@@ -62,6 +78,26 @@ import { WeekView } from './week-view';
             }
             <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
               <clg-schedule-toolbar />
+              @if (draftPatient(); as patient) {
+                <!-- A booking whose time was taken waits here for another free slot. -->
+                <div
+                  class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-forest-200 bg-forest-50 px-3 py-2 text-sm text-forest-800 focus-visible:outline-2 focus-visible:outline-forest-700"
+                  tabindex="-1"
+                  data-testid="booking-draft"
+                >
+                  <span class="min-w-0 flex-1 basis-64">{{
+                    'scheduler.schedule.book.chooseTime' | transloco: { patient }
+                  }}</span>
+                  <button
+                    clgButton
+                    type="button"
+                    data-testid="booking-forget"
+                    (click)="booking.forget()"
+                  >
+                    {{ 'scheduler.schedule.book.forget' | transloco }}
+                  </button>
+                </div>
+              }
               @if (!store.centerId()) {
                 <clg-empty-state
                   data-testid="choose-center"
@@ -157,10 +193,32 @@ import { WeekView } from './week-view';
 export class SchedulePage {
   protected readonly store = inject(ScheduleStore);
   protected readonly access = inject(ScheduleAccess);
+  protected readonly booking = inject(Booking);
+  private readonly language = inject(LanguageService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly sidePanel = SIDE_PANEL;
+
+  /** The name of the patient whose booking waits for another time. */
+  protected readonly draftPatient = computed(() => {
+    const patient = this.booking.draft()?.patient;
+    return patient
+      ? localName(patient, this.language.language()) || patient.nameAr || patient.nameEn
+      : null;
+  });
 
   /** A message takes the place of the calendar, also while another range loads. */
   protected readonly nothingToShow = computed(
     () => this.store.specialties() !== null && this.store.visibleDoctors().length === 0,
   );
+
+  constructor() {
+    // The slot that was pressed is booked now and its button is gone: the focus goes to the note.
+    afterRenderEffect(() => {
+      if (this.booking.draft()) {
+        this.host.nativeElement
+          .querySelector<HTMLElement>('[data-testid="booking-draft"]')
+          ?.focus({ preventScroll: true });
+      }
+    });
+  }
 }
