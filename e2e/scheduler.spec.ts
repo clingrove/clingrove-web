@@ -180,6 +180,7 @@ for (const lang of ['ar', 'en'] as const) {
       await page
         .locator(`[data-date="${TUESDAY}"]`)
         .locator('[data-testid="week-cell"][data-id="sara"]')
+        .getByTestId('week-cell-day')
         .click();
       await expect(byId(page, 'day-view')).toBeVisible();
       const sara = page.locator('[data-testid="day-column"][data-id="sara"]');
@@ -213,7 +214,7 @@ for (const lang of ['ar', 'en'] as const) {
       await expect(byId(page, 'week-view')).toBeVisible();
       const updated = byId(page, 'last-updated');
       await expect(updated).toBeEmpty();
-      const cell = byId(page, 'week-cell').nth(8);
+      const cell = byId(page, 'week-cell-day').nth(8);
       await cell.focus();
       const grid = byId(page, 'schedule-grid');
       const scroll = () => grid.evaluate((element) => [element.scrollLeft, element.scrollTop]);
@@ -340,12 +341,13 @@ for (const lang of ['ar', 'en'] as const) {
         'doctor-filter-button',
         'group-by',
         'schedule-grid',
-        'week-cell',
+        'week-cell-day',
       ]);
 
       const cell = page
         .locator(`[data-date="${TUESDAY}"]`)
-        .locator('[data-testid="week-cell"][data-id="sara"]');
+        .locator('[data-testid="week-cell"][data-id="sara"]')
+        .getByTestId('week-cell-day');
       await cell.focus();
       await page.keyboard.press('Enter');
       await expect(byId(page, 'day-view')).toBeVisible();
