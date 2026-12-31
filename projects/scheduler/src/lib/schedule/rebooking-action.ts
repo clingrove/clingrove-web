@@ -1,11 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { ClgBadge, ClgButton, ClgDialogService } from '@clingrove/ui';
+import { ClgBadge, ClgButton } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import { RebookingAppointment } from '../data/scheduler.models';
-import { RebookingDialog } from './rebooking-dialog';
+import { AppointmentMove } from './appointment-move';
 import { RebookingStore } from './rebooking.store';
-import { ScheduleStore } from './schedule.store';
 import { WarningIcon } from './warning-icon';
 
 /**
@@ -28,7 +26,7 @@ import { WarningIcon } from './warning-icon';
           type="button"
           aria-haspopup="dialog"
           [attr.data-testid]="ids().list"
-          (click)="list(shown.appointments!)"
+          (click)="move.openList()"
         >
           <clg-warning-icon class="size-4" />
           {{ count }}
@@ -45,8 +43,7 @@ import { WarningIcon } from './warning-icon';
   `,
 })
 export class RebookingAction {
-  private readonly store = inject(ScheduleStore);
-  private readonly dialogs = inject(ClgDialogService);
+  protected readonly move = inject(AppointmentMove);
 
   /** Before the test ids of the second one on the page, so each is found alone. */
   readonly idPrefix = input('');
@@ -56,14 +53,4 @@ export class RebookingAction {
     list: `${this.idPrefix()}rebooking-list`,
     count: `${this.idPrefix()}rebooking-count`,
   }));
-
-  protected list(appointments: readonly RebookingAppointment[]): void {
-    this.dialogs
-      .open<RebookingAppointment>(RebookingDialog, { data: appointments })
-      .closed.subscribe((appointment) => {
-        if (appointment) {
-          this.store.openAppointment(appointment);
-        }
-      });
-  }
 }

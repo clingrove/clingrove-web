@@ -272,7 +272,12 @@ describe('Appointment details', () => {
       expect(all('details-walk-in').length).toBe(0);
       expect(all('details-rebooking').length).toBe(0);
       expect(all('details-cancel-reason').length).toBe(0);
-      expect(actions()).toEqual(['details-cancel', 'details-arrive', 'details-close']);
+      expect(actions()).toEqual([
+        'details-move',
+        'details-cancel',
+        'details-arrive',
+        'details-close',
+      ]);
     });
 
     it('never the full mobile, and no visit reason', async () => {
@@ -310,7 +315,7 @@ describe('Appointment details', () => {
       expect(text('details-date')).toBe('Monday, 2 March 2026');
       expect(text('details-rebooking')).toBe('rebook en');
       expect(text('details-status')).toBe('booked en');
-      expect(actions()).toEqual(['details-cancel', 'details-close']);
+      expect(actions()).toEqual(['details-move', 'details-cancel', 'details-close']);
     });
 
     it('a later day: a provisional patient can be registered, an inactive one not', async () => {
@@ -319,11 +324,16 @@ describe('Appointment details', () => {
       await click(one('next'));
       await show('a2');
       expect(text('details-patient-status')).toBe('provisional en');
-      expect(actions()).toEqual(['details-complete', 'details-cancel', 'details-close']);
+      expect(actions()).toEqual([
+        'details-complete',
+        'details-move',
+        'details-cancel',
+        'details-close',
+      ]);
       await click(one('details-close'));
       await show('a3');
       expect(text('details-patient-status')).toBe('inactive en');
-      expect(actions()).toEqual(['details-cancel', 'details-close']);
+      expect(actions()).toEqual(['details-move', 'details-cancel', 'details-close']);
     });
 
     it('yesterday: an appointment that stayed booked cannot be marked as arrived', async () => {
@@ -384,6 +394,7 @@ describe('Appointment details', () => {
       expect(text('details-patient-status')).toBe('provisional en');
       expect(actions()).toEqual([
         'details-complete',
+        'details-move',
         'details-cancel',
         'details-arrive',
         'details-close',
@@ -444,7 +455,12 @@ describe('Appointment details', () => {
         await arrive();
         expect(toasts()).toEqual(['error: scheduler.schedule.details.arrive.failed']);
         expect(read).not.toHaveBeenCalled();
-        expect(actions()).toEqual(['details-cancel', 'details-arrive', 'details-close']);
+        expect(actions()).toEqual([
+          'details-move',
+          'details-cancel',
+          'details-arrive',
+          'details-close',
+        ]);
         await arrive();
         expect(text('details-status')).toBe('arrived en');
       });
@@ -856,7 +872,12 @@ describe('Appointment details', () => {
     it('a receptionist who is a doctor marks as arrived', async () => {
       await open({ roles: ['DOCTOR', 'RECEPTIONIST'] });
       await show('a1');
-      expect(actions()).toEqual(['details-cancel', 'details-arrive', 'details-close']);
+      expect(actions()).toEqual([
+        'details-move',
+        'details-cancel',
+        'details-arrive',
+        'details-close',
+      ]);
     });
 
     describe('the role service', () => {
@@ -1022,8 +1043,8 @@ describe('Appointment details', () => {
       const edge = pane.getBoundingClientRect();
       expect(edge.width).toBeLessThanOrEqual(375);
       expect(pane.scrollWidth).toBeLessThanOrEqual(pane.clientWidth);
-      // All four actions are there: the longest row of buttons.
-      expect(actions().length).toBe(4);
+      // All five actions are there: the longest row of buttons.
+      expect(actions().length).toBe(5);
       for (const item of pane.querySelectorAll<HTMLElement>('button, dt, dd, p')) {
         const box = item.getBoundingClientRect();
         expect(box.left).toBeGreaterThanOrEqual(Math.floor(edge.left));

@@ -81,6 +81,14 @@ export class ScheduleAccess {
     return this.findsAppointments() && status === 'BOOKED' && date >= this.today();
   }
 
+  /**
+   * "Move" is the desk's too, for a BOOKED appointment of today or later: another time or doctor of
+   * the same specialty in the same center. The server refuses any other center.
+   */
+  moves({ status, date }: Pick<AppointmentDetails, 'status' | 'date'>): boolean {
+    return this.findsAppointments() && status === 'BOOKED' && date >= this.today();
+  }
+
   /** The desk completes a provisional patient's registration, before and after the arrival. */
   completesRegistration({
     status,

@@ -100,6 +100,8 @@ export class ScheduleStore {
   private readonly attempt = signal(0);
   private readonly found = signal<FoundAppointment | null>(null);
   private readonly _dayOpened = signal(false);
+  /** The specialty of the appointment that is being moved. In memory only, never saved. */
+  private readonly _movingSpecialtyId = signal<string | null>(null);
 
   private readonly tabVisible = signal(this.document.visibilityState !== 'hidden');
   /** The server no longer accepts the session (401), until a reading works again. */
@@ -116,7 +118,12 @@ export class ScheduleStore {
   /** Empty until a center is chosen. */
   readonly centerId = this._centerId.asReadonly();
   readonly date = this._date.asReadonly();
-  readonly view = this._view.asReadonly();
+  /** Moving an appointment is done in the day view; the saved view comes back afterwards. */
+  readonly view = computed<ScheduleView>(() => (this.moving() ? 'day' : this._view()));
+  /** An appointment is being moved: the center, the view and both lists are fixed meanwhile. */
+  readonly moving = computed(() => this._movingSpecialtyId() !== null);
+  /** Every doctor of the chosen center, also one the lists hide; empty until it is read. */
+  readonly doctors = computed<readonly ScheduleDoctor[]>(() => this.loaded()?.doctors ?? []);
   /** A choice saved with another role does not count while its control is hidden. */
   readonly groupBy = computed<GroupBy>(() =>
     this.access.choosesDoctors() ? this._groupBy() : 'doctor',
@@ -152,7 +159,7 @@ export class ScheduleStore {
     return found?.pending && !this._loading() && !this._failed() ? found.id : null;
   });
 
-  readonly range = computed(() => rangeOf(this._view(), this._date()));
+  readonly range = computed(() => rangeOf(this.view(), this._date()));
   private readonly query = computed<ScheduleQuery | null>(
     () => (this._centerId() ? { centerId: this._centerId(), ...this.range() } : null),
     { equal: sameQuery },
@@ -180,24 +187,41 @@ export class ScheduleStore {
         .filter(({ doctors }) => doctors.length > 0)
     );
   });
-  readonly selectedSpecialtyIds = computed(() =>
+  /** What the user chose, whatever a move adds to it. */
+  private readonly chosenSpecialtyIds = computed(() =>
     existing(
       this.access.choosesDoctors() ? this.specialtyChoice() : null,
       (this.specialties() ?? []).map(({ specialty }) => specialty.id),
     ),
   );
+  private readonly chosenDoctorIds = computed(() => {
+    const chosen = new Set(this.chosenSpecialtyIds());
+    return existing(
+      this.access.choosesDoctors() ? this.doctorChoice() : null,
+      doctorIdsOf((this.specialties() ?? []).filter(({ specialty }) => chosen.has(specialty.id))),
+    );
+  });
+  /** The specialty of a move is shown with all its doctors; the user's choice is not changed. */
+  private readonly movingSpecialty = computed(() => {
+    const id = this._movingSpecialtyId();
+    return (this.specialties() ?? []).find(({ specialty }) => specialty.id === id) ?? null;
+  });
+  readonly selectedSpecialtyIds = computed(() => {
+    const chosen = this.chosenSpecialtyIds();
+    const moving = this.movingSpecialty()?.specialty.id;
+    return moving && !chosen.includes(moving) ? [...chosen, moving] : chosen;
+  });
 
   /** The options of the doctor list: the doctors of the selected specialties. */
   readonly listedDoctors = computed<readonly SpecialtyDoctors[]>(() => {
     const selected = new Set(this.selectedSpecialtyIds());
     return (this.specialties() ?? []).filter(({ specialty }) => selected.has(specialty.id));
   });
-  readonly selectedDoctorIds = computed(() =>
-    existing(
-      this.access.choosesDoctors() ? this.doctorChoice() : null,
-      doctorIdsOf(this.listedDoctors()),
-    ),
-  );
+  readonly selectedDoctorIds = computed(() => {
+    const chosen = this.chosenDoctorIds();
+    const moving = this.movingSpecialty();
+    return moving ? [...new Set([...chosen, ...doctorIdsOf([moving])])] : chosen;
+  });
 
   private readonly visible = computed(() => {
     const selected = new Set(this.selectedDoctorIds());
@@ -268,15 +292,33 @@ export class ScheduleStore {
 
   /** Another center has other doctors: both lists go back to all. */
   setCenter(centerId: string): void {
-    if (centerId && centerId !== this._centerId()) {
+    if (centerId && centerId !== this._centerId() && !this.moving()) {
       this.showCenter(centerId);
       this.remember();
     }
   }
 
   setView(view: ScheduleView): void {
+    if (this.moving()) {
+      return;
+    }
     this._view.set(view);
     this.remember();
+  }
+
+  /**
+   * Move mode: the day of the appointment, with every doctor of its specialty. The view and the
+   * lists the user chose are kept and not saved again, so endMove() brings them back.
+   */
+  beginMove(specialtyId: string, date: LocalDate): void {
+    this.found.set(null);
+    this._dayOpened.set(false);
+    this._movingSpecialtyId.set(specialtyId);
+    this._date.set(date);
+  }
+
+  endMove(): void {
+    this._movingSpecialtyId.set(null);
   }
 
   setGroupBy(groupBy: GroupBy): void {
@@ -286,6 +328,9 @@ export class ScheduleStore {
 
   /** The doctors of a specialty go with it, and are all selected when it comes back. */
   setSpecialties(ids: readonly string[]): void {
+    if (this.moving()) {
+      return;
+    }
     const before = new Set(this.selectedSpecialtyIds());
     const doctors = new Set(this.selectedDoctorIds());
     const all = this.specialties() ?? [];
@@ -303,6 +348,9 @@ export class ScheduleStore {
   }
 
   setDoctors(ids: readonly string[]): void {
+    if (this.moving()) {
+      return;
+    }
     this.doctorChoice.set(toSelection(ids, doctorIdsOf(this.listedDoctors())));
     this.remember();
   }
@@ -310,7 +358,7 @@ export class ScheduleStore {
   /** One day, week or month forward (1) or back (-1). */
   move(step: 1 | -1): void {
     this.found.set(null);
-    this._date.update((date) => stepDate(this._view(), date, step));
+    this._date.update((date) => stepDate(this.view(), date, step));
   }
 
   goToToday(): void {
@@ -414,7 +462,7 @@ export class ScheduleStore {
     // The week view needs the weekly hours. Together, so a row does not disappear after the week is
     // shown. Without them it shows all seven days.
     const reading: Observable<[Schedule, CenterHours | null]> =
-      this._view() === 'week' && !known?.days
+      this.view() === 'week' && !known?.days
         ? combineLatest([schedule, this.readHours(centerId)])
         : this.withHours(schedule, centerId, !known?.days);
     return reading.subscribe({

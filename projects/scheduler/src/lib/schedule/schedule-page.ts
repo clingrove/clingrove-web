@@ -18,6 +18,7 @@ import {
 } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
+import { AppointmentMove } from './appointment-move';
 import { AppointmentOpener } from './appointment-opener';
 import { Booking } from './booking';
 import { DayView } from './day-view';
@@ -55,7 +56,14 @@ import { WeekView } from './week-view';
     WeekView,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [AppointmentOpener, Booking, RebookingStore, ScheduleAccess, ScheduleStore],
+  providers: [
+    AppointmentMove,
+    AppointmentOpener,
+    Booking,
+    RebookingStore,
+    ScheduleAccess,
+    ScheduleStore,
+  ],
   template: `
     <!-- As wide as the window, unlike the other pages: every column of the calendar counts. -->
     <!-- The day and the week fit the screen: 8.25rem is the header of the shell and the page's padding. -->
@@ -79,6 +87,66 @@ import { WeekView } from './week-view';
             }
             <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
               <clg-schedule-toolbar />
+              @if (move.shown(); as moving) {
+                <!-- Move mode: whose appointment, where it is now, and the way out. -->
+                <div
+                  class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-amber-600 bg-amber-50 px-3 py-2 text-sm text-amber-800 focus-visible:outline-2 focus-visible:outline-forest-700"
+                  role="group"
+                  tabindex="-1"
+                  data-testid="move-bar"
+                  [attr.aria-label]="'scheduler.schedule.move.bar' | transloco"
+                >
+                  <p class="flex min-w-0 flex-1 basis-64 flex-wrap gap-x-3 gap-y-1">
+                    <span class="font-semibold">{{
+                      'scheduler.schedule.move.moving' | transloco
+                    }}</span>
+                    <span class="font-semibold break-words" data-testid="move-bar-patient">{{
+                      moving.patient
+                    }}</span>
+                    <span class="break-words" data-testid="move-bar-doctor">{{
+                      moving.doctor
+                    }}</span>
+                    <span data-testid="move-bar-date">{{ moving.date }}</span>
+                    <span class="tabular-nums" data-testid="move-bar-time">{{ moving.time }}</span>
+                  </p>
+                  <p class="basis-full text-xs" data-testid="move-bar-hint">
+                    {{ 'scheduler.schedule.move.hint' | transloco }}
+                  </p>
+                  <button clgButton type="button" data-testid="move-stop" (click)="move.stop()">
+                    {{ 'scheduler.schedule.move.stop' | transloco }}
+                  </button>
+                </div>
+              }
+              @if (move.offersList()) {
+                <!-- Moved from the needs-rebooking list, which still has appointments. -->
+                <div
+                  class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-forest-200 bg-forest-50 px-3 py-2 text-sm text-forest-800"
+                  role="status"
+                  data-testid="move-list-offer"
+                >
+                  <span class="min-w-0 flex-1 basis-64">{{
+                    'scheduler.schedule.move.listOffer' | transloco
+                  }}</span>
+                  <button
+                    clgButton
+                    type="button"
+                    aria-haspopup="dialog"
+                    data-testid="move-list-back"
+                    (click)="move.openList()"
+                  >
+                    {{ 'scheduler.schedule.move.listBack' | transloco }}
+                  </button>
+                  <button
+                    clgButton
+                    variant="ghost"
+                    type="button"
+                    data-testid="move-list-dismiss"
+                    (click)="move.dismissList()"
+                  >
+                    {{ 'scheduler.schedule.walkIn.dismiss' | transloco }}
+                  </button>
+                </div>
+              }
               @if (draftPatient(); as patient) {
                 <!-- A booking whose time was taken waits here for another free slot. -->
                 <div
@@ -226,6 +294,7 @@ export class SchedulePage {
   protected readonly store = inject(ScheduleStore);
   protected readonly access = inject(ScheduleAccess);
   protected readonly booking = inject(Booking);
+  protected readonly move = inject(AppointmentMove);
   private readonly language = inject(LanguageService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly sidePanel = SIDE_PANEL;
@@ -253,6 +322,14 @@ export class SchedulePage {
 
   constructor() {
     // The slot that was pressed is booked now and its button is gone: the focus goes to the note.
+    // The button that started the move is gone with its dialog: the focus goes to the bar.
+    afterRenderEffect(() => {
+      if (this.move.moving()) {
+        this.host.nativeElement
+          .querySelector<HTMLElement>('[data-testid="move-bar"]')
+          ?.focus({ preventScroll: true });
+      }
+    });
     afterRenderEffect(() => {
       if (this.booking.draft()) {
         this.host.nativeElement

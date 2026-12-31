@@ -255,6 +255,24 @@
           "failed": "The appointment could not be cancelled. Try again."
         }
       },
+      "move": {
+        "action": "Move",
+        "of": "Move the appointment of {{patient}}",
+        "bar": "Moving an appointment",
+        "moving": "Moving:",
+        "hint": "Choose a free time with a doctor of the same specialty. You can change the date. Press Escape to stop.",
+        "stop": "Stop moving",
+        "slot": "Move here: {{doctor}}, {{date}}, {{time}}",
+        "title": "Move this appointment?",
+        "from": "Now",
+        "to": "New",
+        "keep": "Keep as it is",
+        "confirm": "Move appointment",
+        "done": "The appointment is moved.",
+        "failed": "The appointment could not be moved. Try again.",
+        "listOffer": "The appointment is moved. More appointments need rebooking.",
+        "listBack": "Back to the list"
+      },
       "dayView": {
         "label": "Day schedule",
         "time": "Time",

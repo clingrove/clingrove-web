@@ -40,6 +40,7 @@ const BOX = 'size-4 shrink-0 accent-forest-700 focus-visible:outline-none';
           data-testid="tree-all"
           [checked]="all()"
           [indeterminate]="!all() && ticked() > 0"
+          [disabled]="store.moving()"
           (change)="toggleAll($event)"
         />
         <span>{{ 'scheduler.schedule.panel.all' | transloco }}</span>
@@ -58,6 +59,7 @@ const BOX = 'size-4 shrink-0 accent-forest-700 focus-visible:outline-none';
               [attr.data-specialty]="group.id"
               [checked]="group.ticked === group.doctors.length"
               [indeterminate]="group.ticked > 0 && group.ticked < group.doctors.length"
+              [disabled]="store.moving()"
               (change)="toggleSpecialty(group, $event)"
             />
             <span class="size-3 shrink-0 rounded-sm" aria-hidden="true" [class]="group.mark"></span>
@@ -80,6 +82,7 @@ const BOX = 'size-4 shrink-0 accent-forest-700 focus-visible:outline-none';
                       data-testid="tree-doctor"
                       [attr.data-doctor]="doctor.id"
                       [checked]="doctor.ticked"
+                      [disabled]="store.moving()"
                       (change)="toggleDoctor(doctor.id, $event)"
                     />
                     <span class="min-w-0 truncate">{{ doctor.name }}</span>
@@ -94,7 +97,7 @@ const BOX = 'size-4 shrink-0 accent-forest-700 focus-visible:outline-none';
   `,
 })
 export class DoctorTree {
-  private readonly store = inject(ScheduleStore);
+  protected readonly store = inject(ScheduleStore);
   private readonly language = inject(LanguageService);
   protected readonly titleId = `clg-doctor-tree-${nextId++}`;
 

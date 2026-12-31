@@ -16,6 +16,7 @@ import { NOW_TIME, TODAY, dateLabel } from '../configuration/closed-dates';
 import { toMinutes, toTime } from '../data/schedule-time';
 import { AbsenceMenu } from './absence-menu';
 import { AbsentBadge, greyLook } from './absent-badge';
+import { AppointmentMove, moveStarts, withoutAppointment } from './appointment-move';
 import { AppointmentOpener } from './appointment-opener';
 import { Booking } from './booking';
 import { buildDayGrid } from './day-grid';
@@ -31,7 +32,8 @@ const REM_PER_MINUTE = 0.125;
 
 /**
  * One day, a column per doctor on a shared time axis. Absences are changed here, for the desk a
- * free slot is a button that books it, and a card opens the details of its appointment. A table for screen readers: one row whose cells hold a list
+ * free slot is a button that books it, and a card opens the details of its appointment. While an
+ * appointment is being moved, only the starts it can go to are buttons. A table for screen readers: one row whose cells hold a list
  * of the doctor's day, named by the column headers.
  */
 @Component({
@@ -143,28 +145,53 @@ const REM_PER_MINUTE = 0.125;
                       }
                       @case ('free') {
                         <!-- An open place is empty: its words show under the pointer. -->
-                        @if (access.booksSlot(store.date(), block.end, now())) {
-                          <!-- For the desk it books the slot; a slot that is over stays plain. -->
+                        @let targets = moveTargets();
+                        <!-- The place of the appointment that is being moved: free for it alone. -->
+                        @let own = isOwn(column.id, block.start, block.end);
+                        @let line = block.end % 60 === 0 ? 'border-ink-200' : 'border-ink-100';
+                        @if (
+                          access.booksSlot(store.date(), block.end, now()) &&
+                          (!targets || targets.get(column.id)?.has(block.start))
+                        ) {
+                          <!--
+                            For the desk it books the slot; a slot that is over stays plain. In
+                            move mode it is where the appointment can start, and nothing else is.
+                          -->
                           <button
                             type="button"
                             class="group/free flex size-full cursor-pointer gap-1.5 overflow-hidden border-b px-2 text-start text-xs leading-4 whitespace-nowrap text-ink-700 transition-colors hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 motion-reduce:transition-none"
                             aria-haspopup="dialog"
-                            data-testid="book-slot"
+                            [attr.data-testid]="targets ? 'move-slot' : 'book-slot'"
                             [attr.data-slot-start]="startTime(block.start)"
-                            [class]="block.end % 60 === 0 ? 'border-ink-200' : 'border-ink-100'"
-                            [attr.aria-label]="
-                              'scheduler.schedule.book.slot'
-                                | transloco
-                                  : { doctor: column.doctor, date: dateText(), time: block.time }
+                            [attr.data-own]="own ? '' : null"
+                            [class]="
+                              line + (own ? ' bg-amber-50' : targets ? ' bg-forest-50/60' : '')
                             "
-                            (click)="booking.bookSlot(column.id, startTime(block.start))"
+                            [attr.aria-label]="
+                              (targets
+                                ? 'scheduler.schedule.move.slot'
+                                : 'scheduler.schedule.book.slot'
+                              )
+                                | transloco
+                                  : {
+                                      doctor: column.doctor,
+                                      date: dateText(),
+                                      time: targets ? startTime(block.start) : block.time,
+                                    }
+                            "
+                            (click)="
+                              targets
+                                ? move.choose(column.id, startTime(block.start))
+                                : booking.bookSlot(column.id, startTime(block.start))
+                            "
                           >
                             <ng-container [ngTemplateOutlet]="freeWords" />
                           </button>
                         } @else {
                           <div
                             class="group/free flex h-full gap-1.5 overflow-hidden border-b px-2 text-xs leading-4 whitespace-nowrap text-ink-700 transition-colors hover:bg-ink-50 motion-reduce:transition-none"
-                            [class]="block.end % 60 === 0 ? 'border-ink-200' : 'border-ink-100'"
+                            [attr.data-own]="own ? '' : null"
+                            [class]="line + (own ? ' bg-amber-50' : '')"
                           >
                             <ng-container [ngTemplateOutlet]="freeWords" />
                           </div>
@@ -208,7 +235,7 @@ const REM_PER_MINUTE = 0.125;
                                     : status,
                                 };
                         @let minutes = block.end - block.start;
-                        @if (access.opensAppointments()) {
+                        @if (access.opensAppointments() && !store.moving()) {
                           <!-- The whole card opens the details; its name is the label. -->
                           <button
                             type="button"
@@ -340,6 +367,7 @@ export class DayView {
   protected readonly access = inject(ScheduleAccess);
   protected readonly booking = inject(Booking);
   protected readonly opener = inject(AppointmentOpener);
+  protected readonly move = inject(AppointmentMove);
   private readonly today = inject(TODAY);
   private readonly nowTime = inject(NOW_TIME);
   /** Minutes of the day now, read again every minute. */
@@ -347,13 +375,37 @@ export class DayView {
   /** The view has gone to the current time once; a refresh or a filter does not go there again. */
   private wentToNow = false;
 
-  /** Absences are for whoever manages them, today or later. */
+  /** Absences are for whoever manages them, today or later, and not in the middle of a move. */
   protected readonly changeable = computed(
-    () => this.access.managesAbsences() && this.store.date() >= this.today(),
+    () =>
+      this.access.managesAbsences() && this.store.date() >= this.today() && !this.store.moving(),
   );
-  protected readonly grid = computed(() => {
+  /** The appointment that is being moved is not drawn: its slots are free for it. */
+  private readonly schedule = computed(() => {
     const schedule = this.store.schedule();
+    const moving = this.move.moving();
+    return schedule && moving ? withoutAppointment(schedule, moving.details.id) : schedule;
+  });
+  protected readonly grid = computed(() => {
+    const schedule = this.schedule();
     return schedule && buildDayGrid(schedule, this.store.columnGroups(), this.language.language());
+  });
+  /** In move mode: per doctor, the starts the appointment can go to; else null. */
+  protected readonly moveTargets = computed(() => {
+    const schedule = this.store.schedule();
+    const moving = this.move.moving();
+    return schedule && moving ? moveStarts(schedule, moving) : null;
+  });
+  /** Where the appointment that is being moved is now, when it is on the shown day. */
+  private readonly ownPlace = computed(() => {
+    const details = this.move.moving()?.details;
+    return details && details.date === this.store.date()
+      ? {
+          doctorId: details.doctorId,
+          start: toMinutes(details.start),
+          end: toMinutes(details.end),
+        }
+      : null;
   });
 
   /** The shown date in words, for the name of a free slot. */
@@ -408,6 +460,11 @@ export class DayView {
         this.store.arrived();
       }
     });
+  }
+
+  protected isOwn(doctorId: string, start: number, end: number): boolean {
+    const own = this.ownPlace();
+    return !!own && own.doctorId === doctorId && start < own.end && own.start < end;
   }
 
   /** Where the line of now is, on today within the shown hours; else null. */
