@@ -11,7 +11,9 @@ import { SchedulerApi } from '../data/scheduler-api';
 import { SCHEDULER_CENTERS } from '../data/scheduler-centers';
 import { SCHEDULER_USER_ID, SCHEDULER_USER_ROLES } from '../data/scheduler-user';
 import { DoctorDay, Schedule, ScheduleAppointment, ScheduleDoctor } from '../data/scheduler.models';
+import { AppointmentMove } from './appointment-move';
 import { AppointmentOpener } from './appointment-opener';
+import { RebookingStore } from './rebooking.store';
 import { ScheduleAccess } from './schedule-access';
 import { GroupBy } from './schedule-preferences';
 import { ScheduleStore } from './schedule.store';
@@ -141,7 +143,9 @@ describe('WeekView', () => {
       ],
       providers: [
         provideZonelessChangeDetection(),
+        AppointmentMove,
         AppointmentOpener,
+        RebookingStore,
         ScheduleAccess,
         ScheduleStore,
         { provide: SchedulerApi, useValue: api },

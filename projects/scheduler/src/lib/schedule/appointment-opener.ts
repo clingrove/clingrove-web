@@ -3,6 +3,7 @@ import { Injectable, Injector, effect, inject, signal, untracked } from '@angula
 import { ClgDialogService } from '@clingrove/ui';
 
 import { FreedSlot, openAppointmentDetails } from './appointment-details-dialog';
+import { AppointmentMove } from './appointment-move';
 import { ScheduleStore } from './schedule.store';
 
 /** On the button of an appointment in the Day and the Week view: where the focus goes back to. */
@@ -21,6 +22,7 @@ export class AppointmentOpener {
   private readonly dialogs = inject(ClgDialogService);
   private readonly injector = inject(Injector);
   private readonly store = inject(ScheduleStore);
+  private readonly move = inject(AppointmentMove);
   private readonly document = inject(DOCUMENT);
   private opened = false;
   /** A cancelled appointment's place, until the calendar without it is on the page. */
@@ -59,6 +61,10 @@ export class AppointmentOpener {
       if (result === 'gone') {
         // The appointment is no longer there: the calendar still shows it.
         this.store.retry();
+      } else if (result && 'move' in result) {
+        // Move mode: its bar takes the focus, and the card is no button meanwhile.
+        this.move.start(result.move);
+        return;
       } else if (result) {
         // Cancelled: its card goes with the next reading, which the needs-rebooking counter
         // follows. The calendar holds the focus until the freed slot is there.

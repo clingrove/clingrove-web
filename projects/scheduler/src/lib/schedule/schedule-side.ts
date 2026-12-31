@@ -57,7 +57,7 @@ const LABEL = 'text-xs font-semibold tracking-[0.2em] text-ink-600 uppercase';
             <li>
               <button
                 type="button"
-                class="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-md border-s-4 px-3 py-2 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 motion-reduce:transition-none"
+                class="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-md border-s-4 px-3 py-2 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-default disabled:opacity-60 focus-visible:outline-forest-700 motion-reduce:transition-none"
                 data-testid="center-option"
                 [class]="
                   chosen
@@ -66,6 +66,7 @@ const LABEL = 'text-xs font-semibold tracking-[0.2em] text-ink-600 uppercase';
                 "
                 [attr.data-center]="center.id"
                 [attr.aria-pressed]="chosen"
+                [disabled]="store.moving() && !chosen"
                 (click)="chosen || store.setCenter(center.id)"
               >
                 <span class="min-w-0 truncate">{{ center.name }}</span>

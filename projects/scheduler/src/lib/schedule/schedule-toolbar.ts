@@ -217,9 +217,10 @@ const WIDE = SIDE_PANEL ? { inPanel: '2xl:hidden' } : { inPanel: '' };
           <!-- Looks like a search box and opens the search; it is there before a center is chosen. -->
           <button
             type="button"
-            class="flex min-h-10 min-w-56 flex-1 cursor-pointer items-center gap-2 rounded-md border border-ink-400 bg-surface px-3 py-2 text-start text-sm text-ink-600 transition-colors hover:border-forest-700 hover:text-ink-900 focus-visible:outline-2 focus-visible:outline-forest-700 motion-reduce:transition-none"
+            class="flex min-h-10 min-w-56 flex-1 cursor-pointer items-center gap-2 rounded-md border border-ink-400 bg-surface px-3 py-2 text-start text-sm text-ink-600 transition-colors hover:border-forest-700 hover:text-ink-900 focus-visible:outline-2 focus-visible:outline-forest-700 disabled:cursor-default disabled:bg-ink-100 disabled:hover:border-ink-400 disabled:hover:text-ink-600 motion-reduce:transition-none"
             aria-haspopup="dialog"
             data-testid="find-appointment"
+            [disabled]="store.moving()"
             (click)="find()"
           >
             <svg
@@ -263,6 +264,7 @@ const WIDE = SIDE_PANEL ? { inPanel: '2xl:hidden' } : { inPanel: '' };
                   name="clg-schedule-view"
                   [value]="view"
                   [checked]="store.view() === view"
+                  [disabled]="store.moving()"
                   (change)="store.setView(view)"
                 />
                 <span>{{ 'scheduler.schedule.view.' + view | transloco }}</span>
@@ -285,6 +287,7 @@ const WIDE = SIDE_PANEL ? { inPanel: '2xl:hidden' } : { inPanel: '' };
           [placeholderKey]="store.centerId() ? undefined : 'common.choose'"
           [options]="centers()"
           [ngModel]="store.centerId()"
+          [disabled]="store.moving()"
           (ngModelChange)="store.setCenter($event)"
         />
         @if (store.centerId() && access.choosesDoctors()) {

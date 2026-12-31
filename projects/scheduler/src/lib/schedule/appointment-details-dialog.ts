@@ -61,9 +61,10 @@ export interface FreedSlot {
 
 /**
  * 'gone': the appointment is no longer there. `cancelled`: it was cancelled here. Either way the
- * calendar has to be read again.
+ * calendar has to be read again. `move`: "Move" was pressed, with the details as they were read.
  */
-export type AppointmentDetailsResult = 'gone' | { cancelled: FreedSlot };
+export type AppointmentDetailsResult =
+  'gone' | { cancelled: FreedSlot } | { move: AppointmentDetails };
 
 /**
  * Closes with 'gone', with what was cancelled, or with nothing. Pass the opener's injector: the page provides the store and
@@ -84,8 +85,8 @@ export function openAppointmentDetails(
 
 /**
  * One appointment, read with GET appointments/{id}, and what the user may do with it: the desk
- * marks today's booked appointment as arrived and cancels a booked one of today or later, a doctor
- * only reads. Never a visit reason and never
+ * marks today's booked appointment as arrived and moves or cancels a booked one of today or later,
+ * a doctor only reads. Never a visit reason and never
  * more of the mobile than its last three digits: the server sends neither. What is shown lives in
  * this component only and is gone when the dialog closes.
  */
@@ -196,7 +197,7 @@ export function openAppointmentDetails(
           </div>
         }
       </div>
-      <!-- The actions of the appointment, by role and status; move comes here next. -->
+      <!-- The actions of the appointment, by role and status. -->
       <div
         clgDialogActions
         class="flex min-w-0 flex-wrap justify-end gap-2"
@@ -212,6 +213,18 @@ export function openAppointmentDetails(
               (click)="completeRegistration(item.patientId)"
             >
               {{ 'scheduler.schedule.walkIn.complete' | transloco }}
+            </button>
+          }
+          @if (item.moves) {
+            <!-- Closes the dialog: the new place is chosen on the calendar. -->
+            <button
+              clgButton
+              type="button"
+              data-testid="details-move"
+              [disabled]="busy()"
+              (click)="move()"
+            >
+              {{ 'scheduler.schedule.move.action' | transloco }}
             </button>
           }
           @if (item.cancels) {
@@ -296,6 +309,7 @@ export class AppointmentDetailsDialog {
       type: named(this.types().find(({ id }) => id === details.typeId)),
       marksArrived: this.access.marksArrived(details),
       cancels: this.access.cancels(details),
+      moves: this.access.moves(details),
       completesRegistration: this.register !== null && this.access.completesRegistration(details),
     };
   });
@@ -395,6 +409,14 @@ export class AppointmentDetailsDialog {
           this.store.retry();
         }
       });
+  }
+
+  /** The opener starts move mode with what was read here, version included. */
+  protected move(): void {
+    const details = this.details();
+    if (details && this.shown()?.moves && !this.busy()) {
+      this.ref.close({ move: details });
+    }
   }
 
   /** Only the ID goes to the app's patient page; the dialog would cover it. */

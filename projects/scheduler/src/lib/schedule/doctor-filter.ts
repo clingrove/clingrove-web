@@ -49,7 +49,7 @@ let nextId = 0;
         aria-haspopup="dialog"
         [class]="narrowed() ? 'font-bold' : 'font-medium'"
         [id]="id"
-        [disabled]="total() === 0"
+        [disabled]="total() === 0 || store.moving()"
         [attr.aria-expanded]="open()"
         [attr.aria-labelledby]="id + '-label ' + id + '-text'"
         (click)="open.set(true)"
@@ -102,7 +102,7 @@ let nextId = 0;
   `,
 })
 export class DoctorFilter {
-  private readonly store = inject(ScheduleStore);
+  protected readonly store = inject(ScheduleStore);
   protected readonly language = inject(LanguageService);
 
   protected readonly id = `clg-doctor-filter-${nextId++}`;
