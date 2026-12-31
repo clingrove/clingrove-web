@@ -31,6 +31,13 @@ const CLINIC_MENU: readonly ClgMenuItem[] = [
     groupKey: SCHEDULING_GROUP,
   },
   {
+    labelKey: 'menu.appointments',
+    route: '/scheduling/appointments',
+    roles: [RECEPTIONIST, DOCTOR],
+    icon: 'appointments',
+    groupKey: SCHEDULING_GROUP,
+  },
+  {
     labelKey: 'menu.scheduleConfiguration',
     route: '/scheduling/configuration',
     roles: [ORG_ADMIN],

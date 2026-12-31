@@ -10,6 +10,8 @@ import { SCHEDULER_ROLES_PROVIDER, SCHEDULER_USER_PROVIDER } from './scheduler-u
 
 const PAGE_ROLES: Readonly<Record<string, string[]>> = {
   schedule: [RECEPTIONIST, DOCTOR, ORG_ADMIN],
+  // Not for an org admin; one who is also a doctor gets in as a doctor.
+  appointments: [RECEPTIONIST, DOCTOR],
   configuration: [ORG_ADMIN],
 };
 

@@ -59,6 +59,7 @@ describe('/scheduling', () => {
 
   const access: Record<string, string[]> = {
     '/scheduling/schedule': [RECEPTIONIST, DOCTOR, ORG_ADMIN],
+    '/scheduling/appointments': [RECEPTIONIST, DOCTOR],
     '/scheduling/configuration': [ORG_ADMIN],
   };
 
@@ -79,6 +80,16 @@ describe('/scheduling', () => {
       expect(await open(url, [ORG_ADMIN], { enabled: false })).toBe('/');
     });
   }
+
+  it('an org admin who is also a doctor opens the appointments list as a doctor', async () => {
+    const url = '/scheduling/appointments';
+    expect(await open(url, [ORG_ADMIN, DOCTOR])).toBe(url);
+  });
+
+  it('the appointments list keeps nothing in the URL', async () => {
+    await open('/scheduling/appointments', [RECEPTIONIST], { centerIds: ['c1'] });
+    expect(TestBed.inject(Router).url).toBe('/scheduling/appointments');
+  });
 
   it('the configuration page offers the active centers of the organization', async () => {
     await open('/scheduling/configuration', [ORG_ADMIN]);
@@ -144,12 +155,13 @@ describe('/scheduling', () => {
 
   const titles: Record<string, { ar: string; en: string }> = {
     '/scheduling/schedule': { ar: 'جدول المواعيد', en: 'Schedule' },
+    '/scheduling/appointments': { ar: 'قائمة المواعيد', en: 'Appointments' },
     '/scheduling/configuration': { ar: 'إعدادات الجدولة', en: 'Scheduling configuration' },
   };
 
   for (const [url, text] of Object.entries(titles)) {
     it(`${url} has an Arabic and an English title`, async () => {
-      await open(url, [ORG_ADMIN]);
+      await open(url, access[url]);
       expect(title()).toBe(text.ar);
       TestBed.inject(LanguageService).use('en', false);
       await harness.fixture.whenStable();

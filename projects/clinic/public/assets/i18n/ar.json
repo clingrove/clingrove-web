@@ -16,6 +16,7 @@
   "menu": {
     "patients": "المرضى",
     "schedule": "جدول المواعيد",
+    "appointments": "قائمة المواعيد",
     "scheduleConfiguration": "إعدادات الجدول",
     "specialties": "التخصصات",
     "centers": "المراكز",
@@ -323,6 +324,33 @@
           "closed": "{{date}}، مغلق، محجوز: {{total}}"
         }
       }
+    },
+    "appointments": {
+      "title": "قائمة المواعيد",
+      "from": "من",
+      "to": "إلى",
+      "status": "الحالة",
+      "needsRebooking": "تحتاج إعادة حجز فقط",
+      "patient": "اسم المريض أو رقم الموبايل",
+      "patientHint": "٣ أحرف أو أرقام على الأقل.",
+      "range": {
+        "required": "اختر التاريخين.",
+        "order": "تاريخ النهاية قبل تاريخ البداية.",
+        "tooLong": "اختر ٣١ يومًا على الأكثر."
+      },
+      "columns": {
+        "date": "التاريخ",
+        "time": "الوقت",
+        "patient": "المريض",
+        "doctor": "الطبيب",
+        "specialty": "التخصص",
+        "type": "النوع",
+        "status": "الحالة"
+      },
+      "open": "موعد {{patient}}، {{date}}، {{time}}",
+      "cancelReason": "السبب: {{reason}}",
+      "none": "لا توجد مواعيد تطابق هذه الفلاتر.",
+      "failed": "تعذّر تحميل المواعيد."
     },
     "configuration": {
       "title": "إعدادات الجدولة",

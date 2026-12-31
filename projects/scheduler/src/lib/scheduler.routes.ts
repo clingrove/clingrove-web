@@ -12,6 +12,10 @@ export const SCHEDULER_ROUTES: Routes = [
     loadComponent: () => import('./schedule/schedule-page').then((m) => m.SchedulePage),
   },
   {
+    path: 'appointments',
+    loadComponent: () => import('./appointments/appointments-page').then((m) => m.AppointmentsPage),
+  },
+  {
     path: 'configuration',
     canDeactivate: [(page: ConfigurationPage) => page.canLeave()],
     loadComponent: () =>

@@ -50,6 +50,10 @@ export interface AppointmentDetailsData {
   centers: readonly SchedulerCenter[];
   doctors: readonly ScheduleDoctor[];
   specialties: readonly ScheduleSpecialty[];
+  /** Outside the calendar there is nowhere to choose a new place: "Move" is not offered. */
+  noMove?: boolean;
+  /** Called after every change, also while the dialog stays open: the opener reads its list again. */
+  changed?: () => void;
 }
 
 /** Where a cancelled appointment was: its first slot is free again. */
@@ -267,7 +271,8 @@ export class AppointmentDetailsDialog {
   private readonly data = inject<AppointmentDetailsData>(DIALOG_DATA);
   private readonly api = inject(SchedulerApi);
   private readonly access = inject(ScheduleAccess);
-  private readonly store = inject(ScheduleStore);
+  /** Only on the schedule page; the appointments list has no calendar. */
+  private readonly store = inject(ScheduleStore, { optional: true });
   private readonly language = inject(LanguageService);
   private readonly confirm = inject(ClgConfirmService);
   private readonly dialogs = inject(ClgDialogService);
@@ -309,7 +314,7 @@ export class AppointmentDetailsDialog {
       type: named(this.types().find(({ id }) => id === details.typeId)),
       marksArrived: this.access.marksArrived(details),
       cancels: this.access.cancels(details),
-      moves: this.access.moves(details),
+      moves: !this.data.noMove && this.access.moves(details),
       completesRegistration: this.register !== null && this.access.completesRegistration(details),
     };
   });
@@ -406,7 +411,7 @@ export class AppointmentDetailsDialog {
           // as it is, in the dialog and on the calendar.
           this.toasts.error({ messageKey: `errors.${result.refused}` });
           this.load();
-          this.store.retry();
+          this.reread();
         }
       });
   }
@@ -435,7 +440,7 @@ export class AppointmentDetailsDialog {
           this.details.set(details);
           this.busy.set(false);
           this.toasts.success('scheduler.schedule.details.arrive.done');
-          this.store.retry();
+          this.reread();
         },
         error: (error: unknown) => {
           this.busy.set(false);
@@ -452,9 +457,15 @@ export class AppointmentDetailsDialog {
           // the message, then the appointment as it is, in the dialog and on the calendar.
           this.toasts.error({ messageKey: `errors.${code}` });
           this.load();
-          this.store.retry();
+          this.reread();
         },
       });
+  }
+
+  /** The appointment changed, or is not what was shown: the calendar and the opener's list. */
+  private reread(): void {
+    this.store?.retry();
+    this.data.changed?.();
   }
 
   /**

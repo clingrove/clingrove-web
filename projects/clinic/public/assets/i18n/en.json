@@ -16,6 +16,7 @@
   "menu": {
     "patients": "Patients",
     "schedule": "Schedule",
+    "appointments": "Appointments",
     "scheduleConfiguration": "Configuration",
     "specialties": "Specialties",
     "centers": "Centers",
@@ -323,6 +324,33 @@
           "closed": "{{date}}, Closed, Booked: {{total}}"
         }
       }
+    },
+    "appointments": {
+      "title": "Appointments",
+      "from": "From",
+      "to": "To",
+      "status": "Status",
+      "needsRebooking": "Needs rebooking only",
+      "patient": "Patient name or mobile",
+      "patientHint": "At least 3 letters or digits.",
+      "range": {
+        "required": "Choose both dates.",
+        "order": "The end date is before the start date.",
+        "tooLong": "Choose at most 31 days."
+      },
+      "columns": {
+        "date": "Date",
+        "time": "Time",
+        "patient": "Patient",
+        "doctor": "Doctor",
+        "specialty": "Specialty",
+        "type": "Type",
+        "status": "Status"
+      },
+      "open": "Appointment of {{patient}}, {{date}}, {{time}}",
+      "cancelReason": "Reason: {{reason}}",
+      "none": "No appointments match these filters.",
+      "failed": "The appointments could not be loaded."
     },
     "configuration": {
       "title": "Scheduling configuration",
