@@ -13,6 +13,7 @@ import { translocoTesting } from './testing';
 class Blank {}
 
 const SCHEDULE = '/scheduling/schedule';
+const APPOINTMENTS = '/scheduling/appointments';
 const CONFIGURATION = '/scheduling/configuration';
 
 describe('Scheduling section of the side menu', () => {
@@ -63,8 +64,8 @@ describe('Scheduling section of the side menu', () => {
   }
 
   const perRole: [string, string[]][] = [
-    [RECEPTIONIST, [SCHEDULE]],
-    [DOCTOR, [SCHEDULE]],
+    [RECEPTIONIST, [SCHEDULE, APPOINTMENTS]],
+    [DOCTOR, [SCHEDULE, APPOINTMENTS]],
     [ORG_ADMIN, [SCHEDULE, CONFIGURATION]],
     [CENTER_ADMIN, []],
   ];
@@ -79,13 +80,14 @@ describe('Scheduling section of the side menu', () => {
 
   it('a user with two roles sees each item once, right after the Patients section', async () => {
     const m = await render([RECEPTIONIST, ORG_ADMIN]);
-    expect(m.hrefs().slice(0, 4)).toEqual([
+    expect(m.hrefs().slice(0, 5)).toEqual([
       '/patients',
       '/patients/check-in-qr',
       SCHEDULE,
+      APPOINTMENTS,
       CONFIGURATION,
     ]);
-    expect(m.scheduling()).toEqual([SCHEDULE, CONFIGURATION]);
+    expect(m.scheduling()).toEqual([SCHEDULE, APPOINTMENTS, CONFIGURATION]);
     expect(m.headings().slice(0, 2)).toEqual(['الاستقبال', 'المواعيد']);
   });
 
@@ -97,9 +99,19 @@ describe('Scheduling section of the side menu', () => {
     expect(m.hrefs()).toContain('/admin/profile');
   });
 
-  for (const url of [SCHEDULE, CONFIGURATION]) {
+  it('an org admin has no Appointments item; one who is also a doctor has it', async () => {
+    expect((await render([ORG_ADMIN])).scheduling()).not.toContain(APPOINTMENTS);
+    TestBed.resetTestingModule();
+    expect((await render([ORG_ADMIN, DOCTOR])).scheduling()).toEqual([
+      SCHEDULE,
+      APPOINTMENTS,
+      CONFIGURATION,
+    ]);
+  });
+
+  for (const url of [SCHEDULE, APPOINTMENTS, CONFIGURATION]) {
     it(`marks only ${url} as the current page`, async () => {
-      const m = await render([ORG_ADMIN]);
+      const m = await render([ORG_ADMIN, DOCTOR]);
       await TestBed.inject(Router).navigateByUrl(url);
       await m.fixture.whenStable();
       const current = m.links().filter((a) => a.getAttribute('aria-current') === 'page');
@@ -108,7 +120,7 @@ describe('Scheduling section of the side menu', () => {
   }
 
   it('reads in Arabic (RTL) and English (LTR), with the heading naming the list', async () => {
-    const m = await render([ORG_ADMIN]);
+    const m = await render([ORG_ADMIN, RECEPTIONIST]);
     const labels = (name: string) =>
       [...(m.section(name)?.querySelectorAll('[data-testid="menu-label"]') ?? [])].map((l) =>
         l.textContent?.trim(),
@@ -116,11 +128,11 @@ describe('Scheduling section of the side menu', () => {
     const dir = () => m.el.querySelector('clg-shell')?.getAttribute('dir');
 
     expect(dir()).toBe('rtl');
-    expect(labels('المواعيد')).toEqual(['جدول المواعيد', 'إعدادات الجدول']);
+    expect(labels('المواعيد')).toEqual(['جدول المواعيد', 'قائمة المواعيد', 'إعدادات الجدول']);
 
     TestBed.inject(LanguageService).use('en', false);
     await m.fixture.whenStable();
     expect(dir()).toBe('ltr');
-    expect(labels('Scheduling')).toEqual(['Schedule', 'Configuration']);
+    expect(labels('Scheduling')).toEqual(['Schedule', 'Appointments', 'Configuration']);
   });
 });

@@ -67,7 +67,11 @@ describe('Home', () => {
 
   it('has the scheduling pages only when the scheduler is enabled', async () => {
     const h = await render([DOCTOR], true);
-    expect(h.shortcuts()).toEqual(['/patients', '/scheduling/schedule']);
+    expect(h.shortcuts()).toEqual([
+      '/patients',
+      '/scheduling/schedule',
+      '/scheduling/appointments',
+    ]);
   });
 
   it('no roles: no shortcuts', async () => {

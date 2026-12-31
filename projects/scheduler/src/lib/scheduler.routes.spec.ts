@@ -15,6 +15,7 @@ import { SCHEDULER_ROUTES } from './scheduler.routes';
 const texts = (lang: string) => ({
   scheduler: {
     schedule: { title: `schedule ${lang}` },
+    appointments: { title: `appointments ${lang}` },
     configuration: { title: `configuration ${lang}` },
   },
 });
@@ -53,7 +54,7 @@ describe('SCHEDULER_ROUTES', () => {
       ?.querySelector('[data-testid="page-header-title"]')
       ?.textContent?.trim();
 
-  for (const path of ['schedule', 'configuration']) {
+  for (const path of ['schedule', 'appointments', 'configuration']) {
     it(`${path} shows its title in the active language`, async () => {
       await harness.navigateByUrl(`/${path}`);
       await harness.fixture.whenStable();
