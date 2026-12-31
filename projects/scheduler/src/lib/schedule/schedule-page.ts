@@ -18,6 +18,7 @@ import {
 } from '@clingrove/ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
+import { AppointmentOpener } from './appointment-opener';
 import { Booking } from './booking';
 import { DayView } from './day-view';
 import { MonthView } from './month-view';
@@ -54,7 +55,7 @@ import { WeekView } from './week-view';
     WeekView,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [Booking, RebookingStore, ScheduleAccess, ScheduleStore],
+  providers: [AppointmentOpener, Booking, RebookingStore, ScheduleAccess, ScheduleStore],
   template: `
     <!-- As wide as the window, unlike the other pages: every column of the calendar counts. -->
     <!-- The day and the week fit the screen: 8.25rem is the header of the shell and the page's padding. -->

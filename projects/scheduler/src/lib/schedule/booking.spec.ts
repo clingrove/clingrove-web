@@ -247,9 +247,10 @@ describe('Book an appointment', () => {
       // A fully booked doctor has nothing to press, and neither has one who left the center.
       expect(all('book-slot', column('laila')).length).toBe(0);
       expect(all('book-slot', column('tamer')).length).toBe(0);
+      // An appointment opens its details; it books nothing.
       for (const kind of ['appointment', 'grey']) {
         for (const item of all(kind, column('sara'))) {
-          expect(item.querySelector('button')).toBeNull();
+          expect(item.querySelector('button:not([data-testid="open-appointment"])')).toBeNull();
         }
       }
       const button = slotButton('sara', '10:30');
@@ -278,7 +279,11 @@ describe('Book an appointment', () => {
         await open({ roles });
         expect(all('free').length).toBeGreaterThan(0);
         expect(all('book-slot').length).toBe(0);
-        expect(one('schedule-grid').querySelectorAll('li button').length).toBe(0);
+        // A doctor's own card opens its details; nothing books.
+        expect(
+          one('schedule-grid').querySelectorAll('li button:not([data-testid="open-appointment"])')
+            .length,
+        ).toBe(0);
       });
     }
   });

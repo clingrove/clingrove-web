@@ -251,7 +251,7 @@ describe('SchedulePage', () => {
     await choose('group-by', 'doctor');
     await tick('specialty', 'pediatrics', 'dermatology');
     await tick('doctor', 'hany');
-    await click('week-cell', page().querySelector('[data-date="2026-03-03"]')!);
+    await click('week-cell-day', page().querySelector('[data-date="2026-03-03"]')!);
     expect(title()).toMatch(/^Tuesday,? 3 March 2026$/);
     expect(all('day-view').length).toBe(1);
     expect(textsOf('doctor-name')).toEqual(['Sara Nabil']);
@@ -338,12 +338,12 @@ describe('SchedulePage', () => {
     grid.style.overflow = 'auto';
     grid.scrollTo(40, 60);
     const scroll = [grid.scrollLeft, grid.scrollTop];
-    const cell = all('week-cell')[3];
+    const cell = all('week-cell-day')[3];
     cell.focus({ preventScroll: true });
     const read = spyOn(api as SchedulerApi, 'schedule').and.callThrough();
     await refresh();
     expect(read).toHaveBeenCalledOnceWith('maadi', '2026-02-28', '2026-03-06', { refresh: true });
-    expect(all('week-cell')[3]).toBe(cell);
+    expect(all('week-cell-day')[3]).toBe(cell);
     expect(document.activeElement).toBe(cell);
     expect(one('schedule-grid')).toBe(grid);
     expect([grid.scrollLeft, grid.scrollTop]).toEqual(scroll);
@@ -374,8 +374,8 @@ describe('SchedulePage', () => {
 
   it('the focus goes to a day opened from the week', async () => {
     await open('en', [CENTERS[0]]);
-    one('week-cell').focus();
-    await click('week-cell');
+    one('week-cell-day').focus();
+    await click('week-cell-day');
     expect(document.activeElement).toBe(one('schedule-grid'));
   });
 

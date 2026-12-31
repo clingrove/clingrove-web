@@ -11,6 +11,7 @@ import { SchedulerApi } from '../data/scheduler-api';
 import { SCHEDULER_CENTERS } from '../data/scheduler-centers';
 import { SCHEDULER_USER_ID, SCHEDULER_USER_ROLES } from '../data/scheduler-user';
 import { DoctorDay, Schedule, ScheduleAppointment, ScheduleDoctor } from '../data/scheduler.models';
+import { AppointmentOpener } from './appointment-opener';
 import { ScheduleAccess } from './schedule-access';
 import { GroupBy } from './schedule-preferences';
 import { ScheduleStore } from './schedule.store';
@@ -140,6 +141,7 @@ describe('WeekView', () => {
       ],
       providers: [
         provideZonelessChangeDetection(),
+        AppointmentOpener,
         ScheduleAccess,
         ScheduleStore,
         { provide: SchedulerApi, useValue: api },
@@ -174,7 +176,9 @@ describe('WeekView', () => {
   const textsOf = (id: string, parent?: ParentNode) => all(id, parent).map(text);
   const dates = () => all('week-row').map((row) => row.dataset['date']);
   const cell = (id: string, date: string) =>
-    root.querySelector<HTMLButtonElement>(`[data-date="${date}"] button[data-id="${id}"]`)!;
+    root.querySelector<HTMLElement>(
+      `[data-date="${date}"] [data-testid="week-cell"][data-id="${id}"]`,
+    )!;
 
   it('has a row per day from Saturday and a cell per doctor', async () => {
     await open();
@@ -208,7 +212,10 @@ describe('WeekView', () => {
     // What was booked on a past day is still counted, shown and opened.
     expect(textsOf('cell-booked', cell('mona', SATURDAY))).toEqual(['1 booked en']);
     expect(textsOf('cell-appointment', cell('mona', SATURDAY)).length).toBe(1);
-    expect(cell('mona', SATURDAY).disabled).toBeFalse();
+    expect(
+      cell('mona', SATURDAY).querySelector<HTMLButtonElement>('[data-testid="week-cell-day"]')!
+        .disabled,
+    ).toBeFalse();
     expect(textsOf('cell-free', cell('ziad', SUNDAY))).toEqual(['6 free en']);
   });
 
@@ -327,7 +334,7 @@ describe('WeekView', () => {
   it('a cell opens its day and keeps the selections', async () => {
     await open(week(), { groupBy: 'doctor' });
     store.setDoctors(['ziad', 'adel']);
-    cell('ziad', MONDAY).click();
+    all('week-cell-day', cell('ziad', MONDAY))[0].click();
     expect(store.view()).toBe('day');
     expect(store.date()).toBe(MONDAY);
     expect(store.centerId()).toBe('maadi');

@@ -16,6 +16,7 @@ import { NOW_TIME, TODAY, dateLabel } from '../configuration/closed-dates';
 import { toMinutes, toTime } from '../data/schedule-time';
 import { AbsenceMenu } from './absence-menu';
 import { AbsentBadge, greyLook } from './absent-badge';
+import { AppointmentOpener } from './appointment-opener';
 import { Booking } from './booking';
 import { buildDayGrid } from './day-grid';
 import { REBOOKING_CARD, RebookingBadge } from './rebooking-badge';
@@ -29,8 +30,8 @@ import { StatusPill } from './status-pill';
 const REM_PER_MINUTE = 0.125;
 
 /**
- * One day, a column per doctor on a shared time axis. Absences are changed here, and for the desk a
- * free slot is a button that books it. A table for screen readers: one row whose cells hold a list
+ * One day, a column per doctor on a shared time axis. Absences are changed here, for the desk a
+ * free slot is a button that books it, and a card opens the details of its appointment. A table for screen readers: one row whose cells hold a list
  * of the doctor's day, named by the column headers.
  */
 @Component({
@@ -206,8 +207,27 @@ const REM_PER_MINUTE = 0.125;
                                     : status,
                                 };
                         @let minutes = block.end - block.start;
-                        <div class="h-full px-1.5 py-0.5" [attr.title]="label">
-                          <span class="sr-only" data-testid="card-label">{{ label }}</span>
+                        @if (access.opensAppointments()) {
+                          <!-- The whole card opens the details; its name is the label. -->
+                          <button
+                            type="button"
+                            class="block size-full cursor-pointer px-1.5 py-0.5 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700"
+                            aria-haspopup="dialog"
+                            data-testid="open-appointment"
+                            [attr.data-appointment-id]="block.appointmentId"
+                            [attr.title]="label"
+                            (click)="opener.open(block.appointmentId)"
+                          >
+                            <span class="sr-only" data-testid="card-label">{{ label }}</span>
+                            <ng-container [ngTemplateOutlet]="card" />
+                          </button>
+                        } @else {
+                          <div class="h-full px-1.5 py-0.5" [attr.title]="label">
+                            <span class="sr-only" data-testid="card-label">{{ label }}</span>
+                            <ng-container [ngTemplateOutlet]="card" />
+                          </div>
+                        }
+                        <ng-template #card>
                           <div
                             class="h-full overflow-hidden px-2 text-xs leading-4 shadow-xs"
                             [class.pt-0.5]="minutes >= 20 && minutes < 30"
@@ -270,7 +290,7 @@ const REM_PER_MINUTE = 0.125;
                               }
                             </ng-template>
                           </div>
-                        </div>
+                        </ng-template>
                       }
                     }
                   </li>
@@ -318,6 +338,7 @@ export class DayView {
 
   protected readonly access = inject(ScheduleAccess);
   protected readonly booking = inject(Booking);
+  protected readonly opener = inject(AppointmentOpener);
   private readonly today = inject(TODAY);
   private readonly nowTime = inject(NOW_TIME);
   /** Minutes of the day now, read again every minute. */
