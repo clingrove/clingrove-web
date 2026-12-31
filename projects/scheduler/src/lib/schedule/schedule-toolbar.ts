@@ -15,6 +15,7 @@ import { ClgButton, ClgCheckChip, ClgDialogService, ClgSelect, localName } from 
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { TODAY } from '../configuration/closed-dates';
+import { Booking } from './booking';
 import { DoctorFilter } from './doctor-filter';
 import { openFindAppointment } from './find-appointment-dialog';
 import { MiniCalendar } from './mini-calendar';
@@ -35,7 +36,7 @@ const WIDE = SIDE_PANEL ? { inPanel: '2xl:hidden' } : { inPanel: '' };
 
 /**
  * The bar over the calendar. First line: when (previous, today and next as one control, and the
- * dates, which open a month), the search for an appointment, and the view. Second line: what to
+ * dates, which open a month), the search for an appointment, a walk-in, and the view. Second line: what to
  * show (the center, then its doctors in one list of specialties) and how they are grouped.
  */
 @Component({
@@ -236,6 +237,18 @@ const WIDE = SIDE_PANEL ? { inPanel: '2xl:hidden' } : { inPanel: '' };
             <span class="min-w-0 truncate">{{ 'scheduler.schedule.find.action' | transloco }}</span>
           </button>
         }
+        @if (store.centerId() && access.addsWalkIns()) {
+          <!-- Always for today, whatever date or view is open. -->
+          <button
+            clgButton
+            type="button"
+            aria-haspopup="dialog"
+            data-testid="walk-in"
+            (click)="booking.walkIn()"
+          >
+            {{ 'scheduler.schedule.walkIn.action' | transloco }}
+          </button>
+        }
         @if (store.centerId()) {
           <div
             class="isolate flex sm:ms-auto"
@@ -294,6 +307,7 @@ export class ScheduleToolbar {
   protected readonly store = inject(ScheduleStore);
   protected readonly access = inject(ScheduleAccess);
   protected readonly language = inject(LanguageService);
+  protected readonly booking = inject(Booking);
   private readonly dialogs = inject(ClgDialogService);
   private readonly injector = inject(Injector);
 

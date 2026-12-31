@@ -329,12 +329,17 @@ export class FakeSchedulerApi extends SchedulerApi {
       this.checkDesk(request.centerId);
       const center = this.center(request.centerId, true);
       const patient = this.patientOf(request.patientId);
+      const walkIn = request.walkIn === true;
+      // A walk-in is here now: today only, and arrived at once, a provisional patient too.
+      if (walkIn && request.date !== this.today) {
+        throw refused(APPOINTMENT_ERRORS.notBookable);
+      }
       const item: FakeAppointment = {
         ...this.placed(center, request, patient),
         id: `b${++this.booked}`,
         patientId: patient.id,
-        status: 'BOOKED',
-        walkIn: request.walkIn === true,
+        status: walkIn ? 'ARRIVED' : 'BOOKED',
+        walkIn,
         version: 1,
       };
       center.appointments = [...center.appointments, item];

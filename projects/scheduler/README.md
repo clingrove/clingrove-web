@@ -36,6 +36,9 @@ whole organization): `SchedulerApi` has the appointment types (`appointment-type
   belong to patient-service, so the app provides it: the clinic app over its own `PatientsApi`
   (`patients-api-lookup.ts`). Names and mobiles go in POST bodies only, and the scheduler gets the
   last three digits of a mobile.
+- A walk-in (the toolbar's button, for a receptionist) takes the chosen doctor's next free slot
+  today (`walk-in.ts`, over `nextFreeStart`) in the booking dialog. The app may provide
+  `SCHEDULER_COMPLETE_REGISTRATION` to open its register page for a provisional patient, by ID.
 - An Org Admin never gets patient names or other doctors' appointments: the list and the details
   are for a receptionist (own centers) and a doctor (own appointments).
 
@@ -115,6 +118,7 @@ relative to today, reset by a page reload. Production builds must not contain it
 - Patients (`FakePatients`, shared with `FakePatientLookup`): `p1` … `p14` have the example
   appointments `a1` … `a14` (`p2` provisional, `p3` inactive); `p15` registered, `p16` provisional
   and `p17` inactive have none. Mobiles are `01900000` + 100 + the number.
+- A walk-in (`walkIn: true`) is for today only and comes back `ARRIVED`, a provisional patient too.
 - Bookings and their changes are for a receptionist in their own centers and follow the rules of
   the contract, with its errors. A cancelled appointment leaves the schedule and frees its slots; the
   list returns it only when `CANCELLED` is asked for. The list gives a doctor their own appointments

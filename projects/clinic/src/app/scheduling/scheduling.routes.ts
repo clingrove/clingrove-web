@@ -5,6 +5,7 @@ import { SCHEDULER_ROUTES } from '@clingrove/scheduler';
 import { DOCTOR, ORG_ADMIN, RECEPTIONIST } from '../menu';
 import { SCHEDULER_API_PROVIDERS } from './scheduler-api.provider';
 import { SCHEDULER_CENTERS_PROVIDER } from './scheduler-centers.provider';
+import { SCHEDULER_REGISTRATION_PROVIDER } from './scheduler-registration.provider';
 import { SCHEDULER_ROLES_PROVIDER, SCHEDULER_USER_PROVIDER } from './scheduler-user.provider';
 
 const PAGE_ROLES: Readonly<Record<string, string[]>> = {
@@ -20,6 +21,7 @@ export const SCHEDULING_ROUTES: Routes = [
     providers: [
       SCHEDULER_API_PROVIDERS,
       SCHEDULER_CENTERS_PROVIDER,
+      SCHEDULER_REGISTRATION_PROVIDER,
       SCHEDULER_ROLES_PROVIDER,
       SCHEDULER_USER_PROVIDER,
     ],

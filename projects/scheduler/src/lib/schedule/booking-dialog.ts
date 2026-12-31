@@ -33,12 +33,19 @@ import {
   nameSearchKey,
   toNationalPhone,
 } from '@clingrove/ui';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Subject, catchError, map, merge, of, startWith, switchMap, timer } from 'rxjs';
 
 import { dateLabel } from '../configuration/closed-dates';
-import { endOfSlots, freeSlotsFrom, lengthLimit } from '../data/appointment-slots';
+import {
+  SCHEDULER_CLOCK,
+  busyPeriodsOf,
+  endOfSlots,
+  freeSlotsFrom,
+  lengthLimit,
+} from '../data/appointment-slots';
 import { LookupPatient, NewProvisionalPatient, PatientLookup } from '../data/patient-lookup';
+import { cairoToday } from '../data/schedule-time';
 import { SchedulerApi } from '../data/scheduler-api';
 import { SchedulerCenter } from '../data/scheduler-centers';
 import { APPOINTMENT_ERRORS, appointmentErrorOf } from '../data/scheduler-errors';
@@ -49,10 +56,12 @@ import {
   LocalTime,
   MAX_APPOINTMENT_SLOTS,
   Period,
+  Schedule,
   ScheduleDoctor,
   ScheduleSpecialty,
 } from '../data/scheduler.models';
 import { appointmentSearch } from './appointment-search';
+import { WalkInData, WalkInTime, walkInTime } from './walk-in';
 
 /** The free slot a booking starts at, with what decides how long it may be. */
 export interface BookingSlot {
@@ -84,6 +93,11 @@ export interface BookingDialogData {
   slot: BookingSlot | null;
   /** The patient and the type of a booking whose time was taken. */
   draft: BookingDraft | null;
+  /**
+   * A walk-in: no slot is given. The doctor is picked here and the time is today's next free one
+   * of that doctor, never another.
+   */
+  walkIn?: WalkInData | null;
 }
 
 /** The new appointment, or what to keep while another time is picked. */
@@ -148,7 +162,7 @@ export function openBookingDialog(
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <clg-dialog titleKey="scheduler.schedule.book.title">
+    <clg-dialog [titleKey]="'scheduler.schedule.' + (walkIn ? 'walkIn' : 'book') + '.title'">
       <form
         id="booking-form"
         class="flex flex-col gap-4"
@@ -156,7 +170,7 @@ export function openBookingDialog(
         autocomplete="off"
         (submit)="$event.preventDefault(); save()"
       >
-        @if (slot; as slot) {
+        @if (!walkIn && slot(); as slot) {
           <dl
             class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-md border border-ink-200 bg-ink-50 px-3 py-2"
             data-testid="book-slot-details"
@@ -369,6 +383,51 @@ export function openBookingDialog(
           }
         </fieldset>
 
+        @if (walkIn) {
+          @if (today()) {
+            @if (specialtyOptions().length === 0) {
+              <clg-alert tone="warning" data-testid="walkin-no-doctors">
+                {{ 'scheduler.schedule.walkIn.noDoctors' | transloco }}
+              </clg-alert>
+            } @else {
+              <clg-select
+                labelKey="scheduler.schedule.walkIn.specialty"
+                placeholderKey="scheduler.schedule.walkIn.allSpecialties"
+                data-testid="walkin-specialty"
+                [options]="specialtyOptions()"
+                [formControl]="specialtyId"
+              />
+              <!-- Each doctor is listed with today's next free time, or why there is none. -->
+              <clg-select
+                labelKey="scheduler.schedule.walkIn.doctor"
+                placeholderKey="common.choose"
+                data-testid="walkin-doctor"
+                [options]="doctorOptions()"
+                [formControl]="doctorId"
+                [error]="
+                  doctorMissing() ? ('scheduler.schedule.walkIn.doctorRequired' | transloco) : null
+                "
+              />
+            }
+          } @else if (todayFailed()) {
+            <clg-alert data-testid="walkin-today-error">
+              {{ 'scheduler.schedule.walkIn.failed' | transloco }}
+            </clg-alert>
+            <div>
+              <button
+                clgButton
+                type="button"
+                data-testid="walkin-today-retry"
+                (click)="loadToday()"
+              >
+                {{ 'scheduler.configuration.retry' | transloco }}
+              </button>
+            </div>
+          } @else {
+            <clg-progress-bar data-testid="walkin-today-loading" />
+          }
+        }
+
         @if (types(); as list) {
           @if (list.length === 0) {
             <clg-alert tone="warning" data-testid="book-no-types">
@@ -419,9 +478,9 @@ export function openBookingDialog(
                   name="booking-length"
                   [value]="count"
                   [checked]="slots() === count"
-                  [disabled]="count > free"
-                  [attr.aria-describedby]="count > free ? 'booking-length-limit' : null"
-                  (change)="slots.set(count)"
+                  [disabled]="count > free()"
+                  [attr.aria-describedby]="count > free() ? 'booking-length-limit' : null"
+                  (change)="chooseLength(count)"
                 />
                 <span>{{ count }}</span>
               </label>
@@ -435,11 +494,39 @@ export function openBookingDialog(
           @if (shortFor(); as type) {
             <p class="text-sm text-gold-800" role="status" data-testid="book-type-short">
               {{
-                'scheduler.schedule.book.type.short' | transloco: { slots: type.slots, free: free }
+                'scheduler.schedule.book.type.short'
+                  | transloco: { slots: type.slots, free: free() }
               }}
             </p>
           }
         </div>
+
+        @if (walkIn) {
+          <!-- Always on the page: a live region is only read when its text changes. -->
+          <p class="flex flex-wrap gap-x-2" role="status" data-testid="walkin-time">
+            @if (walkInTime(); as time) {
+              @if (time.start) {
+                <span class="text-ink-600">{{ 'scheduler.schedule.walkIn.next' | transloco }}</span>
+                <span class="font-semibold text-ink-900 tabular-nums"
+                  ><bdi>{{ time.start }}</bdi></span
+                >
+              } @else {
+                <span class="font-semibold text-ink-900" data-testid="walkin-reason">{{
+                  'scheduler.schedule.walkIn.reason.' + time.reason | transloco
+                }}</span>
+              }
+            }
+          </p>
+          @if (moved()) {
+            <clg-alert data-testid="walkin-moved">
+              @if (slot(); as slot) {
+                {{ 'scheduler.schedule.walkIn.moved' | transloco: { time: slot.start } }}
+              } @else {
+                {{ 'scheduler.schedule.walkIn.gone' | transloco }}
+              }
+            </clg-alert>
+          }
+        }
 
         @if (end(); as end) {
           <p class="flex flex-wrap gap-x-2" data-testid="book-end">
@@ -476,9 +563,9 @@ export function openBookingDialog(
           form="booking-form"
           variant="primary"
           data-testid="book-save"
-          [attr.aria-disabled]="saving() ? true : null"
+          [attr.aria-disabled]="saving() || noTime() ? true : null"
         >
-          {{ 'scheduler.schedule.book.save' | transloco }}
+          {{ 'scheduler.schedule.' + (walkIn ? 'walkIn' : 'book') + '.save' | transloco }}
         </button>
       </ng-container>
     </clg-dialog>
@@ -503,12 +590,104 @@ export class BookingDialog {
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  protected readonly slot = this.data.slot;
+  private readonly transloco = inject(TranslocoService);
+  private readonly clock = inject(SCHEDULER_CLOCK);
+
+  protected readonly walkIn = this.data.walkIn ?? null;
   protected readonly lengths = LENGTHS;
-  /** How many slots in a row are free from the start; every length while no slot is chosen. */
-  protected readonly free = this.slot
-    ? freeSlotsFrom(this.slot.start, this.slot, this.slot.busy)
-    : MAX_APPOINTMENT_SLOTS;
+  protected readonly slots = signal(1);
+
+  /** "Now" of a walk-in: read again whenever the time is worked out, never while it is shown. */
+  private readonly now = signal(this.clock());
+  /** Today's schedule of the walk-in's center; null until it is read. */
+  protected readonly today = signal<Schedule | null>(this.walkIn?.schedule ?? null);
+  protected readonly todayFailed = signal(false);
+  protected readonly specialtyId = new FormControl('', { nonNullable: true });
+  protected readonly doctorId = new FormControl('', { nonNullable: true });
+  private readonly chosenSpecialtyId = signal('');
+  private readonly chosenDoctorId = signal('');
+  /** The doctors a walk-in may go to, each with today's next free time for the chosen length. */
+  private readonly doctors = computed(() => {
+    const today = this.today();
+    const now = this.now();
+    const date = cairoToday(now);
+    const slots = this.slots();
+    return (today?.doctors ?? [])
+      .filter((doctor) => doctor.active)
+      .map((doctor) => {
+        const day = today?.days.find((item) => item.doctorId === doctor.id && item.date === date);
+        return { doctor, day, time: walkInTime(day, now, slots) };
+      });
+  });
+  protected readonly specialtyOptions = computed<ClgSelectOption[]>(() =>
+    (this.today()?.specialties ?? [])
+      .filter(({ id }) => this.doctors().some(({ doctor }) => doctor.specialtyId === id))
+      .map((specialty) => ({ value: specialty.id, label: this.name(specialty) })),
+  );
+  protected readonly doctorOptions = computed<ClgSelectOption[]>(() => {
+    const specialtyId = this.chosenSpecialtyId();
+    // Read here, so the texts follow the language.
+    this.language.language();
+    return this.doctors()
+      .filter(({ doctor }) => !specialtyId || doctor.specialtyId === specialtyId)
+      .map(({ doctor, time }) => ({
+        value: doctor.id,
+        label: this.transloco.translate('scheduler.schedule.walkIn.option', {
+          doctor: this.name(doctor),
+          time:
+            time.start ??
+            this.transloco.translate(`scheduler.schedule.walkIn.reason.${time.reason}`),
+        }),
+      }));
+  });
+  private readonly walkInDoctor = computed(
+    () => this.doctors().find(({ doctor }) => doctor.id === this.chosenDoctorId()) ?? null,
+  );
+  /** The chosen doctor's next free time today, or why there is none; null while none is chosen. */
+  protected readonly walkInTime = computed<WalkInTime | null>(
+    () => this.walkInDoctor()?.time ?? null,
+  );
+  /** A walk-in's time was taken or has passed: the new one waits to be confirmed. */
+  protected readonly moved = signal(false);
+
+  /** The chosen slot, or for a walk-in the next free one of the chosen doctor. */
+  protected readonly slot = computed<BookingSlot | null>(() => {
+    const walkIn = this.walkIn;
+    if (!walkIn) {
+      return this.data.slot;
+    }
+    const chosen = this.walkInDoctor();
+    const today = this.today();
+    if (!chosen?.day || !chosen.time.start || !today) {
+      return null;
+    }
+    const { doctor, day } = chosen;
+    return {
+      centerId: walkIn.centerId,
+      center: null,
+      doctor,
+      specialty: today.specialties.find(({ id }) => id === doctor.specialtyId) ?? null,
+      date: day.date,
+      start: chosen.time.start,
+      periods: day.periods,
+      slotMinutes: day.slotMinutes,
+      busy: busyPeriodsOf(day),
+    };
+  });
+  /**
+   * How many slots in a row are free from the start; every length while no slot is chosen, and for
+   * a walk-in, whose start follows the length.
+   */
+  protected readonly free = computed(() => {
+    const slot = this.slot();
+    return slot && !this.walkIn
+      ? freeSlotsFrom(slot.start, slot, slot.busy)
+      : MAX_APPOINTMENT_SLOTS;
+  });
+  /** A walk-in whose doctor has no free time today, or whose day is not read: nothing to save. */
+  protected readonly noTime = computed(
+    () => !!this.walkIn && (!this.today() || (!!this.chosenDoctorId() && !this.slot())),
+  );
 
   protected readonly patient = signal<LookupPatient | null>(this.data.draft?.patient ?? null);
   /** The fields of a new provisional patient are shown instead of the search. */
@@ -548,29 +727,30 @@ export class BookingDialog {
   /** The chosen type, when it usually takes more slots than fit here. */
   protected readonly shortFor = computed(() => {
     const type = this.type();
-    return type && type.slots > this.free ? type : null;
+    return type && type.slots > this.free() ? type : null;
   });
 
-  protected readonly slots = signal(1);
   /** Why the appointment cannot be longer; null when every length fits. */
-  protected readonly limit = computed(() =>
-    this.slot && this.free < MAX_APPOINTMENT_SLOTS
-      ? lengthLimit(this.slot.start, this.slot, this.slot.busy)
-      : null,
-  );
+  protected readonly limit = computed(() => {
+    const slot = this.slot();
+    return slot && this.free() < MAX_APPOINTMENT_SLOTS
+      ? lengthLimit(slot.start, slot, slot.busy)
+      : null;
+  });
   protected readonly end = computed(() => {
-    const slot = this.slot;
+    const slot = this.slot();
     const slots = this.slots();
-    return slot && slots <= this.free
+    return slot && slots <= this.free()
       ? {
           time: endOfSlots(slot.start, slots, slot.slotMinutes),
           minutes: slots * slot.slotMinutes,
         }
       : null;
   });
-  protected readonly date = computed(() =>
-    this.slot ? dateLabel(this.slot.date, this.language.language()) : '',
-  );
+  protected readonly date = computed(() => {
+    const slot = this.slot();
+    return slot ? dateLabel(slot.date, this.language.language()) : '';
+  });
 
   protected readonly saving = signal(false);
   /** Translation key of why the server refused the booking. */
@@ -593,8 +773,23 @@ export class BookingDialog {
     this.typeId.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => {
       this.chosenTypeId.set(id);
       this.lengthOfType();
+      this.recalculate();
+    });
+    this.specialtyId.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => {
+      this.chosenSpecialtyId.set(id);
+      // A doctor of another specialty is no longer in the list.
+      if (!this.doctorOptions().some(({ value }) => value === this.doctorId.value)) {
+        this.doctorId.setValue('');
+      }
+    });
+    this.doctorId.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => {
+      this.chosenDoctorId.set(id);
+      this.recalculate();
     });
     this.loadTypes();
+    if (this.walkIn && !this.today()) {
+      this.loadToday();
+    }
   }
 
   /** False while the booking is being saved. */
@@ -617,6 +812,51 @@ export class BookingDialog {
 
   protected typeMissing(): boolean {
     return this.submitted() && !this.type();
+  }
+
+  protected doctorMissing(): boolean {
+    return this.submitted() && !this.chosenDoctorId();
+  }
+
+  protected chooseLength(count: number): void {
+    this.slots.set(count);
+    this.recalculate();
+  }
+
+  /** Reads today's schedule of the walk-in's center. */
+  protected loadToday(): void {
+    const walkIn = this.walkIn;
+    if (!walkIn) {
+      return;
+    }
+    this.todayFailed.set(false);
+    const date = cairoToday(this.clock());
+    this.api
+      .schedule(walkIn.centerId, date, date)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (schedule) => {
+          this.today.set(schedule);
+          this.now.set(this.clock());
+          this.saving.set(false);
+          if (this.moved()) {
+            this.focus('[data-testid="book-save"]');
+          }
+        },
+        error: () => {
+          this.today.set(null);
+          this.todayFailed.set(true);
+          this.saving.set(false);
+        },
+      });
+  }
+
+  /** The doctor, the type or the length of a walk-in changed: its time is worked out from now. */
+  private recalculate(): void {
+    if (this.walkIn) {
+      this.now.set(this.clock());
+      this.moved.set(false);
+    }
   }
 
   protected loadTypes(): void {
@@ -681,10 +921,11 @@ export class BookingDialog {
   }
 
   protected save(): void {
-    const slot = this.slot;
-    if (this.saving() || !slot) {
+    if (this.saving() || this.noTime() || (!this.walkIn && !this.slot())) {
       return;
     }
+    // What the user sees now is what may be saved.
+    const shown = this.slot()?.start;
     this.problem.set(null);
     this.formErrors.clear();
     this.submitted.set(true);
@@ -703,11 +944,27 @@ export class BookingDialog {
       this.focus('[data-testid="book-patient"] input[aria-invalid="true"]');
       return;
     }
+    if (this.walkIn && !this.chosenDoctorId()) {
+      this.focus('[data-testid="walkin-doctor"] select');
+      return;
+    }
     const type = this.type();
-    if (!type || this.slots() > this.free) {
+    if (!type || this.slots() > this.free()) {
       this.focus('[data-testid="book-type"] select');
       return;
     }
+    if (this.walkIn) {
+      // The time may have passed while the dialog was open.
+      this.now.set(this.clock());
+    }
+    const slot = this.slot();
+    if (!slot || slot.start !== shown) {
+      // Never another time without the user seeing it first: it is shown, and saved when confirmed.
+      this.moved.set(true);
+      this.focus('[data-testid="book-save"]', '[data-testid="walkin-doctor"] select');
+      return;
+    }
+    this.moved.set(false);
     this.saving.set(true);
     if (patient) {
       this.book(slot, patient, type.id);
@@ -755,12 +1012,18 @@ export class BookingDialog {
         typeId,
         slots: this.slots(),
         patientId: patient.id,
-        walkIn: false,
+        walkIn: this.walkIn !== null,
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (booked) => this.close({ booked }),
         error: (error: unknown) => {
+          if (this.walkIn && appointmentErrorOf(error) === APPOINTMENT_ERRORS.slotTaken) {
+            // Today is read again; the new time is shown and has to be confirmed.
+            this.moved.set(true);
+            this.loadToday();
+            return;
+          }
           this.saving.set(false);
           switch (appointmentErrorOf(error)) {
             case APPOINTMENT_ERRORS.slotTaken:
@@ -789,7 +1052,7 @@ export class BookingDialog {
   private lengthOfType(): void {
     const type = this.type();
     if (type) {
-      this.slots.set(Math.max(1, Math.min(type.slots, this.free)));
+      this.slots.set(Math.max(1, Math.min(type.slots, this.free())));
     }
   }
 

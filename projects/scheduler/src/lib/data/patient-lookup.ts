@@ -1,3 +1,4 @@
+import { InjectionToken } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { PatientStatus } from './scheduler.models';
@@ -33,3 +34,11 @@ export abstract class PatientLookup {
   abstract search(key: PatientLookupKey): Observable<LookupPatient[]>;
   abstract createProvisional(patient: NewProvisionalPatient): Observable<LookupPatient>;
 }
+
+/**
+ * Opens the app's page that completes the registration of a provisional patient, by ID only: the
+ * patient pages belong to the app. Optional: without it "Complete registration" is not offered.
+ */
+export const SCHEDULER_COMPLETE_REGISTRATION = new InjectionToken<(patientId: string) => void>(
+  'SCHEDULER_COMPLETE_REGISTRATION',
+);

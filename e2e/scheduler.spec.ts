@@ -322,7 +322,7 @@ for (const lang of ['ar', 'en'] as const) {
       await expect(byId(page, 'week-view')).toBeVisible();
       await byId(page, 'rebooking-list').focus();
       const order: (string | null | undefined)[] = [];
-      for (let i = 0; i < 13; i++) {
+      for (let i = 0; i < 14; i++) {
         order.push(await focusedId(page));
         await page.keyboard.press('Tab');
       }
@@ -334,6 +334,7 @@ for (const lang of ['ar', 'en'] as const) {
         'next',
         'date-picker',
         'find-appointment',
+        'walk-in',
         'view',
         'center-picker',
         'doctor-filter-button',
