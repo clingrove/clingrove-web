@@ -34,9 +34,12 @@ import { appointmentErrorOf } from '../data/scheduler-errors';
 import {
   AppointmentDetails,
   AppointmentType,
+  LocalDate,
+  LocalTime,
   ScheduleDoctor,
   ScheduleSpecialty,
 } from '../data/scheduler.models';
+import { openCancelAppointment } from './cancel-appointment-dialog';
 import { RebookingBadge } from './rebooking-badge';
 import { ScheduleAccess } from './schedule-access';
 import { ScheduleStore } from './schedule.store';
@@ -49,11 +52,21 @@ export interface AppointmentDetailsData {
   specialties: readonly ScheduleSpecialty[];
 }
 
-/** 'gone': the appointment is no longer there, and the calendar has to be read again. */
-export type AppointmentDetailsResult = 'gone';
+/** Where a cancelled appointment was: its first slot is free again. */
+export interface FreedSlot {
+  doctorId: string;
+  date: LocalDate;
+  start: LocalTime;
+}
 
 /**
- * Closes with 'gone' or with nothing. Pass the opener's injector: the page provides the store and
+ * 'gone': the appointment is no longer there. `cancelled`: it was cancelled here. Either way the
+ * calendar has to be read again.
+ */
+export type AppointmentDetailsResult = 'gone' | { cancelled: FreedSlot };
+
+/**
+ * Closes with 'gone', with what was cancelled, or with nothing. Pass the opener's injector: the page provides the store and
  * the role service, and the app provides SchedulerApi on the route; a dialog sees none by itself.
  * The opener gives the focus back to the card, so the CDK does not.
  */
@@ -71,7 +84,8 @@ export function openAppointmentDetails(
 
 /**
  * One appointment, read with GET appointments/{id}, and what the user may do with it: the desk
- * marks today's booked appointment as arrived, a doctor only reads. Never a visit reason and never
+ * marks today's booked appointment as arrived and cancels a booked one of today or later, a doctor
+ * only reads. Never a visit reason and never
  * more of the mobile than its last three digits: the server sends neither. What is shown lives in
  * this component only and is gone when the dialog closes.
  */
@@ -182,7 +196,7 @@ export function openAppointmentDetails(
           </div>
         }
       </div>
-      <!-- The actions of the appointment, by role and status; cancel and move come here next. -->
+      <!-- The actions of the appointment, by role and status; move comes here next. -->
       <div
         clgDialogActions
         class="flex min-w-0 flex-wrap justify-end gap-2"
@@ -198,6 +212,19 @@ export function openAppointmentDetails(
               (click)="completeRegistration(item.patientId)"
             >
               {{ 'scheduler.schedule.walkIn.complete' | transloco }}
+            </button>
+          }
+          @if (item.cancels) {
+            <button
+              clgButton
+              variant="danger"
+              type="button"
+              aria-haspopup="dialog"
+              data-testid="details-cancel"
+              [disabled]="busy()"
+              (click)="cancel()"
+            >
+              {{ 'scheduler.schedule.details.cancel.action' | transloco }}
             </button>
           }
           @if (item.marksArrived) {
@@ -230,6 +257,8 @@ export class AppointmentDetailsDialog {
   private readonly store = inject(ScheduleStore);
   private readonly language = inject(LanguageService);
   private readonly confirm = inject(ClgConfirmService);
+  private readonly dialogs = inject(ClgDialogService);
+  private readonly injector = inject(Injector);
   private readonly toasts = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly register = inject(SCHEDULER_COMPLETE_REGISTRATION, { optional: true });
@@ -266,6 +295,7 @@ export class AppointmentDetailsDialog {
       center: named(this.data.centers.find(({ id }) => id === details.centerId)),
       type: named(this.types().find(({ id }) => id === details.typeId)),
       marksArrived: this.access.marksArrived(details),
+      cancels: this.access.cancels(details),
       completesRegistration: this.register !== null && this.access.completesRegistration(details),
     };
   });
@@ -324,6 +354,45 @@ export class AppointmentDetailsDialog {
       .subscribe((confirmed) => {
         if (confirmed) {
           this.checkIn(details);
+        }
+      });
+  }
+
+  /**
+   * Asks first, with the appointment and for the reason. Cancelled: both dialogs close, and the
+   * opener reads the calendar again and moves the focus to the freed slot.
+   */
+  protected cancel(): void {
+    const details = this.details();
+    const shown = this.shown();
+    if (!details || !shown?.cancels || this.busy()) {
+      return;
+    }
+    openCancelAppointment(this.dialogs, this.injector, {
+      id: details.id,
+      version: details.version,
+      patient: shown.patient,
+      doctor: shown.doctor,
+      date: shown.date,
+      time: shown.time,
+    })
+      .closed.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((result) => {
+        if (!result) {
+          return;
+        }
+        if (result === 'gone') {
+          this.gone();
+        } else if ('cancelled' in result) {
+          const { doctorId, date, start } = details;
+          this.toasts.success('scheduler.schedule.details.cancel.done');
+          this.ref.close({ cancelled: { doctorId, date, start } });
+        } else {
+          // Someone else changed it (409 status-changed, 412): the message, then the appointment
+          // as it is, in the dialog and on the calendar.
+          this.toasts.error({ messageKey: `errors.${result.refused}` });
+          this.load();
+          this.store.retry();
         }
       });
   }

@@ -72,6 +72,15 @@ export class ScheduleAccess {
     );
   }
 
+  /**
+   * "Cancel appointment" is the desk's, for a BOOKED appointment of today or later, with a reason.
+   * There is no undo. The centers on the page are the receptionist's own, and the server refuses
+   * any other.
+   */
+  cancels({ status, date }: Pick<AppointmentDetails, 'status' | 'date'>): boolean {
+    return this.findsAppointments() && status === 'BOOKED' && date >= this.today();
+  }
+
   /** The desk completes a provisional patient's registration, before and after the arrival. */
   completesRegistration({
     status,

@@ -242,6 +242,17 @@
           "message": "{{patient}}, {{time}}. This cannot be undone.",
           "done": "The patient is marked as arrived.",
           "failed": "The appointment could not be marked as arrived. Try again."
+        },
+        "cancel": {
+          "action": "Cancel appointment",
+          "keep": "Keep appointment",
+          "title": "Cancel this appointment?",
+          "patient": "Patient",
+          "reason": "Reason for cancelling",
+          "reasonRequired": "Choose a reason.",
+          "warning": "The time becomes free again. This cannot be undone.",
+          "done": "The appointment is cancelled.",
+          "failed": "The appointment could not be cancelled. Try again."
         }
       },
       "dayView": {
