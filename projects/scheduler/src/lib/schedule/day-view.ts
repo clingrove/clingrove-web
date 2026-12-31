@@ -150,6 +150,7 @@ const REM_PER_MINUTE = 0.125;
                             class="group/free flex size-full cursor-pointer gap-1.5 overflow-hidden border-b px-2 text-start text-xs leading-4 whitespace-nowrap text-ink-700 transition-colors hover:bg-forest-50 focus-visible:bg-forest-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest-700 motion-reduce:transition-none"
                             aria-haspopup="dialog"
                             data-testid="book-slot"
+                            [attr.data-slot-start]="startTime(block.start)"
                             [class]="block.end % 60 === 0 ? 'border-ink-200' : 'border-ink-100'"
                             [attr.aria-label]="
                               'scheduler.schedule.book.slot'

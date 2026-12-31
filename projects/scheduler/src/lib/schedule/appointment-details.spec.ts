@@ -22,6 +22,8 @@ import { SCHEDULER_USER_ID, SCHEDULER_USER_ROLES } from '../data/scheduler-user'
 import {
   AppointmentDetails,
   AppointmentDetailsStatus,
+  CANCEL_REASONS,
+  CancelReason,
   PatientStatus,
 } from '../data/scheduler.models';
 import { SCHEDULER_ROUTES } from '../scheduler.routes';
@@ -60,7 +62,11 @@ const texts = (lang: string) => ({
         patient: { status: { PROVISIONAL: `provisional ${lang}`, INACTIVE: `inactive ${lang}` } },
       },
       walkIn: { complete: `complete ${lang}` },
-      rebooking: { badge: `rebook ${lang}`, status: '{{status}}, rebook' },
+      rebooking: {
+        badge: `rebook ${lang}`,
+        status: '{{status}}, rebook',
+        count: `{{count}} to rebook ${lang}`,
+      },
       details: {
         title: `details ${lang}`,
         status: {
@@ -69,7 +75,27 @@ const texts = (lang: string) => ({
           CANCELLED: `cancelled ${lang}`,
         },
         walkIn: `walk-in ${lang}`,
-        cancelReason: { label: `reason ${lang}`, BOOKED_BY_MISTAKE: `by mistake ${lang}` },
+        date: `date ${lang}`,
+        time: `time ${lang}`,
+        doctor: `doctor ${lang}`,
+        cancelReason: {
+          label: `reason ${lang}`,
+          PATIENT_REQUEST: `patient request ${lang}`,
+          DOCTOR_UNAVAILABLE: `doctor unavailable ${lang}`,
+          BOOKED_BY_MISTAKE: `by mistake ${lang}`,
+          OTHER: `other ${lang}`,
+        },
+        cancel: {
+          action: `cancel appointment ${lang}`,
+          keep: `keep appointment ${lang}`,
+          title: `cancel? ${lang}`,
+          patient: `patient ${lang}`,
+          reason: `why ${lang}`,
+          reasonRequired: `choose a reason ${lang}`,
+          warning: `no undo ${lang}`,
+          done: `cancelled toast ${lang}`,
+          failed: `cancel failed ${lang}`,
+        },
         loadFailed: `load failed ${lang}`,
         gone: `gone ${lang}`,
         arrive: {
@@ -90,6 +116,8 @@ describe('Appointment details', () => {
   let api: FakeSchedulerApi;
   let read: jasmine.Spy<SchedulerApi['appointment']>;
   let checkIn: jasmine.Spy<SchedulerApi['checkIn']>;
+  let cancel: jasmine.Spy<SchedulerApi['cancelAppointment']>;
+  let rebooking: jasmine.Spy<SchedulerApi['rebooking']>;
   let schedule: jasmine.Spy<SchedulerApi['schedule']>;
   let register: jasmine.Spy<(patientId: string) => void>;
 
@@ -116,6 +144,8 @@ describe('Appointment details', () => {
     acting = roles;
     read = spyOn(api, 'appointment').and.callThrough();
     checkIn = spyOn(api, 'checkIn').and.callThrough();
+    cancel = spyOn(api, 'cancelAppointment').and.callThrough();
+    rebooking = spyOn(api, 'rebooking').and.callThrough();
     schedule = spyOn(api, 'schedule').and.callThrough();
     register = jasmine.createSpy('register');
     TestBed.configureTestingModule({
@@ -242,7 +272,7 @@ describe('Appointment details', () => {
       expect(all('details-walk-in').length).toBe(0);
       expect(all('details-rebooking').length).toBe(0);
       expect(all('details-cancel-reason').length).toBe(0);
-      expect(actions()).toEqual(['details-arrive', 'details-close']);
+      expect(actions()).toEqual(['details-cancel', 'details-arrive', 'details-close']);
     });
 
     it('never the full mobile, and no visit reason', async () => {
@@ -273,14 +303,14 @@ describe('Appointment details', () => {
       expect(actions()).toEqual(['details-close']);
     });
 
-    it('tomorrow, needs rebooking: marked, and not to be marked as arrived', async () => {
+    it('tomorrow, needs rebooking: marked, to cancel but not to be marked as arrived', async () => {
       await open();
       await click(one('next'));
       await show('a13');
       expect(text('details-date')).toBe('Monday, 2 March 2026');
       expect(text('details-rebooking')).toBe('rebook en');
       expect(text('details-status')).toBe('booked en');
-      expect(actions()).toEqual(['details-close']);
+      expect(actions()).toEqual(['details-cancel', 'details-close']);
     });
 
     it('a later day: a provisional patient can be registered, an inactive one not', async () => {
@@ -289,11 +319,11 @@ describe('Appointment details', () => {
       await click(one('next'));
       await show('a2');
       expect(text('details-patient-status')).toBe('provisional en');
-      expect(actions()).toEqual(['details-complete', 'details-close']);
+      expect(actions()).toEqual(['details-complete', 'details-cancel', 'details-close']);
       await click(one('details-close'));
       await show('a3');
       expect(text('details-patient-status')).toBe('inactive en');
-      expect(actions()).toEqual(['details-close']);
+      expect(actions()).toEqual(['details-cancel', 'details-close']);
     });
 
     it('yesterday: an appointment that stayed booked cannot be marked as arrived', async () => {
@@ -352,7 +382,12 @@ describe('Appointment details', () => {
       await show(id);
       expect(text('details-patient')).toBe('Selim Ramy');
       expect(text('details-patient-status')).toBe('provisional en');
-      expect(actions()).toEqual(['details-complete', 'details-arrive', 'details-close']);
+      expect(actions()).toEqual([
+        'details-complete',
+        'details-cancel',
+        'details-arrive',
+        'details-close',
+      ]);
 
       await arrive();
       expect(checkIn).toHaveBeenCalledOnceWith(id, 1);
@@ -409,7 +444,7 @@ describe('Appointment details', () => {
         await arrive();
         expect(toasts()).toEqual(['error: scheduler.schedule.details.arrive.failed']);
         expect(read).not.toHaveBeenCalled();
-        expect(actions()).toEqual(['details-arrive', 'details-close']);
+        expect(actions()).toEqual(['details-cancel', 'details-arrive', 'details-close']);
         await arrive();
         expect(text('details-status')).toBe('arrived en');
       });
@@ -424,6 +459,334 @@ describe('Appointment details', () => {
       expect(dialog()).toBeNull();
       expect(toasts()).toEqual(['error: scheduler.schedule.details.gone']);
       expect(schedule).toHaveBeenCalledOnceWith('maadi', DATE, DATE);
+    });
+  });
+
+  describe('cancel an appointment', () => {
+    const confirmDialog = () =>
+      document.querySelector<HTMLElement>('clg-cancel-appointment-dialog');
+    const reasons = () => all('cancel-reason') as HTMLInputElement[];
+    const slots = (doctorId: string) =>
+      all(
+        'book-slot',
+        document.querySelector(`[data-testid="day-column"][data-id="${doctorId}"]`)!,
+      );
+    const starts = (doctorId: string) => slots(doctorId).map((item) => item.dataset['slotStart']);
+
+    /** Presses "Cancel appointment" in the details, chooses the reason, and confirms. */
+    async function cancelWith(reason?: CancelReason) {
+      await click(one('details-cancel'));
+      await confirmWith(reason);
+    }
+
+    async function confirmWith(reason?: CancelReason) {
+      if (reason) {
+        await click(reasons().find((item) => item.value === reason)!);
+      }
+      await click(one('cancel-confirm'));
+    }
+
+    it('asks first: patient, doctor, date, time and the reasons, none chosen', async () => {
+      await open();
+      await show('a1');
+      await click(one('details-cancel'));
+      expect(text('cancel-patient')).toBe('Omar Khaled');
+      expect(text('cancel-doctor')).toBe('Sara Nabil');
+      expect(text('cancel-date')).toBe('Sunday, 1 March 2026');
+      expect(text('cancel-time')).toBe('10:00–10:30');
+      expect(reasons().map((item) => item.value)).toEqual([...CANCEL_REASONS]);
+      expect(reasons().some((item) => item.checked)).toBeFalse();
+      expect(reasons().map((item) => clean(item.closest('label')!.textContent))).toEqual([
+        'patient request en',
+        'doctor unavailable en',
+        'by mistake en',
+        'other en',
+      ]);
+      // No free text.
+      expect(confirmDialog()!.querySelectorAll('textarea, input:not([type="radio"])').length).toBe(
+        0,
+      );
+      // Two buttons that cannot be mistaken for each other: no bare "Cancel".
+      expect(text('cancel-confirm')).toBe('cancel appointment en');
+      expect(text('cancel-keep')).toBe('keep appointment en');
+      expect(confirmDialog()!.textContent).not.toContain('cancel en');
+
+      await click(one('cancel-keep'));
+      expect(confirmDialog()).toBeNull();
+      expect(cancel).not.toHaveBeenCalled();
+      expect(dialog()).not.toBeNull();
+      expect(text('details-status')).toBe('booked en');
+    });
+
+    it('no reason: says so, and nothing is sent', async () => {
+      await open();
+      await show('a1');
+      await cancelWith();
+      expect(cancel).not.toHaveBeenCalled();
+      expect(text('cancel-reason-error')).toBe('choose a reason en');
+      expect(one('cancel-reason-error').getAttribute('role')).toBe('alert');
+      expect(one('cancel-reasons').getAttribute('aria-invalid')).toBe('true');
+      expect(document.activeElement).toBe(reasons()[0]);
+      expect(confirmDialog()).not.toBeNull();
+
+      await click(reasons()[3]);
+      expect(all('cancel-reason-error').length).toBe(0);
+      await click(one('cancel-confirm'));
+      expect(cancel).toHaveBeenCalledOnceWith('a1', 1, 'OTHER');
+    });
+
+    for (const reason of CANCEL_REASONS) {
+      it(`${reason}: sends it with the version, closes both dialogs and reads again`, async () => {
+        await open();
+        await show('a1');
+        schedule.calls.reset();
+        rebooking.calls.reset();
+        await cancelWith(reason);
+        // The HTTP API sends the version as If-Match.
+        expect(cancel).toHaveBeenCalledOnceWith('a1', 1, reason);
+        expect(confirmDialog()).toBeNull();
+        expect(dialog()).toBeNull();
+        expect(toasts()).toEqual(['success: scheduler.schedule.details.cancel.done']);
+        expect(schedule).toHaveBeenCalledOnceWith('maadi', DATE, DATE);
+        expect(rebooking).toHaveBeenCalledOnceWith('maadi');
+        // Kept by the server with its reason, and not on the schedule.
+        expect(document.querySelector('[data-appointment-id="a1"]')).toBeNull();
+        const kept = await firstValueFrom(api.appointment('a1'));
+        expect(kept.status).toBe('CANCELLED');
+        expect(kept.cancelReason).toBe(reason);
+        // The freed slot has the focus.
+        expect(starts('sara')).toContain('10:00');
+        expect(document.activeElement).toBe(
+          slots('sara').find((item) => item.dataset['slotStart'] === '10:00')!,
+        );
+      });
+    }
+
+    it('an arrived appointment and a past one cannot be cancelled', async () => {
+      await open();
+      await show('a5');
+      expect(text('details-status')).toBe('arrived en');
+      expect(all('details-cancel').length).toBe(0);
+      await click(one('details-close'));
+
+      const a1 = await firstValueFrom(api.appointment('a1'));
+      read.and.returnValue(of({ ...a1, date: '2026-02-28' }));
+      await show('a1');
+      expect(text('details-status')).toBe('booked en');
+      expect(all('details-cancel').length).toBe(0);
+    });
+
+    it('a 2-slot appointment frees both slots', async () => {
+      let id = '';
+      await open({
+        before: async (fake) =>
+          ({ id } = await firstValueFrom(
+            fake.bookAppointment({
+              centerId: 'maadi',
+              doctorId: 'sara',
+              date: DATE,
+              start: '11:00',
+              typeId: 'procedure',
+              slots: 2,
+              patientId: 'p15',
+              walkIn: false,
+            }),
+          )),
+      });
+      expect(starts('sara')).not.toContain('11:00');
+      expect(starts('sara')).not.toContain('11:30');
+      await show(id);
+      expect(text('details-time')).toBe('11:00–12:00');
+      await cancelWith('PATIENT_REQUEST');
+      expect(starts('sara')).toContain('11:00');
+      expect(starts('sara')).toContain('11:30');
+      // The first of them has the focus.
+      expect((document.activeElement as HTMLElement).dataset['slotStart']).toBe('11:00');
+    });
+
+    it('needs rebooking: the counter follows the cancellation', async () => {
+      await open();
+      await click(one('next'));
+      const { count } = await firstValueFrom(api.rebooking('maadi'));
+      expect(count).toBeGreaterThan(0);
+      expect(text('rebooking-list')).toBe(`${count} to rebook en`);
+      await show('a13');
+      expect(text('details-rebooking')).toBe('rebook en');
+      rebooking.calls.reset();
+      await cancelWith('DOCTOR_UNAVAILABLE');
+      expect(rebooking).toHaveBeenCalledOnceWith('maadi');
+      expect(text(count > 1 ? 'rebooking-list' : 'rebooking-count')).toBe(
+        `${count - 1} to rebook en`,
+      );
+      // Hany is absent: there is no slot to book, so the schedule has the focus.
+      expect(document.activeElement).toBe(one('schedule-grid'));
+    });
+
+    for (const [failure, message] of [
+      ['status-changed', 'errors.appointment.status-changed'],
+      ['stale', 'errors.common.precondition-failed'],
+    ] as [FakeFailure, string][]) {
+      it(`${failure}: a message, then the current details`, async () => {
+        await open();
+        await show('a1');
+        read.calls.reset();
+        schedule.calls.reset();
+        api.failNext(failure);
+        await cancelWith('OTHER');
+        expect(toasts()).toEqual([`error: ${message}`]);
+        expect(confirmDialog()).toBeNull();
+        expect(dialog()).not.toBeNull();
+        expect(read).toHaveBeenCalledOnceWith('a1');
+        expect(schedule).toHaveBeenCalledTimes(1);
+        expect(text('details-status')).toBe('booked en');
+      });
+    }
+
+    it('arrived meanwhile: status-changed, then it shows as arrived', async () => {
+      await open();
+      await show('a1');
+      await firstValueFrom(api.checkIn('a1', 1));
+      await cancelWith('BOOKED_BY_MISTAKE');
+      expect(toasts()).toEqual(['error: errors.appointment.status-changed']);
+      expect(text('details-status')).toBe('arrived en');
+      expect(actions()).toEqual(['details-close']);
+      expect(text('status', card('a1'))).toBe('arrived en');
+    });
+
+    for (const failure of ['server', 'network', 'forbidden'] as FakeFailure[]) {
+      it(`${failure} error: a message, the reason stays and it can be tried again`, async () => {
+        await open();
+        await show('a1');
+        read.calls.reset();
+        api.failNext(failure);
+        await cancelWith('PATIENT_REQUEST');
+        expect(text('cancel-failed')).toBe('cancel failed en');
+        expect(read).not.toHaveBeenCalled();
+        expect(dialog()).not.toBeNull();
+        expect(reasons().find((item) => item.checked)?.value).toBe('PATIENT_REQUEST');
+        await click(one('cancel-confirm'));
+        expect(cancel.calls.allArgs()).toEqual([
+          ['a1', 1, 'PATIENT_REQUEST'],
+          ['a1', 1, 'PATIENT_REQUEST'],
+        ]);
+        expect(confirmDialog()).toBeNull();
+        expect(dialog()).toBeNull();
+      });
+    }
+
+    it('the appointment is gone: closes both and reads the schedule again', async () => {
+      await open();
+      await show('a1');
+      schedule.calls.reset();
+      cancel.and.returnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+      await cancelWith('OTHER');
+      expect(confirmDialog()).toBeNull();
+      expect(dialog()).toBeNull();
+      expect(toasts()).toEqual(['error: scheduler.schedule.details.gone']);
+      expect(schedule).toHaveBeenCalledOnceWith('maadi', DATE, DATE);
+    });
+
+    for (const roles of [['DOCTOR'], ['ORG_ADMIN', 'DOCTOR']]) {
+      it(`${roles.join(' and ')}: reads only, no cancel`, async () => {
+        await open({ roles });
+        await show('a1');
+        expect(all('details-cancel').length).toBe(0);
+      });
+    }
+
+    it('keyboard: native radios in one group, Enter sends, Escape keeps the appointment', async () => {
+      await open();
+      await show('a1');
+      const opener = one('details-cancel');
+      expect(opener.getAttribute('aria-haspopup')).toBe('dialog');
+      opener.focus();
+      await click(opener);
+      const container = confirmDialog()!.closest<HTMLElement>('[role="dialog"]')!;
+      expect(container.contains(document.activeElement)).toBeTrue();
+      expect(
+        clean(document.getElementById(container.getAttribute('aria-labelledby')!)!.textContent),
+      ).toBe('cancel? en');
+      const group = one('cancel-reasons');
+      expect(group.getAttribute('role')).toBe('radiogroup');
+      expect(group.getAttribute('aria-required')).toBe('true');
+      expect(
+        clean(document.getElementById(group.getAttribute('aria-labelledby')!)!.textContent),
+      ).toBe('why en');
+      // One name: the arrow keys move between them, and Tab reaches the group once.
+      expect(new Set(reasons().map((item) => item.name)).size).toBe(1);
+      expect(reasons().every((item) => item.type === 'radio' && item.closest('label'))).toBeTrue();
+      // Enter in the form presses its submit button, which is outside it.
+      const submit = one('cancel-confirm') as HTMLButtonElement;
+      expect(submit.type).toBe('submit');
+      expect(submit.form).toBe(one('cancel-form') as HTMLFormElement);
+      expect((one('cancel-keep') as HTMLButtonElement).type).toBe('button');
+
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+      );
+      await settle();
+      expect(confirmDialog()).toBeNull();
+      expect(dialog()).not.toBeNull();
+      expect(cancel).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(one('details-cancel'));
+
+      await click(one('details-cancel'));
+      await click(reasons()[0]);
+      (one('cancel-form') as HTMLFormElement).requestSubmit();
+      await settle();
+      expect(cancel).toHaveBeenCalledOnceWith('a1', 1, 'PATIENT_REQUEST');
+      expect(dialog()).toBeNull();
+    });
+
+    it('Week: after a cancel the schedule has the focus', async () => {
+      await open({ view: 'week' });
+      await show('a1');
+      await cancelWith('OTHER');
+      expect(dialog()).toBeNull();
+      expect(document.querySelector('[data-appointment-id="a1"]')).toBeNull();
+      expect(document.activeElement).toBe(one('schedule-grid'));
+    });
+
+    it('Arabic: right to left, with the Arabic names', async () => {
+      await open({ lang: 'ar' });
+      await show('a1');
+      await click(one('details-cancel'));
+      expect(confirmDialog()!.closest('[dir]')!.getAttribute('dir')).toBe('rtl');
+      expect(text('cancel-patient')).toBe('عمر خالد');
+      expect(text('cancel-doctor')).toBe('سارة نبيل');
+      expect(text('cancel-date')).toMatch(/مارس/);
+      expect(one('cancel-time').textContent).toContain('\u{2066}10:00');
+      expect(text('cancel-confirm')).toBe('cancel appointment ar');
+      expect(text('cancel-keep')).toBe('keep appointment ar');
+      await confirmWith('OTHER');
+      expect(cancel).toHaveBeenCalledOnceWith('a1', 1, 'OTHER');
+      expect(dialog()).toBeNull();
+    });
+
+    it('English: left to right', async () => {
+      await open({ lang: 'en' });
+      await show('a1');
+      await click(one('details-cancel'));
+      expect(confirmDialog()!.closest('[dir]')!.getAttribute('dir')).toBe('ltr');
+      expect(text('cancel-doctor')).toBe('Sara Nabil');
+    });
+
+    it('375 px: the question fits without scrolling sideways', async () => {
+      await open();
+      await show('a1');
+      await click(one('details-cancel'));
+      const pane = confirmDialog()!.closest<HTMLElement>('.cdk-overlay-pane')!;
+      const wrapper = pane.closest<HTMLElement>('.cdk-global-overlay-wrapper')!;
+      wrapper.style.width = '375px';
+      const edge = pane.getBoundingClientRect();
+      expect(edge.width).toBeLessThanOrEqual(375);
+      expect(pane.scrollWidth).toBeLessThanOrEqual(pane.clientWidth);
+      for (const item of pane.querySelectorAll<HTMLElement>('button, label, dt, dd, p')) {
+        const box = item.getBoundingClientRect();
+        expect(box.left).toBeGreaterThanOrEqual(Math.floor(edge.left));
+        expect(box.right).toBeLessThanOrEqual(Math.ceil(edge.right));
+      }
+      wrapper.style.width = '';
     });
   });
 
@@ -493,7 +856,7 @@ describe('Appointment details', () => {
     it('a receptionist who is a doctor marks as arrived', async () => {
       await open({ roles: ['DOCTOR', 'RECEPTIONIST'] });
       await show('a1');
-      expect(actions()).toEqual(['details-arrive', 'details-close']);
+      expect(actions()).toEqual(['details-cancel', 'details-arrive', 'details-close']);
     });
 
     describe('the role service', () => {
@@ -531,6 +894,10 @@ describe('Appointment details', () => {
           expect(desk.completesRegistration(item))
             .withContext(JSON.stringify(item))
             .toBe(item.patientStatus === 'PROVISIONAL' && item.status !== 'CANCELLED');
+          // Today or later, whoever the patient is; never an arrived or a past one.
+          expect(desk.cancels(item))
+            .withContext(JSON.stringify(item))
+            .toBe(item.status === 'BOOKED' && item.date >= DATE);
         }
       });
 
@@ -540,6 +907,7 @@ describe('Appointment details', () => {
           expect(other.opensAppointments()).toBe(roles.includes('DOCTOR'));
           for (const item of cases) {
             expect(other.marksArrived(item)).toBeFalse();
+            expect(other.cancels(item)).toBeFalse();
             expect(other.completesRegistration(item)).toBeFalse();
           }
         });
@@ -654,8 +1022,8 @@ describe('Appointment details', () => {
       const edge = pane.getBoundingClientRect();
       expect(edge.width).toBeLessThanOrEqual(375);
       expect(pane.scrollWidth).toBeLessThanOrEqual(pane.clientWidth);
-      // All three actions are there: the longest row of buttons.
-      expect(actions().length).toBe(3);
+      // All four actions are there: the longest row of buttons.
+      expect(actions().length).toBe(4);
       for (const item of pane.querySelectorAll<HTMLElement>('button, dt, dd, p')) {
         const box = item.getBoundingClientRect();
         expect(box.left).toBeGreaterThanOrEqual(Math.floor(edge.left));
