@@ -91,6 +91,32 @@
         "action": "Add appointment",
         "notYet": "Adding appointments is not available yet."
       },
+      "walkIn": {
+        "action": "Walk-in",
+        "title": "Walk-in today",
+        "save": "Save walk-in",
+        "saved": "Walk-in saved. The patient is marked as arrived.",
+        "specialty": "Specialty",
+        "allSpecialties": "All specialties",
+        "doctor": "Doctor",
+        "doctorRequired": "Choose a doctor.",
+        "option": "{{doctor}} · {{time}}",
+        "next": "Next free time today:",
+        "failed": "Today’s schedule could not be loaded.",
+        "noDoctors": "This center has no doctors for a walk-in.",
+        "reason": {
+          "FULL": "No free time left today",
+          "ABSENT": "Absent today",
+          "OFF": "Off today",
+          "CENTER_CLOSED": "The center is closed today",
+          "HOURS_NOT_SET": "Working hours are not set"
+        },
+        "moved": "The time changed: the next free time is now {{time}}. Save again to confirm it.",
+        "gone": "That time is no longer free, and this doctor has no other free time today.",
+        "provisional": "{{patient}} has arrived as a provisional patient.",
+        "complete": "Complete registration",
+        "dismiss": "Dismiss"
+      },
       "book": {
         "slot": "Book: {{doctor}}, {{date}}, {{time}}",
         "title": "Book an appointment",

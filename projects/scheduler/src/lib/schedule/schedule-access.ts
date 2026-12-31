@@ -32,6 +32,12 @@ export class ScheduleAccess {
   readonly addsAppointments = this.findsAppointments;
 
   /**
+   * A walk-in is the desk's work too, on any date or view: it is always for today. The centers on
+   * the page are the receptionist's own, and the server refuses any other.
+   */
+  readonly addsWalkIns = this.findsAppointments;
+
+  /**
    * The desk books a free slot until it ends: one that has begun is still for a patient who has
    * just arrived. The centers on the page are the receptionist's own, and the server refuses any
    * other. `end` and `now` are minutes of the day in Cairo.

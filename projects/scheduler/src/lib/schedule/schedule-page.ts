@@ -98,6 +98,37 @@ import { WeekView } from './week-view';
                   </button>
                 </div>
               }
+              @if (arrivedPatient(); as patient) {
+                <!-- The walk-in is saved; a provisional patient can be registered in full now. -->
+                <div
+                  class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-forest-200 bg-forest-50 px-3 py-2 text-sm text-forest-800"
+                  role="status"
+                  data-testid="walkin-provisional"
+                >
+                  <span class="min-w-0 flex-1 basis-64">{{
+                    'scheduler.schedule.walkIn.provisional' | transloco: { patient }
+                  }}</span>
+                  @if (booking.completesRegistration) {
+                    <button
+                      clgButton
+                      type="button"
+                      data-testid="walkin-complete"
+                      (click)="booking.completeRegistration()"
+                    >
+                      {{ 'scheduler.schedule.walkIn.complete' | transloco }}
+                    </button>
+                  }
+                  <button
+                    clgButton
+                    variant="ghost"
+                    type="button"
+                    data-testid="walkin-dismiss"
+                    (click)="booking.forgetArrived()"
+                  >
+                    {{ 'scheduler.schedule.walkIn.dismiss' | transloco }}
+                  </button>
+                </div>
+              }
               @if (!store.centerId()) {
                 <clg-empty-state
                   data-testid="choose-center"
@@ -201,6 +232,14 @@ export class SchedulePage {
   /** The name of the patient whose booking waits for another time. */
   protected readonly draftPatient = computed(() => {
     const patient = this.booking.draft()?.patient;
+    return patient
+      ? localName(patient, this.language.language()) || patient.nameAr || patient.nameEn
+      : null;
+  });
+
+  /** The name of the provisional patient who has just arrived as a walk-in. */
+  protected readonly arrivedPatient = computed(() => {
+    const patient = this.booking.arrived();
     return patient
       ? localName(patient, this.language.language()) || patient.nameAr || patient.nameEn
       : null;
