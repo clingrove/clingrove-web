@@ -163,7 +163,11 @@ describe('HttpSchedulerApi', () => {
         walkIn: false,
       };
       expect(sent(api.bookAppointment(booking))).toEqual(write('POST appointments', booking));
-      expect(sent(api.appointment('a1'))).toEqual(read('GET appointments/a1'));
+      // Quiet: the details dialog shows the failure itself.
+      expect(sent(api.appointment('a1'))).toEqual({
+        ...read('GET appointments/a1'),
+        quiet: true,
+      });
     });
 
     it('changes with If-Match from the version', () => {

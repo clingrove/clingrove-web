@@ -2,7 +2,7 @@ import { Injectable, computed, inject } from '@angular/core';
 
 import { TODAY } from '../configuration/closed-dates';
 import { SCHEDULER_USER_ROLES } from '../data/scheduler-user';
-import { LocalDate } from '../data/scheduler.models';
+import { AppointmentDetails, LocalDate } from '../data/scheduler.models';
 
 /**
  * What the signed-in user's roles change on the schedule page, provided by the page. The only place
@@ -45,6 +45,39 @@ export class ScheduleAccess {
   booksSlot(date: LocalDate, end: number, now: number): boolean {
     const today = this.today();
     return this.addsAppointments() && (date > today || (date === today && end > now));
+  }
+
+  /**
+   * The details of an appointment are for the desk and for a doctor, who gets only their own. An
+   * org admin without another role never receives a name, and the server refuses the details.
+   */
+  readonly opensAppointments = computed(() =>
+    this.roles().some((role) => role === 'RECEPTIONIST' || role === 'DOCTOR'),
+  );
+
+  /**
+   * "Mark as arrived" is the desk's, for a BOOKED appointment of today whose patient is REGISTERED
+   * or PROVISIONAL. There is no undo. A doctor reads the details only.
+   */
+  marksArrived({
+    status,
+    date,
+    patientStatus,
+  }: Pick<AppointmentDetails, 'status' | 'date' | 'patientStatus'>): boolean {
+    return (
+      this.findsAppointments() &&
+      status === 'BOOKED' &&
+      date === this.today() &&
+      (patientStatus === 'REGISTERED' || patientStatus === 'PROVISIONAL')
+    );
+  }
+
+  /** The desk completes a provisional patient's registration, before and after the arrival. */
+  completesRegistration({
+    status,
+    patientStatus,
+  }: Pick<AppointmentDetails, 'status' | 'patientStatus'>): boolean {
+    return this.findsAppointments() && patientStatus === 'PROVISIONAL' && status !== 'CANCELLED';
   }
 
   /** Only an org admin may open the configuration page, so only they get a link to it. */

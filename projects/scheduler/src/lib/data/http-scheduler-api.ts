@@ -163,7 +163,8 @@ export class HttpSchedulerApi extends SchedulerApi {
   }
 
   override appointment(id: string): Observable<AppointmentDetails> {
-    return this.http.get<AppointmentDetails>(url('appointments', id));
+    // The details dialog shows a failure itself: a message, or it closes when the appointment is gone.
+    return this.http.get<AppointmentDetails>(url('appointments', id), { context: quiet() });
   }
 
   override editAppointment(

@@ -213,6 +213,37 @@
           "INACTIVE": "Doctor no longer at this center"
         }
       },
+      "details": {
+        "title": "Appointment details",
+        "status": {
+          "BOOKED": "Booked",
+          "ARRIVED": "Arrived",
+          "CANCELLED": "Cancelled"
+        },
+        "walkIn": "Walk-in",
+        "date": "Date",
+        "time": "Time",
+        "doctor": "Doctor",
+        "specialty": "Specialty",
+        "center": "Center",
+        "type": "Type",
+        "cancelReason": {
+          "label": "Cancel reason",
+          "PATIENT_REQUEST": "Patient’s request",
+          "DOCTOR_UNAVAILABLE": "Doctor unavailable",
+          "BOOKED_BY_MISTAKE": "Booked by mistake",
+          "OTHER": "Other"
+        },
+        "loadFailed": "The appointment could not be loaded.",
+        "gone": "This appointment is no longer there. The schedule was reloaded.",
+        "arrive": {
+          "action": "Mark as arrived",
+          "title": "Mark as arrived?",
+          "message": "{{patient}}, {{time}}. This cannot be undone.",
+          "done": "The patient is marked as arrived.",
+          "failed": "The appointment could not be marked as arrived. Try again."
+        }
+      },
       "dayView": {
         "label": "Day schedule",
         "time": "Time",
