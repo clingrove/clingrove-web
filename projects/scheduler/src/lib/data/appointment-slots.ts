@@ -104,3 +104,30 @@ export function nextFreeStart(
     .sort((a, b) => toMinutes(a) - toMinutes(b));
   return starts.find((start) => freeSlotsFrom(start, day, busy, slots) >= slots) ?? null;
 }
+
+/** What stops an appointment from being longer. */
+export type LengthLimit = 'BREAK' | 'BOOKED' | 'END_OF_HOURS';
+
+/**
+ * Why no more than freeSlotsFrom() slots fit from `start`: the next slot is booked, or the working
+ * period ends there, before a break or for the day.
+ */
+export function lengthLimit(
+  start: LocalTime,
+  day: Pick<SlotDay, 'periods' | 'slotMinutes'>,
+  busy: readonly Period[],
+): LengthLimit {
+  const from = toMinutes(start);
+  const period = day.periods.find(
+    (item) => toMinutes(item.from) <= from && from < toMinutes(item.to),
+  );
+  if (!period) {
+    return 'END_OF_HOURS';
+  }
+  const end = toMinutes(period.to);
+  const next = from + freeSlotsFrom(start, day, busy) * day.slotMinutes;
+  if (next + day.slotMinutes <= end) {
+    return 'BOOKED';
+  }
+  return day.periods.some((item) => toMinutes(item.from) >= end) ? 'BREAK' : 'END_OF_HOURS';
+}

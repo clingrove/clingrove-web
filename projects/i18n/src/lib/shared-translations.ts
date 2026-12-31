@@ -22,6 +22,7 @@ export const SHARED_TRANSLATIONS: Record<Language, Translation> = {
         close: 'إغلاق',
         save: 'حفظ',
         cancel: 'إلغاء',
+        edit: 'تعديل',
       },
       choose: 'اختر…',
       multiSelect: {
@@ -104,6 +105,7 @@ export const SHARED_TRANSLATIONS: Record<Language, Translation> = {
         close: 'Close',
         save: 'Save',
         cancel: 'Cancel',
+        edit: 'Edit',
       },
       choose: 'Choose…',
       multiSelect: {
